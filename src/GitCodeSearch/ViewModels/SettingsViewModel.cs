@@ -81,6 +81,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
         UpdateInvalidBranchRegex();
         RefreshStatusAsync().Forget();
         LoadBranchesAsync().Forget();
+        LoadSearchIndexSummaryAsync().Forget();
     }
 
     public SettingsSection SelectedSection
@@ -336,6 +337,32 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     public bool ShowInactiveRepositoriesInSearchResult { get; set; } = Settings.Current.ShowInactiveRepositoriesInSearchResult;
     public bool WarnOnMissingBranch { get; set; } = Settings.Current.WarnOnMissingBranch;
+    public bool UseSearchIndex { get; set; } = Settings.Current.UseSearchIndex;
+
+    /// <summary>
+    /// The size of the search index and its last update.
+    /// </summary>
+    public string SearchIndexSummary
+    {
+        get;
+        private set => SetField(ref field, value);
+    } = string.Empty;
+
+    private async Task LoadSearchIndexSummaryAsync()
+    {
+        try
+        {
+            // reads the folders of the index, which takes a moment for many repositories
+            var repositories = Settings.Current.Repositories.ToList();
+            SearchIndexSummary = await Task.Run(() => SearchIndexViewModel.GetSummary(Search.Index.SearchIndexService.Instance, repositories))
+                .ConfigureAwait(true);
+        }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Debug.WriteLine(e);
+        }
+    }
+
     public bool UseTabs { get; set; } = Settings.Current.UseTabs;
     public bool GroupResults { get; set; } = Settings.Current.GroupResults;
 
@@ -688,6 +715,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
         Settings.Current.Repositories = Repositories;
         Settings.Current.ShowInactiveRepositoriesInSearchResult = ShowInactiveRepositoriesInSearchResult;
         Settings.Current.WarnOnMissingBranch = WarnOnMissingBranch;
+        Settings.Current.UseSearchIndex = UseSearchIndex;
         Settings.Current.AutoFetchInterval = AutoFetchInterval;
 
         Settings.Current.PreviewTheme = PreviewTheme;

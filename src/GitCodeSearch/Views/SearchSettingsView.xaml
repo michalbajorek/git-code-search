@@ -57,6 +57,20 @@
                 </DockPanel>
             </Border>
 
+            <!-- Search index: built in the background, read by a search of file content -->
+            <Border Style="{StaticResource SettingCard}">
+                <DockPanel>
+                    <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource ModernCheckBox}"
+                              IsChecked="{Binding UseSearchIndex}" AutomationProperties.Name="Index repositories for faster search" />
+                    <StackPanel>
+                        <TextBlock Text="Index repositories for faster search" Style="{StaticResource SettingTitle}" />
+                        <TextBlock Style="{StaticResource SettingDescription}"
+                                   Text="Builds an index of the active repositories in the background, so a search of file content reads only the files which may match. Worth it for many or large repositories; the index takes space on the disk, about as much as the code." />
+                        <TextBlock Style="{StaticResource SettingDescription}" Margin="0,4,0,0" Text="{Binding SearchIndexSummary}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
             <!-- Global shortcut: brings up the window from any application -->
             <Border Style="{StaticResource SettingCard}">
                 <StackPanel>

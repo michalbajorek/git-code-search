@@ -269,6 +269,49 @@ public sealed class SearchIndexTests : IDisposable
     }
 
     [Fact]
+    public async Task IndexesTheQueuedRepositoriesInTheBackground()
+    {
+        var index = service_.GetIndex(repository_.Repository);
+        service_.Start();
+
+        service_.Enqueue(repository_.Repository);
+
+        while (index.GetIndexedCommit(RepositoryIndex.Head) == null || service_.PendingCount > 0)
+            await Task.Delay(20, Token);
+
+        await service_.StopAsync();
+        Assert.Equal(0, service_.PendingCount);
+        Assert.NotNull(await SearchIndexedAsync(Query("OldLogger")));
+    }
+
+    [Fact]
+    public void QueuesNothingBeforeTheWorkStarts()
+    {
+        service_.Enqueue(repository_.Repository);
+
+        Assert.Equal(0, service_.PendingCount);
+    }
+
+    [Theory]
+    [InlineData(512, "0.5 kB")]
+    [InlineData(3 * 1024 * 1024, "3 MB")]
+    [InlineData(1536L * 1024 * 1024, "1.5 GB")]
+    public void FormatsTheSizeOfTheIndex(long bytes, string expected)
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+
+        try
+        {
+            Assert.Equal(expected, ViewModels.SearchIndexViewModel.FormatSize(bytes));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    [Fact]
     public async Task DeletesTheIndexes()
     {
         await UpdateAsync();

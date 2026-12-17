@@ -62,6 +62,8 @@ internal partial class App : Application
             bringUpWait_?.Unregister(null);
             bringUpEvent_?.Dispose();
             instanceMutex_?.Dispose();
+            // kills the git of an update of the index
+            Search.Index.SearchIndexService.Instance.Dispose();
 
             if (isFirstInstance_)
                 SettingsManager.SaveSettings();

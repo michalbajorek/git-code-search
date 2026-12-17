@@ -1,4 +1,5 @@
 ﻿using GitCodeSearch.Model;
+using GitCodeSearch.Search.Index;
 using GitCodeSearch.Search.Result;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.Views;
@@ -37,7 +38,10 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
 
         UpdateBranchesAsync().Forget();
         RepositoryStatus.StartAsync().Forget();
+        SearchIndex.Start();
     }
+
+    public SearchIndexViewModel SearchIndex { get; } = new(SearchIndexService.Instance);
 
     #region Preview pane
 
@@ -326,7 +330,10 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
         }
         else
         {
+            bool wasIndexing = Settings.Current.UseSearchIndex;
             viewModel.ApplySettings();
+            await SearchIndex.ApplySettingsAsync(wasIndexing)
+                .ConfigureAwait(true);
             RaisePropertyChanged(nameof(SearchPlaceholder));
             await UpdateBranchesAsync()
                 .ConfigureAwait(true);
@@ -490,6 +497,9 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
         yield return new("Results", "Close all tabs", CloseAllTabsCommand);
 
         yield return new("Repositories", "Fetch all", FetchAllCommand);
+        if (Settings.Current.UseSearchIndex)
+            yield return new("Repositories", "Rebuild search index", SearchIndex.RebuildCommand);
+        yield return new("Repositories", "Show search index status", SearchIndex.ShowStatusCommand);
         foreach (var repository in Settings.Current.Repositories)
             yield return new("Repositories", $"{(repository.Active ? "Deactivate" : "Activate")} {repository.Name}", ToggleRepositoryCommand, repository);
 

@@ -520,6 +520,18 @@
                                Text="{Binding RepositoryStatus.CurrentRepository.Path, Mode=OneWay}" ToolTip="{Binding RepositoryStatus.CurrentRepository.Path, Mode=OneWay}" />
                 </StackPanel>
             </StatusBarItem>
+            <StatusBarItem Margin="5,0" Visibility="{Binding SearchIndex.IsIndexing, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Indexing" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource MutedForegroundBrush}"
+                               Text="{Binding SearchIndex.PendingCount, StringFormat='{}{0} left'}" />
+                    <Button Content="Cancel" Margin="8,0" Padding="8,0" FontWeight="Normal" Style="{StaticResource GhostButton}"
+                            Command="{Binding SearchIndex.CancelCommand}" ToolTip="Stop indexing; a search finds what is behind and indexes it again" />
+                    <TextBlock Width="260" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource MutedForegroundBrush}"
+                               Text="{Binding SearchIndex.CurrentRepository.Path, Mode=OneWay}" ToolTip="{Binding SearchIndex.CurrentRepository.Path, Mode=OneWay}" />
+                </StackPanel>
+            </StatusBarItem>
 
         </StatusBar>
 
