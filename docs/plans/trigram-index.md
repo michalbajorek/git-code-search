@@ -1,6 +1,6 @@
 # Indeks trigramowy w tle
 
-Status: plan, nic nie zaimplementowane.
+Status: zrobione na gałęzi `trigram-search-index` (opis wykonania na końcu).
 
 Cel: przy setkach repozytoriów lub dużych repozytoriach wyniki wyszukiwania treści mają się pojawiać od razu, zamiast uruchamiać `git grep` w każdym repozytorium przy każdym zapytaniu. Indeks jest **opcjonalny i domyślnie wyłączony**: bez włączenia opcji aplikacja działa dokładnie jak dziś.
 
@@ -77,3 +77,13 @@ Każdy krok to osobny commit. Build ma przejść bez nowych ostrzeżeń analizat
 ## Alternatywa: Zoekt jako zewnętrzny proces
 
 Zamiast własnego indeksu można uruchamiać `zoekt-git-index` i `zoekt-webserver` (Go) i pytać ich JSON API. Mniej własnego kodu i sprawdzony silnik, ale dodatkowa zależność do instalacji, osobny proces do zarządzania i inna składnia zapytań niż w `git grep`.
+
+## Wykonanie i odstępstwa od planu
+
+- **Weryfikacja** nie jest własnym dopasowaniem w .NET: kandydatów przeszukuje `git grep` z listą ścieżek (`:(literal)…`, w częściach poniżej limitu wiersza poleceń). Wyniki są więc dokładnie te same co bez indeksu, bez ryzyka różnic PCRE/.NET.
+- **Filtr plików** stosuje `git ls-files` (z `--with-tree` dla gałęzi), więc wzorce znaczą to samo co w `git grep`.
+- **Pliki binarne** są indeksowane jak tekst (`git grep` zgłasza je jako „Binary file … matches”); większe niż 1 MB są kandydatami każdego wyszukiwania.
+- **Segmenty** nie są scalane: gdy ponad połowa zaindeksowanych blobów nie należy już do żadnej rewizji, indeks repozytorium budowany jest od nowa.
+- **Progi**, dodane po pomiarach: indeks nie jest używany dla rewizji poniżej 1000 plików, gdy kandydatów jest ponad 2000 lub ponad 1/4 plików.
+- **Pomiar** (syntetyczne repozytorium: 30 000 plików, 234 MB): budowa 10 s, indeks 124 MB; rzadki identyfikator 672 ms → 136 ms; zapytania szerokie wracają do `git grep` z narzutem ok. 100 ms.
+- **Nie zrobione:** pole „Index” przy każdym repozytorium, FileSystemWatcher na `.git/refs`. Repozytoria nieaktywne są indeksowane dopiero wtedy, gdy licznik trafień w nich trafi na brak indeksu.

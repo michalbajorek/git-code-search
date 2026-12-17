@@ -53,6 +53,12 @@ Open the file, reveal it in Explorer, open the solution that contains it, view t
 
 Closing the window hides Git Code Search in the notification area, where the global shortcut still works; a click on its icon opens the window again, and **Exit** in the menu of the icon ends it. It runs once: starting it again brings up the running one. It can also start with Windows, hidden in the notification area. Both are set in **Settings** > **Search**.
 
+### Search index
+
+For many or large repositories, **Settings** > **Search** > **Index repositories for faster search** builds an index of the active repositories in the background, with the progress in the status bar. The index keeps, for every three characters, the files which contain them, so a search of file content reads only the files which may match: on 30 000 files a rare name is found in about 0.15 s instead of 0.7 s. git grep still searches those files, so the results are the same as without the index, and the changes in the working tree are searched too.
+
+The index covers HEAD and the three branches searched last, and is updated when a search finds it behind; until then the search reads all files. It is not used for repositories with fewer than 1000 files, for text shorter than three characters, for regular expressions without plain text every match contains (such as `a|b`), nor when most files may match. It is stored in `%LOCALAPPDATA%\GitCodeSearch\index` and takes about half as much space as the code; switching the option off offers to delete it. The command palette can rebuild it and show its size and last update.
+
 ### Repository status
 
 The status bar shows when repositories have commits to pull or push or uncommitted changes, with a summary of all repositories. **Fetch all** updates every repository, and an automatic fetch can run in the background.
@@ -62,7 +68,7 @@ The status bar shows when repositories have commits to pull or push or uncommitt
 **Settings** (**Ctrl+,**) has four sections:
 
 - **Repositories**: add all git repositories in a folder, choose the active ones, see their branch, upstream, sync state, local changes and last fetch, and set the automatic fetch interval.
-- **Search**: tabs per search, grouping, counting matches in inactive repositories, reporting repositories without the searched branch, the global shortcut and running in the background.
+- **Search**: tabs per search, grouping, counting matches in inactive repositories, reporting repositories without the searched branch, the search index, the global shortcut and running in the background.
 - **Branches**: favourite branches and a regular expression for branches to hide from the branch list.
 - **Appearance**: light, dark or system theme, the preview editor theme, and the colors of the file names by extension, with predefined schemes, a palette and the Windows color dialog.
 
