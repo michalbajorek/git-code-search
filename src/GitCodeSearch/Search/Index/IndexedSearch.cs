@@ -17,9 +17,21 @@ namespace GitCodeSearch.Search.Index;
 internal static class IndexedSearch
 {
     /// <summary>
-    /// Above this many files to search the index saves little, and git grep searches all files with one process.
+    /// When the index is used.
     /// </summary>
-    public const int MaxPaths = 10_000;
+    /// <param name="MinFiles">A revision with fewer files is searched by git grep alone: it is as fast as the git which the index needs besides.</param>
+    /// <param name="MaxPaths">Above this many files to search the index saves little: git grep searches all files with one process,
+    /// the paths would take several.</param>
+    /// <param name="MaxShare">Neither above this share of all files.</param>
+    internal sealed record Limits(int MinFiles, int MaxPaths, double MaxShare)
+    {
+        public static Limits Default { get; } = new(1_000, 2_000, 0.25);
+
+        /// <summary>
+        /// The index is always used, for tests of small repositories.
+        /// </summary>
+        public static Limits None { get; } = new(0, int.MaxValue, 1.0);
+    }
 
     /// <summary>
     /// The length of the paths given to one git grep: Windows takes a command line of at most 32767 characters.
@@ -32,8 +44,9 @@ internal static class IndexedSearch
     /// in which case its update is queued; the search then runs on all files.
     /// </summary>
     public static async Task<IReadOnlyList<FileContentSearchProvider>?> CreateProvidersAsync(SearchIndexService service, FileContentSearchQuery query,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, Limits? limits = null)
     {
+        limits ??= Limits.Default;
         var trigrams = TrigramQuery.GetRequiredTrigrams(query.Expression, query.IsRegex, query.IsCaseSensitive);
 
         if (trigrams == null)
@@ -42,30 +55,40 @@ internal static class IndexedSearch
         var repository = query.Repository;
         bool isWorkingTree = query.Branch == Branch.Empty;
         string revision = isWorkingTree ? RepositoryIndex.Head : query.Branch.ToString();
-        string? commit = await RepositoryIndex.ResolveCommitAsync(repository, revision, cancellationToken).ConfigureAwait(false);
+        var index = service.GetIndex(repository);
+
+        if (index.GetFileCount(revision) is int known && known < limits.MinFiles)
+            return null;
+
+        // both at once: each git takes a while to start
+        var commitTask = RepositoryIndex.ResolveCommitAsync(repository, revision, cancellationToken);
+        var changedTask = isWorkingTree ? GetChangedPathsAsync(repository, cancellationToken) : Task.FromResult(Enumerable.Empty<string>());
+        await Task.WhenAll(commitTask, changedTask).ConfigureAwait(false);
+        string? commit = await commitTask.ConfigureAwait(false);
+        var changed = await changedTask.ConfigureAwait(false);
 
         // a branch the repository has not: git grep reports it
         if (commit == null)
             return null;
 
-        var index = service.GetIndex(repository);
-        var paths = await Task.Run(() => index.FindCandidatePaths(revision, commit, trigrams), cancellationToken).ConfigureAwait(false);
+        var candidates = await Task.Run(() => index.FindCandidatePaths(revision, commit, trigrams), cancellationToken).ConfigureAwait(false);
 
-        if (paths == null)
+        if (candidates is not var (paths, fileCount))
         {
             service.Enqueue(repository, isWorkingTree ? null : revision);
             return null;
         }
 
-        if (isWorkingTree)
-            paths.UnionWith(await GetChangedPathsAsync(repository, cancellationToken).ConfigureAwait(false));
+        if (fileCount < limits.MinFiles || paths.Count > fileCount * limits.MaxShare)
+            return null;
 
+        paths.UnionWith(changed);
         var patterns = FilePatterns.Split(query.Pattern).ToList();
 
         if (paths.Count > 0 && patterns.Count > 0 && !patterns.All(p => p == "*"))
             paths.IntersectWith(await ListFilesAsync(repository, isWorkingTree ? null : commit, patterns, cancellationToken).ConfigureAwait(false));
 
-        if (paths.Count > MaxPaths)
+        if (paths.Count > limits.MaxPaths)
             return null;
 
         // git grep writes the files in this order whatever the order of the pathspecs, the parts keep it

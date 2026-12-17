@@ -141,10 +141,19 @@ internal sealed class RepositoryIndex : IDisposable
     }
 
     /// <summary>
-    /// The paths in <paramref name="revision"/> of the files which may match: those which have all the trigrams,
-    /// or are not indexed. Null when the revision is not indexed at <paramref name="commit"/>.
+    /// The number of files of a revision when it was last indexed, null when it is not indexed.
     /// </summary>
-    public HashSet<string>? FindCandidatePaths(string revision, string commit, IReadOnlyList<int> trigrams)
+    public int? GetFileCount(string revision)
+    {
+        lock (lock_)
+            return manifest_.Revisions.TryGetValue(revision, out var indexed) ? indexed.FileCount : null;
+    }
+
+    /// <summary>
+    /// The paths in <paramref name="revision"/> of the files which may match: those which have all the trigrams,
+    /// or are not indexed; and the number of all its files. Null when the revision is not indexed at <paramref name="commit"/>.
+    /// </summary>
+    public (HashSet<string> Paths, int FileCount)? FindCandidatePaths(string revision, string commit, IReadOnlyList<int> trigrams)
     {
         lock (lock_)
         {
@@ -167,7 +176,7 @@ internal sealed class RepositoryIndex : IDisposable
                 }
             }
 
-            return paths;
+            return (paths, indexed.FileCount);
         }
     }
 
@@ -250,7 +259,7 @@ internal sealed class RepositoryIndex : IDisposable
             changed = true;
             var tree = await ListTreeAsync(Repository, commit, cancellationToken).ConfigureAwait(false);
             trees[revision] = tree;
-            revisions[revision] = new IndexedRevision(commit, TreeFileName(commit), usedAt);
+            revisions[revision] = new IndexedRevision(commit, TreeFileName(commit), usedAt, tree.Count);
         }
 
         changed |= old.Revisions.Keys.Any(r => !revisions.ContainsKey(r));
@@ -524,7 +533,7 @@ internal sealed class RepositoryIndex : IDisposable
         }
     }
 
-    internal sealed record IndexedRevision(string Commit, string TreeFile, DateTime UsedAt);
+    internal sealed record IndexedRevision(string Commit, string TreeFile, DateTime UsedAt, int FileCount);
 
     internal sealed record Manifest
     {

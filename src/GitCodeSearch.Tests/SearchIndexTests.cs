@@ -181,7 +181,7 @@ public sealed class SearchIndexTests : IDisposable
     {
         await UpdateAsync();
 
-        var providers = await IndexedSearch.CreateProvidersAsync(service_, Query("OldLogger", isCaseSensitive: true), Token);
+        var providers = await IndexedSearch.CreateProvidersAsync(service_, Query("OldLogger", isCaseSensitive: true), Token, IndexedSearch.Limits.None);
 
         Assert.NotNull(providers);
         var files = providers.SelectMany(p => p.Pathspecs!).Select(p => p.Replace(":(literal)", "", StringComparison.Ordinal)).Order(StringComparer.Ordinal);
@@ -230,7 +230,7 @@ public sealed class SearchIndexTests : IDisposable
         await UpdateAsync();
         repository_.Commit("d.cs", "OldLogger\n");
 
-        Assert.Null(await IndexedSearch.CreateProvidersAsync(service_, Query("OldLogger"), Token));
+        Assert.Null(await IndexedSearch.CreateProvidersAsync(service_, Query("OldLogger"), Token, IndexedSearch.Limits.None));
     }
 
     [Fact]
@@ -238,7 +238,24 @@ public sealed class SearchIndexTests : IDisposable
     {
         await UpdateAsync();
 
-        Assert.Null(await IndexedSearch.CreateProvidersAsync(service_, Query("Ol"), Token));
+        Assert.Null(await IndexedSearch.CreateProvidersAsync(service_, Query("Ol"), Token, IndexedSearch.Limits.None));
+    }
+
+    [Fact]
+    public async Task LeavesTheSearchToGitInASmallRepository()
+    {
+        await UpdateAsync();
+
+        Assert.Null(await IndexedSearch.CreateProvidersAsync(service_, Query("OldLogger"), Token, IndexedSearch.Limits.None with { MinFiles = 100 }));
+    }
+
+    [Fact]
+    public async Task LeavesTheSearchToGitWhenMostFilesMayMatch()
+    {
+        await UpdateAsync();
+
+        Assert.Null(await IndexedSearch.CreateProvidersAsync(service_, Query("OldLogger"), Token, IndexedSearch.Limits.None with { MaxShare = 0.25 }));
+        Assert.NotNull(await IndexedSearch.CreateProvidersAsync(service_, Query("OldLogger"), Token, IndexedSearch.Limits.None with { MaxShare = 0.9 }));
     }
 
     [Fact]
@@ -328,7 +345,7 @@ public sealed class SearchIndexTests : IDisposable
 
     private async Task<List<string>?> SearchIndexedAsync(FileContentSearchQuery query)
     {
-        var providers = await IndexedSearch.CreateProvidersAsync(service_, query, Token);
+        var providers = await IndexedSearch.CreateProvidersAsync(service_, query, Token, IndexedSearch.Limits.None);
         return providers == null ? null : await CollectAsync(providers);
     }
 
