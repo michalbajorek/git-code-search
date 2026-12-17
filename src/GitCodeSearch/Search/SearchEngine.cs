@@ -1,4 +1,5 @@
 ﻿using GitCodeSearch.Model;
+using GitCodeSearch.Search.Index;
 using GitCodeSearch.Search.Provider;
 using GitCodeSearch.Search.Result;
 using GitCodeSearch.Utilities;
@@ -25,6 +26,7 @@ namespace GitCodeSearch.Search
         public bool IsCaseSensitive { get; } = Settings.Current.IsCaseSensitive;
         public bool IsRegex { get; } = Settings.Current.IsRegex;
         public bool IsWholeWord { get; } = Settings.Current.IsWholeWord;
+        public bool UseSearchIndex { get; } = Settings.Current.UseSearchIndex;
 
         public async Task SearchAsync(CancellationToken cancellationToken)
         {
@@ -37,17 +39,15 @@ namespace GitCodeSearch.Search
                     continue;
                 }
 
-                ISearchProvider searchProvider = CreateSearchProvider(repository);
-
                 if (repository.IsActiveRepository())
                 {
-                    await SearchRepositoryInternalAsync(searchProvider, cancellationToken)
+                    await SearchRepositoryInternalAsync(repository, cancellationToken)
                         .ForEachInTimeSlicesAsync(Results.Add, TimeSlice, cancellationToken)
                         .ConfigureAwait(true);
                 }
                 else
                 {
-                    var (count, errorResult) = await CountRepositoryResultsAsync(searchProvider, cancellationToken)
+                    var (count, errorResult) = await CountRepositoryResultsAsync(repository, cancellationToken)
                         .ConfigureAwait(true);
 
                     if (errorResult != null)
@@ -70,8 +70,7 @@ namespace GitCodeSearch.Search
         public async Task SearchRepositoryAsync(Repository repository, int index, CancellationToken cancellationToken)
         {
             bool first = true;
-            ISearchProvider searchProvider = CreateSearchProvider(repository);
-            await SearchRepositoryInternalAsync(searchProvider, cancellationToken).ForEachInTimeSlicesAsync(result =>
+            await SearchRepositoryInternalAsync(repository, cancellationToken).ForEachInTimeSlicesAsync(result =>
             {
                 if (first)
                 {
@@ -88,7 +87,19 @@ namespace GitCodeSearch.Search
                 .ConfigureAwait(true);
         }
 
-        private static async IAsyncEnumerable<ISearchResult> SearchRepositoryInternalAsync(ISearchProvider provider, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        private async IAsyncEnumerable<ISearchResult> SearchRepositoryInternalAsync(Repository repository, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            foreach (var provider in await CreateSearchProvidersAsync(repository, cancellationToken).ConfigureAwait(false))
+            {
+                await foreach (var result in SearchAsync(provider, cancellationToken).ConfigureAwait(false))
+                    yield return result;
+            }
+        }
+
+        /// <summary>
+        /// The results of one git of a provider; the lines it cannot parse may be errors.
+        /// </summary>
+        internal static async IAsyncEnumerable<ISearchResult> SearchAsync(ISearchProvider provider, [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             string? error = null;
 
@@ -106,19 +117,52 @@ namespace GitCodeSearch.Search
                 yield return gitErrorResult;
         }
 
-        private static async Task<(int Count, ISearchResult? ErrorResult)> CountRepositoryResultsAsync(ISearchProvider provider, CancellationToken cancellationToken)
+        private async Task<(int Count, ISearchResult? ErrorResult)> CountRepositoryResultsAsync(Repository repository, CancellationToken cancellationToken)
         {
-            var (output, error) = await GitProcess.RunWithErrorAsync(provider.Repository, provider.GetCountArguments(), cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
-
             int count = 0;
-            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+
+            foreach (var provider in await CreateSearchProvidersAsync(repository, cancellationToken).ConfigureAwait(false))
             {
-                if (provider.TryParseCount(line.TrimEnd('\r'), out int lineCount))
-                    count += lineCount;
+                var (output, error) = await GitProcess.RunWithErrorAsync(provider.Repository, provider.GetCountArguments(), cancellationToken: cancellationToken)
+                    .ConfigureAwait(false);
+
+                foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (provider.TryParseCount(line.TrimEnd('\r'), out int lineCount))
+                        count += lineCount;
+                }
+
+                if (provider.TryParseErrorResult(error, out var errorResult))
+                    return (count, errorResult);
             }
 
-            return provider.TryParseErrorResult(error, out var errorResult) ? (count, errorResult) : (count, null);
+            return (count, null);
+        }
+
+        /// <summary>
+        /// The providers of a search of a repository: those of the files the index names, when <see cref="Settings.UseSearchIndex"/>
+        /// is on and the index can narrow the search, or else one of all files.
+        /// </summary>
+        private async Task<IReadOnlyList<ISearchProvider>> CreateSearchProvidersAsync(Repository repository, CancellationToken cancellationToken)
+        {
+            if (UseSearchIndex && SearchType == SearchType.FileContent)
+            {
+                try
+                {
+                    var providers = await IndexedSearch.CreateProvidersAsync(SearchIndexService.Instance, CreateSearchQuery<FileContentSearchQuery>(repository), cancellationToken)
+                        .ConfigureAwait(false);
+
+                    if (providers != null)
+                        return providers;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException && GitProcess.IsGitFailure(ex))
+                {
+                    // the search of all files reports what is wrong
+                    System.Diagnostics.Debug.WriteLine($"The index of {repository.Path} cannot be used: {ex.Message}");
+                }
+            }
+
+            return [CreateSearchProvider(repository)];
         }
 
         private ISearchProvider CreateSearchProvider(Repository repository)

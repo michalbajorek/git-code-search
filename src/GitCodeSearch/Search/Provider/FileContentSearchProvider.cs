@@ -10,8 +10,14 @@ using System.Text.RegularExpressions;
 
 namespace GitCodeSearch.Search.Provider;
 
-internal class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractSearchProvider(Query)
+/// <param name="pathspecs">The files to search instead of those of the file filter of the query, see <see cref="Index.IndexedSearch"/>.</param>
+internal class FileContentSearchProvider(FileContentSearchQuery Query, IReadOnlyList<string>? pathspecs = null) : AbstractSearchProvider(Query)
 {
+    /// <summary>
+    /// The files to search, null for those of the file filter of the query.
+    /// </summary>
+    public IReadOnlyList<string>? Pathspecs { get; } = pathspecs;
+
     private readonly Regex? matchRegex_ = CreateMatchRegex(Query);
 
     public override Repository Repository => Query.Repository;
@@ -62,7 +68,7 @@ internal class FileContentSearchProvider(FileContentSearchQuery Query) : Abstrac
 
         yield return "--";
 
-        foreach (var pattern in FilePatterns.Split(Query.Pattern))
+        foreach (var pattern in Pathspecs ?? FilePatterns.Split(Query.Pattern))
         {
             yield return pattern;
         }

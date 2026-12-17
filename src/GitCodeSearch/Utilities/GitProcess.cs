@@ -146,6 +146,145 @@ internal static partial class GitProcess
     }
 
     /// <summary>
+    /// Runs git and returns its output as bytes and, if it failed, its error output; for output with paths separated by NUL (-z).
+    /// </summary>
+    public static Task<(byte[] Output, string Error)> RunBytesAsync(Repository repository, IEnumerable<string> arguments, CancellationToken cancellationToken = default) =>
+        RunCoreAsync(repository, arguments, null, cancellationToken);
+
+    /// <summary>
+    /// Reads blobs with one "git cat-file --batch": the names go to its input while their content is read from its output.
+    /// A blob larger than <paramref name="maxSize"/>, or one git has not, comes with null content.
+    /// </summary>
+    public static async IAsyncEnumerable<(string Blob, byte[]? Content)> ReadBlobsAsync(Repository repository, IReadOnlyList<string> blobs, long maxSize,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        if (blobs.Count == 0)
+            yield break;
+
+        var git = RunningGit.Start(repository, ["cat-file", "--batch"], redirectInput: true);
+
+        if (git == null)
+            yield break;
+
+        var process = git.Process;
+        var errorTask = process.StandardError.ReadToEndAsync(CancellationToken.None);
+        var inputTask = WriteBlobNamesAsync(process.StandardInput, blobs, cancellationToken);
+
+        try
+        {
+            using var registration = git.KillOnCancel(cancellationToken);
+            var output = new BatchReader(process.StandardOutput.BaseStream);
+
+            foreach (string blob in blobs)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                // "<name> <type> <size>" or "<name> missing"
+                string? header = await output.ReadLineAsync(cancellationToken).ConfigureAwait(false);
+
+                if (header == null)
+                    yield break;
+
+                var parts = header.Split(' ');
+
+                if (parts.Length != 3 || !long.TryParse(parts[2], System.Globalization.CultureInfo.InvariantCulture, out long size))
+                {
+                    yield return (blob, null);
+                    continue;
+                }
+
+                byte[]? content = size <= maxSize ? new byte[size] : null;
+                await output.ReadExactlyAsync(content, size, cancellationToken).ConfigureAwait(false);
+                // the line end after the content
+                await output.ReadExactlyAsync(null, 1, cancellationToken).ConfigureAwait(false);
+
+                yield return (blob, parts[1] == "blob" ? content : null);
+            }
+        }
+        finally
+        {
+            git.Release(errorTask, inputTask);
+        }
+    }
+
+    private static async Task WriteBlobNamesAsync(StreamWriter input, IReadOnlyList<string> blobs, CancellationToken cancellationToken)
+    {
+        // git reads "\n" ends; StreamWriter of a process writes no BOM
+        input.NewLine = "\n";
+
+        try
+        {
+            foreach (string blob in blobs)
+                await input.WriteLineAsync(blob.AsMemory(), cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            input.Close();
+        }
+    }
+
+    /// <summary>
+    /// Reads lines and exact numbers of bytes from the output of "git cat-file --batch".
+    /// </summary>
+    private sealed class BatchReader(Stream stream)
+    {
+        private readonly byte[] buffer_ = new byte[64 * 1024];
+        private int start_;
+        private int end_;
+
+        private async Task<bool> FillAsync(CancellationToken cancellationToken)
+        {
+            if (start_ < end_)
+                return true;
+
+            start_ = 0;
+            end_ = await stream.ReadAsync(buffer_, cancellationToken).ConfigureAwait(false);
+            return end_ > 0;
+        }
+
+        public async Task<string?> ReadLineAsync(CancellationToken cancellationToken)
+        {
+            var line = new List<byte>();
+
+            while (await FillAsync(cancellationToken).ConfigureAwait(false))
+            {
+                int newLine = Array.IndexOf(buffer_, (byte)'\n', start_, end_ - start_);
+
+                if (newLine >= 0)
+                {
+                    line.AddRange(buffer_.AsSpan(start_, newLine - start_));
+                    start_ = newLine + 1;
+                    return Encoding.UTF8.GetString([.. line]);
+                }
+
+                line.AddRange(buffer_.AsSpan(start_, end_ - start_));
+                start_ = end_;
+            }
+
+            return null;
+        }
+
+        /// <param name="target">Where the bytes go, null to skip them.</param>
+        public async Task ReadExactlyAsync(byte[]? target, long count, CancellationToken cancellationToken)
+        {
+            long done = 0;
+
+            while (done < count)
+            {
+                if (!await FillAsync(cancellationToken).ConfigureAwait(false))
+                    throw new EndOfStreamException("git cat-file ended within a blob.");
+
+                int length = (int)Math.Min(end_ - start_, count - done);
+                if (target != null)
+                    buffer_.AsSpan(start_, length).CopyTo(target.AsSpan((int)done, length));
+
+                start_ += length;
+                done += length;
+            }
+        }
+    }
+
+    /// <summary>
     /// Runs git and returns its output as bytes and, if it failed, its error output.
     /// </summary>
     private static async Task<(byte[] Output, string Error)> RunCoreAsync(Repository repository, IEnumerable<string> arguments,
@@ -217,7 +356,8 @@ internal static partial class GitProcess
 
         public Process Process { get; }
 
-        public static RunningGit? Start(Repository repository, IEnumerable<string> arguments, IReadOnlyDictionary<string, string>? environment = null)
+        public static RunningGit? Start(Repository repository, IEnumerable<string> arguments, IReadOnlyDictionary<string, string>? environment = null,
+            bool redirectInput = false)
         {
             // by default git writes a path with non-ASCII characters quoted and octal-escaped ("za\305\274..."), which no file has
             var psi = new ProcessStartInfo("git", ["-c", "core.quotePath=false", .. arguments])
@@ -227,6 +367,8 @@ internal static partial class GitProcess
                 StandardErrorEncoding = Encoding.UTF8,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
+                RedirectStandardInput = redirectInput,
+                StandardInputEncoding = redirectInput ? new UTF8Encoding(false) : null,
                 CreateNoWindow = true
             };
 

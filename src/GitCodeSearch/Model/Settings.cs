@@ -72,6 +72,12 @@ internal class Settings
 
     public bool WarnOnMissingBranch { get; set; } = true;
 
+    /// <summary>
+    /// Whether the repositories are indexed in the background, so a search of file content reads only the files which may match;
+    /// see <see cref="Search.Index.SearchIndexService"/>. Off by default: the index takes space on the disk.
+    /// </summary>
+    public bool UseSearchIndex { get; set; }
+
     public string PreviewTheme { get; set; } = "auto";
 
     public AppTheme Theme { get; set; }
