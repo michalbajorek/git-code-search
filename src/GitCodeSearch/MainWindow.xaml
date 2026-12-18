@@ -193,7 +193,19 @@
                         </ToggleButton>
                     </StackPanel>
                 </Border>
-                <!-- Search scope, in the order of the layout; each filter keeps the same gap whether the ones before it are shown or not -->
+                <!-- Search scope, in the order of the layout; each filter keeps the same gap whether the ones before it are shown or not.
+                     The branch, the one filter of every kind of search, comes first, so it keeps its place when the kind changes;
+                     then from the wider scope to the narrower: the files, then the author. -->
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                    <TextBlock VerticalAlignment="Center" Margin="16,0,6,0" Foreground="{DynamicResource MutedForegroundBrush}" Text="Branch" />
+                    <ComboBox VerticalAlignment="Center" VerticalContentAlignment="Center"
+                              SelectedIndex="0" MinWidth="170" Height="24" ToolTip="Branch to search, empty for the working tree"
+                              AutomationProperties.Name="Branch"
+                              ItemsSource="{Binding Branches, UpdateSourceTrigger=PropertyChanged}"
+                              SelectedValue="{Binding Branch}"
+                              ItemTemplate="{StaticResource BranchTemplate}" />
+                </StackPanel>
+
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal"
                             Visibility="{Binding IsFileFilterVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <TextBlock VerticalAlignment="Center" Margin="16,0,6,0" Foreground="{DynamicResource MutedForegroundBrush}" Text="Files" />
@@ -207,16 +219,6 @@
                         <ComboBoxItem>*.js;*.ts</ComboBoxItem>
                         <ComboBoxItem>*.css</ComboBoxItem>
                     </ComboBox>
-                </StackPanel>
-
-                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                    <TextBlock VerticalAlignment="Center" Margin="16,0,6,0" Foreground="{DynamicResource MutedForegroundBrush}" Text="Branch" />
-                    <ComboBox VerticalAlignment="Center" VerticalContentAlignment="Center"
-                              SelectedIndex="0" MinWidth="170" Height="24" ToolTip="Branch to search, empty for the working tree"
-                              AutomationProperties.Name="Branch"
-                              ItemsSource="{Binding Branches, UpdateSourceTrigger=PropertyChanged}"
-                              SelectedValue="{Binding Branch}"
-                              ItemTemplate="{StaticResource BranchTemplate}" />
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" Visibility="{Binding IsAuthorVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
