@@ -53,6 +53,10 @@ internal static class ThemeManager
     {
         EventManager.RegisterClassHandler(typeof(TextBox), FrameworkElement.LoadedEvent, new RoutedEventHandler(CompactFluentTemplatePart));
         EventManager.RegisterClassHandler(typeof(TabItem), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(CompactFluentTemplatePart));
+        // the root of the template of a combo box item: Loaded does not come to a class handler alone, and the item keeps
+        // its size when a new theme gives it a new template, so only the size of the root tells of each new template
+        EventManager.RegisterClassHandler(typeof(Grid), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(CompactFluentTemplatePart));
+        FocusUnderline.Register();
 
         Apply(Settings.Current.Theme);
         ApplyAccent(Settings.Current.AccentColor);
@@ -238,6 +242,9 @@ internal static class ThemeManager
             ["DataGridColumnHeaderMinHeight"] = 0d,
             ["GridViewColumnHeaderMinHeight"] = 0d,
             ["StatusBarItemPadding"] = new Thickness(3),
+            // a focused text box keeps its border, the line of the accent under it is drawn by FocusUnderline
+            ["TextControlBorderBrushFocused"] = Application.Current.TryFindResource("TextControlElevationBorderBrush"),
+            ["TextControlBorderThemeThicknessFocused"] = Application.Current.TryFindResource("TextControlBorderThemeThickness"),
         };
 
         // these Fluent styles set the sizes directly instead of through resources
@@ -260,7 +267,7 @@ internal static class ThemeManager
 
     /// <summary>
     /// Fixes the sizes hardcoded in the Fluent templates; template parts are recreated on a theme switch,
-    /// so the fix runs again for the new theme.
+    /// so the fix runs again for the new theme. Also gives an item of a combo box a background, see below.
     /// </summary>
     private static void CompactFluentTemplatePart(object sender, RoutedEventArgs e)
     {
@@ -272,6 +279,12 @@ internal static class ThemeManager
             case TabItem tabItem when tabItem.Template?.FindName("Border", tabItem) is Border { MinHeight: > 0 } border:
                 border.MinHeight = 0;
                 border.Padding = new Thickness(6, 2.5, 6, 2.5);
+                break;
+            // the Fluent item has no background until it is highlighted, so only its text took the mouse: the item
+            // was highlighted and chosen only over the text, e.g. hardly at all for the short "(local)" of the branches.
+            // The root of the template is clear in place of its border, whose background the highlight sets.
+            case Grid { TemplatedParent: ComboBoxItem item, Background: null } root when VisualTreeHelper.GetParent(root) == item:
+                root.Background = Brushes.Transparent;
                 break;
         }
     }

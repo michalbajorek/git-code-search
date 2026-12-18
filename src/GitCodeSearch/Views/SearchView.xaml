@@ -6,6 +6,7 @@
              xmlns:views="clr-namespace:GitCodeSearch.Views" 
              xmlns:viewmodels="clr-namespace:GitCodeSearch.ViewModels" 
              xmlns:converters="clr-namespace:GitCodeSearch.Converters"
+             xmlns:utilities="clr-namespace:GitCodeSearch.Utilities"
              d:DataContext="{d:DesignInstance Type=viewmodels:SearchViewModel}"
              mc:Ignorable="d" 
              d:DesignHeight="450" d:DesignWidth="800">
@@ -475,7 +476,8 @@
         <TextBlock Grid.Row="1" Panel.ZIndex="1" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
                    TextWrapping="Wrap" Margin="24" IsHitTestVisible="False" Foreground="{DynamicResource MutedForegroundBrush}"
                    Text="{Binding EmptyStateText}"
-                   Visibility="{Binding IsEmptyStateVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                   Visibility="Collapsed" utilities:FadeVisibility.IsShown="{Binding IsEmptyStateVisible}"
+                   utilities:FadeVisibility.Rise="6" />
 
         <ListBox Grid.Row="1" 
                  x:Name="ResultsListBox"

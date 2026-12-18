@@ -8,6 +8,22 @@
             height: 100%;
             margin: 0;
         }
+
+        /* a flash over the line of the hit just shown, so the eye finds it; gone with the animations of Windows */
+        .search-hit-flash {
+            animation: search-hit-flash 700ms ease-out forwards;
+        }
+
+        @keyframes search-hit-flash {
+            from { background: rgba(255, 150, 0, 0.55); }
+            to { background: rgba(255, 150, 0, 0); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .search-hit-flash {
+                animation: none;
+            }
+        }
     </style>
 </head>
 <body>
@@ -44,6 +60,31 @@
         monaco.editor.defineTheme('clouds-midnight', CloudsMidnight);
         monaco.editor.defineTheme('xcode-default', XcodeDefault);
         monaco.editor.defineTheme('pastels-on-dark', PastelsOnDark);
+
+        var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        var flashes = [
+            { editor: diffEditor.getOriginalEditor(), timer: null },
+            { editor: diffEditor.getModifiedEditor(), timer: null }
+        ];
+        flashes.forEach(function (flash) { flash.decorations = flash.editor.createDecorationsCollection(); });
+
+        // the line of the hit flashes once; the decoration goes when the flash is over, as Monaco draws its line
+        // again on a scroll, which would start the flash again
+        function flashLine(editor, line) {
+            flashes.forEach(function (flash) {
+                clearTimeout(flash.timer);
+                flash.decorations.clear();
+            });
+            if (reducedMotion.matches)
+                return;
+
+            var flash = flashes.filter(function (f) { return f.editor === editor; })[0];
+            flash.decorations.set([{
+                range: new monaco.Range(line, 1, line, 1),
+                options: { isWholeLine: true, className: 'search-hit-flash' }
+            }]);
+            flash.timer = setTimeout(function () { flash.decorations.clear(); }, 700);
+        }
 
         function loadDiffToEditor(language, theme, original, modified, search, isRegex, isCaseSensitive) {
             monaco.editor.setTheme(theme);
@@ -83,6 +124,7 @@
         function reveal(editor, range) {
             editor.revealRangeInCenter(range);
             editor.setSelection(range);
+            flashLine(editor, range.startLineNumber);
         }
 
         function revealSearchInChanges(search, isRegex, isCaseSensitive) {

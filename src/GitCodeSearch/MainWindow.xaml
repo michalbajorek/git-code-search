@@ -330,14 +330,14 @@
             </TabControl.ContentTemplate>
         </TabControl>
 
-            <!-- Shown before the first search -->
-            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" IsHitTestVisible="False">
+            <!-- Shown before the first search, it rises into place as it fades in -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" IsHitTestVisible="False"
+                        Visibility="Collapsed" utilities:FadeVisibility.Rise="8">
                 <StackPanel.Style>
                     <Style TargetType="StackPanel">
-                        <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding SearchController.Count}" Value="0">
-                                <Setter Property="Visibility" Value="Visible" />
+                                <Setter Property="utilities:FadeVisibility.IsShown" Value="True" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
@@ -383,7 +383,8 @@
                                                Visibility="{Binding DataContext.IsDiffPreviewShown, ElementName=Root, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" Margin="16"
                                    TextWrapping="Wrap" Foreground="{DynamicResource MutedForegroundBrush}"
-                                   Visibility="{Binding IsPreviewEmpty, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                   Visibility="Collapsed" utilities:FadeVisibility.IsShown="{Binding IsPreviewEmpty}"
+                                   utilities:FadeVisibility.Rise="6"
                                    Text="Select a file or code history result to preview it here.&#x0a;Commit messages open in the browser (Enter)." />
                     </Grid>
                 </DockPanel>
