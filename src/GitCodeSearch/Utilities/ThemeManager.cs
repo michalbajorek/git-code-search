@@ -53,6 +53,7 @@ internal static class ThemeManager
     {
         EventManager.RegisterClassHandler(typeof(TextBox), FrameworkElement.LoadedEvent, new RoutedEventHandler(CompactFluentTemplatePart));
         EventManager.RegisterClassHandler(typeof(TabItem), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(CompactFluentTemplatePart));
+        EventManager.RegisterClassHandler(typeof(ComboBoxItem), FrameworkElement.LoadedEvent, new RoutedEventHandler(CompactFluentTemplatePart));
         FocusUnderline.Register();
 
         Apply(Settings.Current.Theme);
@@ -264,7 +265,7 @@ internal static class ThemeManager
 
     /// <summary>
     /// Fixes the sizes hardcoded in the Fluent templates; template parts are recreated on a theme switch,
-    /// so the fix runs again for the new theme.
+    /// so the fix runs again for the new theme. Also gives an item of a combo box a background, see below.
     /// </summary>
     private static void CompactFluentTemplatePart(object sender, RoutedEventArgs e)
     {
@@ -276,6 +277,14 @@ internal static class ThemeManager
             case TabItem tabItem when tabItem.Template?.FindName("Border", tabItem) is Border { MinHeight: > 0 } border:
                 border.MinHeight = 0;
                 border.Padding = new Thickness(6, 2.5, 6, 2.5);
+                break;
+            // the Fluent item has no background until it is highlighted, so only its text took the mouse: the item
+            // was highlighted and chosen only over the text, e.g. hardly at all for the short "(local)" of the branches.
+            // The root of the template is clear in place of its border, whose background the highlight sets.
+            // Loaded each time the list opens, so also with the template of a new theme.
+            case ComboBoxItem item when VisualTreeHelper.GetChildrenCount(item) > 0
+                && VisualTreeHelper.GetChild(item, 0) is Panel { Background: null } root:
+                root.Background = Brushes.Transparent;
                 break;
         }
     }
