@@ -41,6 +41,14 @@ internal partial class MainWindow : Window
         Activated += (s, e) => ViewModel.RepositoryStatus.RefreshOnActivation();
         Closing += (s, e) => ViewModel.RepositoryStatus.CancelAutoFetch();
 
+        // after Windows gives the window back its focus, or after the focus has gone from an element of the window
+        Activated += (s, e) => Dispatcher.BeginInvoke(RestoreLostFocus, DispatcherPriority.Background);
+        IsKeyboardFocusWithinChanged += (s, e) =>
+        {
+            if (!(bool)e.NewValue)
+                Dispatcher.BeginInvoke(RestoreLostFocus, DispatcherPriority.Background);
+        };
+
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
         UpdatePreviewColumn();
 
@@ -66,6 +74,10 @@ internal partial class MainWindow : Window
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [LibraryImport("user32.dll")]
     private static partial int GetSystemMetrics(int index);
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr GetFocus();
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [LibraryImport("dwmapi.dll")]
@@ -293,6 +305,19 @@ internal partial class MainWindow : Window
     {
         SearchBox.Focus();
         (SearchBox.Template.FindName("PART_EditableTextBox", SearchBox) as TextBox)?.SelectAll();
+    }
+
+    /// <summary>
+    /// A focused button whose command runs is disabled until the command ends, e.g. the settings while their window is
+    /// open, and a disabled element loses the focus: nothing in the window has it then, not even after the window of
+    /// the settings closes, so no key reaches the window and its shortcuts (F1, Ctrl+Shift+P...) do nothing.
+    /// The search box takes the focus then. Not when the focus is in a window within this one, such as the web view of
+    /// the preview, which WPF does not see as a focused element.
+    /// </summary>
+    private void RestoreLostFocus()
+    {
+        if (IsActive && Keyboard.FocusedElement == null && GetFocus() == new WindowInteropHelper(this).Handle)
+            SearchBox.Focus();
     }
 
     #region Global shortcut
