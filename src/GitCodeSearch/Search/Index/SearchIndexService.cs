@@ -160,6 +160,8 @@ internal sealed class SearchIndexService : IDisposable
         }
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1031:Do not catch general exception types",
+        Justification = "A failed update of one repository must not end the work, which StopAsync would then rethrow.")]
     private async Task WorkAsync(Channel<(Repository Repository, string? Branch)> queue, CancellationToken cancellationToken)
     {
         try
@@ -174,8 +176,9 @@ internal sealed class SearchIndexService : IDisposable
                     if (Repository.IsGitRepository(repository.Path))
                         await GetIndex(repository).UpdateAsync(branch, cancellationToken).ConfigureAwait(false);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException && (GitProcess.IsGitFailure(ex) || ex is InvalidDataException))
+                catch (Exception ex) when (ex is not OperationCanceledException)
                 {
+                    // e.g. the stream of a git killed by Cancel: the work goes on with the next repository
                     System.Diagnostics.Debug.WriteLine($"Indexing {repository.Path} failed: {ex.Message}");
                 }
                 finally
@@ -211,7 +214,7 @@ internal sealed class SearchIndexService : IDisposable
     /// When an index of one of the repositories was last brought up to date, null when none was.
     /// </summary>
     public DateTime? GetLastUpdate(IEnumerable<Repository> repositories) =>
-        repositories.Where(r => Directory.Exists(GetDirectory(r))).Select(r => GetIndex(r).UpdatedAt).Max();
+        repositories.Where(r => !string.IsNullOrWhiteSpace(r.Path) && Directory.Exists(GetDirectory(r))).Select(r => GetIndex(r).UpdatedAt).Max();
 
     /// <summary>
     /// Deletes all indexes, e.g. when the option is switched off; the work must be stopped.
@@ -232,6 +235,32 @@ internal sealed class SearchIndexService : IDisposable
     }
 
     /// <summary>
+    /// Deletes the index of a repository which cannot be read, e.g. a damaged file, and queues it to be built anew.
+    /// </summary>
+    public void Rebuild(Repository repository)
+    {
+        string directory = GetDirectory(repository);
+
+        lock (lock_)
+        {
+            if (indexes_.Remove(repository.Path, out var index))
+                index.Dispose();
+        }
+
+        try
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Debug.WriteLine($"Failed to delete {directory}: {ex.Message}");
+        }
+
+        Enqueue(repository);
+    }
+
+    /// <summary>
     /// Deletes the indexes of the repositories which are not in <paramref name="repositories"/> any more.
     /// </summary>
     public void DeleteOthers(IEnumerable<Repository> repositories)
@@ -239,7 +268,8 @@ internal sealed class SearchIndexService : IDisposable
         if (!Directory.Exists(RootDirectory))
             return;
 
-        var kept = repositories.Select(GetDirectory).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // a repository without a path has no index, and GetFullPath throws for it
+        var kept = repositories.Where(r => !string.IsNullOrWhiteSpace(r.Path)).Select(GetDirectory).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         foreach (string directory in Directory.EnumerateDirectories(RootDirectory))
         {

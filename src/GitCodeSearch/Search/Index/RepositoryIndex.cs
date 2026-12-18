@@ -336,7 +336,7 @@ internal sealed class RepositoryIndex : IDisposable
         {
             await foreach (var (blob, content) in GitProcess.ReadBlobsAsync(Repository, blobs, maxFileSize_, cancellationToken).ConfigureAwait(false))
             {
-                if (content == null)
+                if (content == null || IsLfsPointer(content))
                 {
                     builder.AddUnindexed(blob);
                 }
@@ -366,6 +366,13 @@ internal sealed class RepositoryIndex : IDisposable
             throw;
         }
     }
+
+    /// <summary>
+    /// Whether a blob is the pointer of a file kept in Git LFS: the working tree has the real content, which git grep searches,
+    /// so the blob says nothing of what may match and is a candidate of every search.
+    /// </summary>
+    internal static bool IsLfsPointer(ReadOnlySpan<byte> content) =>
+        content.Length < 1024 && content.StartsWith("version https://git-lfs.github.com/spec/v1"u8);
 
     private IndexSegment WriteSegment(IndexSegment.Builder builder, int number)
     {
@@ -530,6 +537,9 @@ internal sealed class RepositoryIndex : IDisposable
         {
             DisposeSegments(segments_);
             segments_ = [];
+            // without segments no revision is indexed: a search which still holds this index reads all files, it does not find none
+            manifest_ = new Manifest { RepositoryPath = Repository.Path };
+            pathsByBlob_.Clear();
         }
     }
 

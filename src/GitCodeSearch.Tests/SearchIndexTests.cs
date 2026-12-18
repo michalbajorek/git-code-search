@@ -286,6 +286,48 @@ public sealed class SearchIndexTests : IDisposable
     }
 
     [Fact]
+    public async Task SearchesTheRealContentOfAFileKeptInGitLfs()
+    {
+        // a clean filter like that of LFS: the blob is a pointer, the working tree has the content, and git diff sees no change
+        repository_.RunGit("config", "filter.fake-lfs.clean", "cat >/dev/null; printf 'version https://git-lfs.github.com/spec/v1\\noid sha256:0123\\nsize 42\\n'");
+        repository_.RunGit("config", "filter.fake-lfs.smudge", "cat");
+        repository_.Commit(".gitattributes", "data.txt filter=fake-lfs\n");
+        repository_.Commit("data.txt", "OldLogger in the real content\n");
+        await UpdateAsync();
+        var query = Query("OldLogger");
+
+        var indexed = await SearchIndexedAsync(query);
+
+        Assert.Equal(await SearchAllAsync(query), indexed);
+        Assert.Contains(indexed!, r => r.StartsWith("data.txt:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task FindsNothingIndexedInAClosedIndex()
+    {
+        await UpdateAsync();
+        var index = service_.GetIndex(repository_.Repository);
+        string commit = index.GetIndexedCommit(RepositoryIndex.Head)!;
+
+        index.Dispose();
+
+        // a search still holding it reads all files instead of finding no candidates
+        Assert.Null(index.FindCandidatePaths(RepositoryIndex.Head, commit, TrigramQuery.GetRequiredTrigrams("OldLogger", false, false)!));
+    }
+
+    [Fact]
+    public async Task RebuildsAnIndexWhichCannotBeRead()
+    {
+        await UpdateAsync();
+        string directory = service_.GetDirectory(repository_.Repository);
+
+        service_.Rebuild(repository_.Repository);
+
+        Assert.False(Directory.Exists(directory));
+        Assert.Null(service_.GetIndex(repository_.Repository).GetIndexedCommit(RepositoryIndex.Head));
+    }
+
+    [Fact]
     public async Task IndexesTheQueuedRepositoriesInTheBackground()
     {
         var index = service_.GetIndex(repository_.Repository);

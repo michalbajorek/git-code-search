@@ -155,9 +155,13 @@ namespace GitCodeSearch.Search
                     if (providers != null)
                         return providers;
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException && GitProcess.IsGitFailure(ex))
+                catch (Exception ex) when (ex is not OperationCanceledException
+                    && (GitProcess.IsGitFailure(ex) || ex is System.IO.InvalidDataException or FormatException or ObjectDisposedException))
                 {
-                    // the search of all files reports what is wrong
+                    // git failed, or the index cannot be read, e.g. a damaged file: the search of all files reports what is wrong
+                    if (ex is System.IO.InvalidDataException or FormatException)
+                        SearchIndexService.Instance.Rebuild(repository);
+
                     System.Diagnostics.Debug.WriteLine($"The index of {repository.Path} cannot be used: {ex.Message}");
                 }
             }
