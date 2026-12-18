@@ -12,6 +12,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
 namespace GitCodeSearch;
@@ -452,6 +453,21 @@ internal partial class MainWindow : Window
         focusBeforePalette_ = Keyboard.FocusedElement;
         CommandPaletteFilter.Focus();
         Keyboard.Focus(CommandPaletteFilter);
+
+        AnimatePaletteOpening();
+    }
+
+    /// <summary>
+    /// Fades the palette in as it slides a few pixels down into place; the slide stays within the margin of the shadow,
+    /// which the popup's window has around the card. The palette closes at once, since the command or the window
+    /// which follows is what the user waits for.
+    /// </summary>
+    private void AnimatePaletteOpening()
+    {
+        var fade = new DoubleAnimation(0, 1, Motion.Fast);
+        var slide = new DoubleAnimation(-8, 0, Motion.Normal) { EasingFunction = Motion.Ease };
+        CommandPaletteCard.BeginAnimation(OpacityProperty, fade);
+        CommandPaletteCard.RenderTransform.BeginAnimation(TranslateTransform.YProperty, slide);
     }
 
     private void CommandPalettePopup_Closed(object? sender, EventArgs e)

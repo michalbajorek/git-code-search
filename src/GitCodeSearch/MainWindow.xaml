@@ -528,11 +528,15 @@
         <Popup x:Name="CommandPalettePopup" IsOpen="{Binding CommandPalette.IsOpen, Mode=TwoWay}" StaysOpen="False"
                PlacementTarget="{Binding ElementName=RootGrid}" Placement="Relative" AllowsTransparency="True"
                Opened="CommandPalettePopup_Opened" Closed="CommandPalettePopup_Closed">
-            <Border Width="620" Margin="12" Padding="6" CornerRadius="6" DataContext="{Binding CommandPalette}"
+            <Border x:Name="CommandPaletteCard" Width="620" Margin="12" Padding="6" CornerRadius="6" DataContext="{Binding CommandPalette}"
                     Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource PopupBorderBrush}" BorderThickness="1">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="14" ShadowDepth="2" Opacity="0.25" />
                 </Border.Effect>
+                <!-- moved by the animation of the opening, in the code behind -->
+                <Border.RenderTransform>
+                    <TranslateTransform />
+                </Border.RenderTransform>
                 <DockPanel>
                     <TextBox x:Name="CommandPaletteFilter" DockPanel.Dock="Top" Height="30" VerticalContentAlignment="Center"
                              AutomationProperties.Name="Command palette" AutomationProperties.HelpText="Type a part of the name of a command"
