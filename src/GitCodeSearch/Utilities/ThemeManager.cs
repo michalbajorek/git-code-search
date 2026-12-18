@@ -53,7 +53,9 @@ internal static class ThemeManager
     {
         EventManager.RegisterClassHandler(typeof(TextBox), FrameworkElement.LoadedEvent, new RoutedEventHandler(CompactFluentTemplatePart));
         EventManager.RegisterClassHandler(typeof(TabItem), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(CompactFluentTemplatePart));
-        EventManager.RegisterClassHandler(typeof(ComboBoxItem), FrameworkElement.LoadedEvent, new RoutedEventHandler(CompactFluentTemplatePart));
+        // the root of the template of a combo box item: Loaded does not come to a class handler alone, and the item keeps
+        // its size when a new theme gives it a new template, so only the size of the root tells of each new template
+        EventManager.RegisterClassHandler(typeof(Grid), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(CompactFluentTemplatePart));
         FocusUnderline.Register();
 
         Apply(Settings.Current.Theme);
@@ -281,9 +283,7 @@ internal static class ThemeManager
             // the Fluent item has no background until it is highlighted, so only its text took the mouse: the item
             // was highlighted and chosen only over the text, e.g. hardly at all for the short "(local)" of the branches.
             // The root of the template is clear in place of its border, whose background the highlight sets.
-            // Loaded each time the list opens, so also with the template of a new theme.
-            case ComboBoxItem item when VisualTreeHelper.GetChildrenCount(item) > 0
-                && VisualTreeHelper.GetChild(item, 0) is Panel { Background: null } root:
+            case Grid { TemplatedParent: ComboBoxItem item, Background: null } root when VisualTreeHelper.GetParent(root) == item:
                 root.Background = Brushes.Transparent;
                 break;
         }
