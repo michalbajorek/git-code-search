@@ -514,8 +514,11 @@
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="Auto fetch" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <!-- the auto fetch does not count its repositories; a bar in motion says that it goes on, left out
-                         with the animations of Windows off -->
-                    <ProgressBar Width="110" Height="6" Margin="0,0,8,0" VerticalAlignment="Center" IsIndeterminate="True"
+                         with the animations of Windows off. In motion only while it can be seen: its animation runs on
+                         forever, and would keep the window drawing all the time the auto fetch is collapsed or the window
+                         is in the notification area; IsVisible stays true while the item fades out. -->
+                    <ProgressBar Width="110" Height="6" Margin="0,0,8,0" VerticalAlignment="Center"
+                                 IsIndeterminate="{Binding IsVisible, RelativeSource={RelativeSource Self}, Mode=OneWay}"
                                  Visibility="{Binding Source={x:Static utilities:Motion.IsEnabled}, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     <Button Content="Cancel" Margin="8,0" Padding="8,0" FontWeight="Normal" Style="{StaticResource GhostButton}"
                             Command="{Binding RepositoryStatus.CancelAutoFetchCommand}" ToolTip="Cancel" />
