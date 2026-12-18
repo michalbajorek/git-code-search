@@ -53,6 +53,7 @@ internal static class ThemeManager
     {
         EventManager.RegisterClassHandler(typeof(TextBox), FrameworkElement.LoadedEvent, new RoutedEventHandler(CompactFluentTemplatePart));
         EventManager.RegisterClassHandler(typeof(TabItem), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(CompactFluentTemplatePart));
+        FocusUnderline.Register();
 
         Apply(Settings.Current.Theme);
         ApplyAccent(Settings.Current.AccentColor);
@@ -238,6 +239,9 @@ internal static class ThemeManager
             ["DataGridColumnHeaderMinHeight"] = 0d,
             ["GridViewColumnHeaderMinHeight"] = 0d,
             ["StatusBarItemPadding"] = new Thickness(3),
+            // a focused text box keeps its border, the line of the accent under it is drawn by FocusUnderline
+            ["TextControlBorderBrushFocused"] = Application.Current.TryFindResource("TextControlElevationBorderBrush"),
+            ["TextControlBorderThemeThicknessFocused"] = Application.Current.TryFindResource("TextControlBorderThemeThickness"),
         };
 
         // these Fluent styles set the sizes directly instead of through resources

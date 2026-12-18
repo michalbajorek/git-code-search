@@ -22,6 +22,22 @@
             background: rgba(255, 170, 0, 0.55);
             border-radius: 2px;
         }
+
+        /* a flash over the line of the hit just shown, so the eye finds it; gone with the animations of Windows */
+        .search-hit-flash {
+            animation: search-hit-flash 700ms ease-out forwards;
+        }
+
+        @keyframes search-hit-flash {
+            from { background: rgba(255, 150, 0, 0.55); }
+            to { background: rgba(255, 150, 0, 0); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .search-hit-flash {
+                animation: none;
+            }
+        }
     </style>
 </head>
 <body>
@@ -58,6 +74,24 @@
         monaco.editor.defineTheme('pastels-on-dark', PastelsOnDark);
 
         var hitDecorations = editor.createDecorationsCollection();
+        var flashDecorations = editor.createDecorationsCollection();
+        var flashTimer = null;
+        var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+        // the line of the hit flashes once; the decoration goes when the flash is over, as Monaco draws its line
+        // again on a scroll, which would start the flash again
+        function flashLine(line) {
+            clearTimeout(flashTimer);
+            flashDecorations.clear();
+            if (reducedMotion.matches)
+                return;
+
+            flashDecorations.set([{
+                range: new monaco.Range(line, 1, line, 1),
+                options: { isWholeLine: true, className: 'search-hit-flash' }
+            }]);
+            flashTimer = setTimeout(function () { flashDecorations.clear(); }, 700);
+        }
 
         // F8 is handled by the host, which moves to the adjacent result of the git search
         editor.addCommand(monaco.KeyCode.F8, function () { window.chrome.webview.postMessage('next'); });
@@ -98,6 +132,7 @@
         })));
         editor.revealLineInCenter(line);
         editor.setSelection(new monaco.Range(line, column, line, column + searchLength));
+        flashLine(line);
         }
     </script>
 </body>
