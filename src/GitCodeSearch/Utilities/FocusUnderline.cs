@@ -48,9 +48,12 @@ internal static class FocusUnderline
         }
         else
         {
-            // fades in place, the next focused box draws the eye
-            bar.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, Motion.Fast) { FillBehavior = FillBehavior.Stop });
+            // fades in place, the next focused box draws the eye; the fade starts from where the bar is, as
+            // without From it would start from the base value, which is already 0 when the fade runs
+            double shown = bar.Opacity;
             bar.Opacity = 0;
+            bar.BeginAnimation(UIElement.OpacityProperty,
+                new DoubleAnimation(shown, 0, Motion.Fast) { FillBehavior = FillBehavior.Stop });
         }
     }
 
