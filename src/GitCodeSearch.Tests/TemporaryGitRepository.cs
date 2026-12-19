@@ -16,6 +16,8 @@ internal sealed class TemporaryGitRepository : IDisposable
         Directory.CreateDirectory(Path);
         Repository = new Repository(Path, true);
         RunGit("init", "--quiet");
+        // the default of Git for Windows is true, which would change the line ends the tests commit
+        RunGit("config", "core.autocrlf", "false");
     }
 
     /// <summary>
