@@ -32,6 +32,15 @@ namespace GitCodeSearch.Search
             {
                 OnRepositorySearch.Invoke(repository);
 
+                // git cannot start in a folder which is gone, the search of the other repositories goes on
+                if (!Repository.IsGitRepository(repository.Path))
+                {
+                    if (repository.Active)
+                        Results.Add(new ErrorSearchResult(CreateSearchQuery<SearchQuery>(repository), $"{repository.Path} is missing or is not a git repository."));
+
+                    continue;
+                }
+
                 if (!repository.IsActiveRepository() && !Settings.Current.ShowInactiveRepositoriesInSearchResult)
                 {
                     continue;
