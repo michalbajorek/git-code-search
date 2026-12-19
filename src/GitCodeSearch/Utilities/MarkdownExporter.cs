@@ -95,7 +95,7 @@ internal class MarkdownExporter
                 .ConfigureAwait(false);
             string? url = remote == null ? null : result.GetFileRemotePath(remote.Repository, remote.Branch);
 
-            builder_.AppendLine(CultureInfo.InvariantCulture, $"| {Link(result.Path, url)} | {result.Line} | {CodeSpan(result.Text)} |");
+            builder_.AppendLine(CultureInfo.InvariantCulture, $"| {Link(result.Path, url)} | {result.Line} | {CodeCell(result.Text)} |");
         }
 
         builder_.AppendLine();
@@ -214,6 +214,8 @@ internal class MarkdownExporter
     /// <summary>
     /// The pipe has to be escaped even inside a code span, otherwise it ends the table cell.
     /// </summary>
+    private static string CodeCell(string text) => CodeSpan(text).Replace("|", "\\|", StringComparison.Ordinal);
+
     private static string CodeSpan(string text)
     {
         string code = SingleLine(text).Trim();
@@ -222,11 +224,33 @@ internal class MarkdownExporter
             return string.Empty;
 
         if (code.Length > MaxCodeLength)
-            code = code[..MaxCodeLength] + "…";
+        {
+            // not between the two chars of one character, e.g. an emoji
+            int length = char.IsHighSurrogate(code[MaxCodeLength - 1]) ? MaxCodeLength - 1 : MaxCodeLength;
+            code = code[..length] + "…";
+        }
 
-        code = code.Replace("|", "\\|", StringComparison.Ordinal);
+        int backticks = LongestBacktickRun(code);
+        if (backticks == 0)
+            return $"`{code}`";
 
-        return code.Contains('`', StringComparison.Ordinal) ? $"`` {code} ``" : $"`{code}`";
+        // as many backticks as the code has in a row would end the span
+        string fence = new('`', backticks + 1);
+        return $"{fence} {code} {fence}";
+    }
+
+    private static int LongestBacktickRun(string text)
+    {
+        int longest = 0;
+        int run = 0;
+
+        foreach (char c in text)
+        {
+            run = c == '`' ? run + 1 : 0;
+            longest = Math.Max(longest, run);
+        }
+
+        return longest;
     }
 
     private static string SingleLine(string text) => text.ReplaceLineEndings(" ");
