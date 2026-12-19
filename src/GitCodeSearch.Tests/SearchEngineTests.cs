@@ -141,6 +141,19 @@ public sealed class SearchEngineTests : IDisposable
         Assert.Equal([found, gone, inactive, null], progress_);
     }
 
+    [Fact]
+    public async Task ManyRepositoriesKeepTheirOrder()
+    {
+        // more than are searched at once; the first one takes the longest
+        var repositories = Enumerable.Range(0, 10).Select(i => AddRepository(string.Concat(Enumerable.Repeat("foo\n", i == 0 ? 5_000 : 1)))).ToList();
+
+        await SearchAsync(CreateEngine());
+
+        Assert.Equal(5_009, results_.Count);
+        Assert.Equal(repositories, results_.Select(r => Hit(r).Repository).Distinct());
+        Assert.Equal([.. repositories, null], progress_);
+    }
+
     #endregion
 
     #region Options

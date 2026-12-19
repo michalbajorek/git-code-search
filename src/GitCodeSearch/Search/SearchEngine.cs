@@ -26,54 +26,64 @@ namespace GitCodeSearch.Search
         public bool IsRegex { get; } = Settings.Current.IsRegex;
         public bool IsWholeWord { get; } = Settings.Current.IsWholeWord;
 
+        /// <summary>
+        /// How many repositories are searched at once. More hardly gain anything: git grep itself uses all processors.
+        /// </summary>
+        private const int MaxParallelSearches = 4;
+
+        /// <summary>
+        /// The results come in the order of the repositories, the active ones first, also when a later one is searched faster.
+        /// </summary>
         public async Task SearchAsync(CancellationToken cancellationToken)
         {
-            foreach (var repository in Settings.Current.Repositories.OrderByDescending(r => r.IsActiveRepository()))
-            {
-                OnRepositorySearch.Invoke(repository);
-
-                // git cannot start in a folder which is gone, the search of the other repositories goes on
-                if (!Repository.IsGitRepository(repository.Path))
+            // all repositories in one pass, so the time slices go on from one to the next: the results of many may be ready at once
+            await Settings.Current.Repositories
+                .OrderByDescending(r => r.IsActiveRepository())
+                .ToList()
+                .Select(repository => SearchWithProgressAsync(repository, cancellationToken))
+                .ConcatAsync(MaxParallelSearches, cancellationToken)
+                .ForEachInTimeSlicesAsync(item =>
                 {
-                    if (repository.Active)
-                        Results.Add(new ErrorSearchResult(CreateSearchQuery<SearchQuery>(repository), $"{repository.Path} is missing or is not a git repository."));
-
-                    continue;
-                }
-
-                if (!repository.IsActiveRepository() && !Settings.Current.ShowInactiveRepositoriesInSearchResult)
-                {
-                    continue;
-                }
-
-                ISearchProvider searchProvider = CreateSearchProvider(repository);
-
-                if (repository.IsActiveRepository())
-                {
-                    await SearchRepositoryInternalAsync(searchProvider, cancellationToken)
-                        .ForEachInTimeSlicesAsync(Results.Add, TimeSlice, cancellationToken)
-                        .ConfigureAwait(true);
-                }
-                else
-                {
-                    var (count, errorResult) = await CountRepositoryResultsAsync(searchProvider, cancellationToken)
-                        .ConfigureAwait(true);
-
-                    if (errorResult != null)
-                    {
-                        Results.Add(errorResult);
-                    }
-                    else if (count > 0 && !cancellationToken.IsCancellationRequested)
-                    {
-                        Results.Add(new InactiveRepositorySearchResult(repository, count));
-                    }
-                }
-
-                if (cancellationToken.IsCancellationRequested)
-                    break;
-            }
+                    if (item.Started != null)
+                        OnRepositorySearch.Invoke(item.Started);
+                    if (item.Result != null)
+                        Results.Add(item.Result);
+                }, TimeSlice, cancellationToken)
+                .ConfigureAwait(true);
 
             OnRepositorySearch.Invoke(null);
+        }
+
+        /// <summary>
+        /// The repository first, for the progress, which counts the ones not searched too; then its results.
+        /// </summary>
+        private async IAsyncEnumerable<(Repository? Started, ISearchResult? Result)> SearchWithProgressAsync(Repository repository,
+            [EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            yield return (repository, null);
+
+            // git cannot start in a folder which is gone, the search of the other repositories goes on
+            if (!Repository.IsGitRepository(repository.Path))
+            {
+                if (repository.Active)
+                    yield return (null, new ErrorSearchResult(CreateSearchQuery<SearchQuery>(repository), $"{repository.Path} is missing or is not a git repository."));
+            }
+            else if (repository.Active)
+            {
+                await foreach (var result in SearchRepositoryInternalAsync(CreateSearchProvider(repository), cancellationToken)
+                    .ConfigureAwait(false))
+                    yield return (null, result);
+            }
+            else if (Settings.Current.ShowInactiveRepositoriesInSearchResult)
+            {
+                var (count, errorResult) = await CountRepositoryResultsAsync(CreateSearchProvider(repository), cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (errorResult != null)
+                    yield return (null, errorResult);
+                else if (count > 0)
+                    yield return (null, new InactiveRepositorySearchResult(repository, count));
+            }
         }
 
         public async Task SearchRepositoryAsync(Repository repository, int index, CancellationToken cancellationToken)
