@@ -54,6 +54,8 @@ internal class SearchViewModel : ViewModelBase, IDisposable
         Results.CollectionChanged += (s, e) =>
         {
             counts_.Apply(e, Results);
+            // before the view, which gets the list in UpdateGrouping and so handles its changes after this
+            order_.Apply(e, Results);
             ScheduleSummaryUpdate();
         };
         UpdateGrouping();
@@ -62,6 +64,8 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     #region Grouping
 
     private bool isGrouped_;
+
+    private readonly ResultOrder order_ = new();
 
     /// <summary>
     /// Grouping is a setting of all tabs; a tab applies a change made in another tab when it is shown (<see cref="UpdateGrouping"/>).
@@ -79,11 +83,14 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     public void UpdateGrouping()
     {
         bool grouped = Settings.Current.GroupResults;
-        var groupDescriptions = CollectionViewSource.GetDefaultView(Results).GroupDescriptions;
+        var view = (ListCollectionView)CollectionViewSource.GetDefaultView(Results);
+        var groupDescriptions = view.GroupDescriptions;
 
         if (grouped != groupDescriptions.Count > 0)
         {
+            using var refresh = view.DeferRefresh();
             groupDescriptions.Clear();
+            view.CustomSort = grouped ? order_ : null;
 
             if (grouped)
             {
