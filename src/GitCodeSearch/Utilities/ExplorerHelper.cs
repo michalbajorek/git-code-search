@@ -42,7 +42,7 @@ internal static partial class ExplorerHelper
 
         int result = SHOpenFolderAndSelectItems(nativeFolder, (uint)fileArray.Length, fileArray, 0);
         if (result < 0)
-            Debug.WriteLine($"Failed to open {folderPath} in Explorer: 0x{result:X8}");
+            Log.Write($"Failed to open {folderPath} in Explorer: 0x{result:X8}");
 
         Marshal.FreeCoTaskMem(nativeFolder);
         if (nativeFile != nint.Zero)
@@ -62,7 +62,7 @@ internal static partial class ExplorerHelper
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException)
         {
-            Debug.WriteLine(e);
+            Log.Write($"Failed to open {filePath}", e);
         }
     }
 
@@ -93,7 +93,7 @@ internal static partial class ExplorerHelper
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException)
         {
-            Debug.WriteLine(e);
+            Log.Write($"Failed to open {folderPath} in Cursor", e);
             return false;
         }
     }
@@ -113,7 +113,7 @@ internal static partial class ExplorerHelper
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException)
         {
-            Debug.WriteLine(e);
+            Log.Write($"Failed to open {folderPath} in Windows Terminal", e);
             return false;
         }
     }
@@ -178,7 +178,7 @@ internal static partial class ExplorerHelper
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException)
         {
-            Debug.WriteLine(e);
+            Log.Write($"Failed to open {url}", e);
         }
     }
 }

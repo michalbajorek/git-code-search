@@ -3,7 +3,6 @@ using GitCodeSearch.Utilities;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
@@ -146,7 +145,9 @@ internal class RepositoryStatusViewModel : ViewModelBase
         }
         catch (Exception ex) when (GitProcess.IsGitFailure(ex) || ex is OperationCanceledException)
         {
-            Debug.WriteLine($"Failed to get status of {repository.Path}: {ex.Message}");
+            if (ex is not OperationCanceledException)
+                Log.Write($"Failed to get status of {repository.Path}", ex);
+
             return null;
         }
     }
@@ -191,7 +192,7 @@ internal class RepositoryStatusViewModel : ViewModelBase
         // FetchAllAsync keeps the error of each repository; anything else is a bug, shown by the application
         catch (Exception ex) when (GitProcess.IsGitFailure(ex))
         {
-            Debug.WriteLine($"Auto fetch failed: {ex.Message}");
+            Log.Write("Auto fetch failed", ex);
         }
     }
 

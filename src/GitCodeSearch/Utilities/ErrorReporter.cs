@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 using System.Windows;
@@ -20,14 +19,18 @@ internal static class ErrorReporter
         if (exception is OperationCanceledException)
             return;
 
-        Debug.WriteLine(exception);
+        Log.Write("Unhandled error", exception);
+        Show(exception);
+    }
 
+    private static void Show(Exception exception)
+    {
         if (Application.Current?.Dispatcher is not { } dispatcher || dispatcher.HasShutdownStarted)
             return;
 
         if (!dispatcher.CheckAccess())
         {
-            dispatcher.BeginInvoke(() => Report(exception));
+            dispatcher.BeginInvoke(() => Show(exception));
             return;
         }
 

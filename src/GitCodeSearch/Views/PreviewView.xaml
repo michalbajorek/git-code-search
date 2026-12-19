@@ -42,6 +42,9 @@
                     FontFamily="Consolas"><Run Text="{Binding BlameHash, Mode=OneWay}" /></Hyperlink><Run
                     Text=" " /><Run Text="{Binding BlameText, Mode=OneWay}" Foreground="{DynamicResource MutedForegroundBrush}" /></TextBlock>
         </DockPanel>
-        <Wpf:WebView2 x:Name="WebView" />
+        <Grid>
+            <Wpf:WebView2 x:Name="WebView" />
+            <local:PreviewFailureView x:Name="Failure" />
+        </Grid>
     </DockPanel>
 </UserControl>

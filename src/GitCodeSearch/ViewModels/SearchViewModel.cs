@@ -345,10 +345,13 @@ internal class SearchViewModel : ViewModelBase, IDisposable
             await ShowPreviewInternalAsync(result, reveal: false, CancellationToken.None)
                 .ConfigureAwait(true);
         }
-        // a newer selection cancels the preview
-        catch (Exception e) when (GitProcess.IsGitFailure(e) || e is OperationCanceledException)
+        catch (OperationCanceledException)
         {
-            Debug.WriteLine(e);
+            // a newer selection cancels the preview
+        }
+        catch (Exception e) when (GitProcess.IsGitFailure(e))
+        {
+            Log.Write("Failed to load the preview", e);
         }
     }
 
@@ -435,7 +438,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
         // the clipboard may be held by another application
         catch (Exception e) when (e is ExternalException or UriFormatException)
         {
-            Debug.WriteLine(e);
+            Log.Write("Failed to copy the path", e);
         }
     }
 
@@ -502,7 +505,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
         // the clipboard may be held by another application
         catch (Exception e) when (e is ExternalException or UriFormatException)
         {
-            Debug.WriteLine(e);
+            Log.Write("Failed to copy the path", e);
         }
     }
 

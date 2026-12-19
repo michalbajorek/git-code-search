@@ -70,7 +70,7 @@ The status bar shows when repositories have commits to pull or push or uncommitt
 |---|---|
 | ![Repositories settings](docs/screenshots/settings-repositories.png) | ![File colors settings](docs/screenshots/settings-file-colors.png) |
 
-Settings are stored in `%USERPROFILE%\.gitcodesearch`.
+Settings are stored in `%USERPROFILE%\.gitcodesearch`. Errors are logged in `%LOCALAPPDATA%\GitCodeSearch\log.txt`, which stays on your computer; it can hold paths of your repositories and searched text.
 
 ## Keyboard shortcuts
 

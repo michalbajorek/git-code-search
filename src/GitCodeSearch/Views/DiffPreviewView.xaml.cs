@@ -3,7 +3,6 @@ using GitCodeSearch.ViewModels;
 using Microsoft.Web.WebView2.Core;
 using System;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
@@ -51,8 +50,8 @@ namespace GitCodeSearch.Views
             catch (Exception e) when (e is WebView2RuntimeNotFoundException or COMException or InvalidOperationException or ArgumentException
                 or IOException or UnauthorizedAccessException)
             {
-                // an async void method would take the application down, without WebView2 only the preview stays empty
-                Debug.WriteLine(e);
+                // an async void method would take the application down, the preview tells why it is empty
+                Failure.Show(e, WebView);
             }
         }
 

@@ -2,7 +2,6 @@
 using GitCodeSearch.Utilities;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -132,7 +131,7 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
         // like the preview itself: git which cannot run, e.g. in a repository folder which is gone, leaves no blame, not an error box
         catch (Exception e) when (GitProcess.IsGitFailure(e))
         {
-            Debug.WriteLine(e);
+            Log.Write("Failed to read the blame", e);
             blame = null;
         }
 

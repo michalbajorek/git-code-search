@@ -460,7 +460,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
         }
         catch (Exception e) when (GitProcess.IsGitFailure(e))
         {
-            System.Diagnostics.Debug.WriteLine(e);
+            Log.Write("Failed to read the branches", e);
         }
     }
 

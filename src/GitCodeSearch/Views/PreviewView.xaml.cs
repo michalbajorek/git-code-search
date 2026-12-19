@@ -70,8 +70,8 @@ internal partial class PreviewView : UserControl
         catch (Exception e) when (e is WebView2RuntimeNotFoundException or COMException or InvalidOperationException or ArgumentException
             or IOException or UnauthorizedAccessException)
         {
-            // an async void method would take the application down, without WebView2 only the preview stays empty
-            System.Diagnostics.Debug.WriteLine(e);
+            // an async void method would take the application down, the preview tells why it is empty
+            Failure.Show(e, WebView);
         }
     }
 

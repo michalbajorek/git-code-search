@@ -53,6 +53,7 @@ internal partial class App : Application
                 return;
             }
 
+            Log.Start();
             SettingsManager.LoadSettings();
             ThemeManager.Initialize();
             ShowMainWindow(background: e.Args.Contains(StartupRegistration.BackgroundArgument) && Settings.Current.RunInBackground);
@@ -76,13 +77,15 @@ internal partial class App : Application
         // found late by the garbage collector, long after the action failed, so only logged; Forget reports the tasks started without waiting
         TaskScheduler.UnobservedTaskException += (o, e) =>
         {
-            System.Diagnostics.Debug.WriteLine(e.Exception);
+            Log.Write("Unobserved error of a task", e.Exception);
             e.SetObserved();
         };
 
         // an error on another thread ends the application, the settings changed since the start are kept at least
         AppDomain.CurrentDomain.UnhandledException += (o, e) =>
         {
+            Log.Write("The application ends with an error", e.ExceptionObject as Exception);
+
             if (isFirstInstance_)
                 SettingsManager.SaveSettings();
         };
