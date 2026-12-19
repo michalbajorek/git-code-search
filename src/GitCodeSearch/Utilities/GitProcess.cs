@@ -104,6 +104,9 @@ internal static partial class GitProcess
             string error = await errorTask.WaitAsync(cancellationToken)
                 .ConfigureAwait(false);
 
+            // as in RunCoreAsync: the output of a killed git ends like the one of a finished git
+            cancellationToken.ThrowIfCancellationRequested();
+
             if (process.ExitCode != 0 && !string.IsNullOrWhiteSpace(error))
                 onError?.Invoke(error);
         }
@@ -167,6 +170,9 @@ internal static partial class GitProcess
                 .ConfigureAwait(false);
             await process.WaitForExitAsync(cancellationToken)
                 .ConfigureAwait(false);
+
+            // git killed by the cancellation may close its output before the reads see the token: what they read is not the whole output
+            cancellationToken.ThrowIfCancellationRequested();
 
             // both are complete
             byte[] output = await outputTask
