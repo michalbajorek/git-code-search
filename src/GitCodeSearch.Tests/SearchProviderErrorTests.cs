@@ -1,60 +1,30 @@
-using GitCodeSearch.Model;
 using GitCodeSearch.Search.Provider;
 using GitCodeSearch.Search.Result;
 using GitCodeSearch.Utilities;
-using System;
 using System.Threading.Tasks;
 
 namespace GitCodeSearch.Tests;
 
-[CollectionDefinition(nameof(SettingsCollection), DisableParallelization = true)]
-public class SettingsCollection;
-
-/// <summary>
-/// Changes the static <see cref="Settings.Current"/>, so it must not run in parallel with other tests.
-/// </summary>
-[Collection(nameof(SettingsCollection))]
-public sealed class SearchProviderErrorTests : IDisposable
+public class SearchProviderErrorTests
 {
-    private readonly Settings originalSettings_ = Settings.Current;
-
-    public void Dispose() => Settings.Current = originalSettings_;
-
-    private static FileContentSearchProvider CreateProvider(bool warnOnMissingBranch)
-    {
-        Settings.Current = new Settings { WarnOnMissingBranch = warnOnMissingBranch };
-        return new FileContentSearchProvider(TestData.FileContentQuery(branch: TestData.RemoteBranch));
-    }
+    private static FileContentSearchProvider CreateProvider() => new(TestData.FileContentQuery(branch: TestData.RemoteBranch));
 
     [Theory]
     [InlineData("fatal: unable to resolve revision: origin/main")]
     [InlineData("fatal: ambiguous argument 'origin/main': unknown revision")]
     [InlineData("fatal: bad revision 'origin/main'")]
-    public void ReportsMissingBranchWhenWarningIsEnabled(string error)
+    public void ReportsMissingBranch(string error)
     {
-        var provider = CreateProvider(warnOnMissingBranch: true);
+        var provider = CreateProvider();
 
         Assert.True(provider.TryParseErrorResult(error, out var errorResult));
         Assert.IsType<MissingBranchRepositorySearchResult>(errorResult);
     }
 
     [Fact]
-    public void HidesMissingBranchWhenWarningIsDisabled()
+    public async Task ReportsOutdatedGitInsteadOfMissingBranch()
     {
-        var provider = CreateProvider(warnOnMissingBranch: false);
-
-        Assert.False(provider.TryParseErrorResult("fatal: bad revision 'origin/main'", out _));
-    }
-
-    /// <summary>
-    /// Also when the warning of a missing branch is off: every search of a branch would find nothing without a word.
-    /// </summary>
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ReportsOutdatedGitInsteadOfMissingBranch(bool warnOnMissingBranch)
-    {
-        var provider = CreateProvider(warnOnMissingBranch);
+        var provider = CreateProvider();
         using var repository = new TemporaryGitRepository();
         string error = string.Empty;
 
@@ -70,7 +40,7 @@ public sealed class SearchProviderErrorTests : IDisposable
     [Fact]
     public void IgnoresEmptyError()
     {
-        var provider = CreateProvider(warnOnMissingBranch: true);
+        var provider = CreateProvider();
 
         Assert.False(provider.TryParseErrorResult(string.Empty, out var errorResult));
         Assert.Null(errorResult);
@@ -79,7 +49,7 @@ public sealed class SearchProviderErrorTests : IDisposable
     [Fact]
     public void ReportsOtherErrorTrimmed()
     {
-        var provider = CreateProvider(warnOnMissingBranch: true);
+        var provider = CreateProvider();
 
         Assert.True(provider.TryParseErrorResult("fatal: not a git repository\n", out var errorResult));
         Assert.Equal("fatal: not a git repository", Assert.IsType<ErrorSearchResult>(errorResult).Error);

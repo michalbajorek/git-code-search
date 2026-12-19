@@ -228,7 +228,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
         Search = searchText;
         Author = author;
         Results.Clear();
-        SearchEngine = new SearchEngine(Search, Author, Results, OnRepositorySearch);
+        SearchEngine = new SearchEngine(Search, Author, SearchOptions.From(Settings.Current), [.. Settings.Current.Repositories], Results, OnRepositorySearch);
         if (!string.IsNullOrEmpty(ResultFilter))
             ResultFilter = string.Empty;
     }

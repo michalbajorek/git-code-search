@@ -83,6 +83,10 @@ internal static class ThemeManager
     /// </summary>
     public static void Apply(AppTheme theme)
     {
+        // in a test
+        if (Application.Current == null)
+            return;
+
         bool dark = theme == AppTheme.Dark || (theme == AppTheme.System && IsSystemDark());
         if (isApplied_ && dark == IsDark)
             return;

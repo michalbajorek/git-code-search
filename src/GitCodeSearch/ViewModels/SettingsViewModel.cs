@@ -685,39 +685,47 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     internal void ApplySettings()
     {
-        Settings.Current.Repositories = Repositories;
-        Settings.Current.ShowInactiveRepositoriesInSearchResult = ShowInactiveRepositoriesInSearchResult;
-        Settings.Current.WarnOnMissingBranch = WarnOnMissingBranch;
-        Settings.Current.AutoFetchInterval = AutoFetchInterval;
+        CopyTo(Settings.Current);
 
-        Settings.Current.PreviewTheme = PreviewTheme;
-        Settings.Current.Theme = Theme;
-        Settings.Current.AccentColor = AccentColor.Trim();
-        ThemeManager.Apply(Theme);
+        ThemeManager.Apply(Settings.Current.Theme);
         ThemeManager.ApplyAccent(Settings.Current.AccentColor);
-        Settings.Current.UseTabs = UseTabs;
-        Settings.Current.GroupResults = GroupResults;
-        Settings.Current.GlobalHotKeyEnabled = GlobalHotKeyEnabled;
-        Settings.Current.GlobalHotKey = GlobalHotKey;
-        Settings.Current.PasteClipboardOnHotKey = PasteClipboardOnHotKey;
-        Settings.Current.SearchOnHotKey = SearchOnHotKey;
-        Settings.Current.RunInBackground = RunInBackground;
-        Settings.Current.StartWithWindows = StartWithWindows;
+        Utilities.FileColors.Update(Settings.Current.FileColors, Settings.Current.OtherFilesColor);
+        SettingsManager.SaveSettings();
+    }
 
-        Settings.Current.FavouriteBranches = FavouriteBranches
+    /// <summary>
+    /// Every option of the window has to be copied here, the tests check each of them.
+    /// </summary>
+    internal void CopyTo(Settings settings)
+    {
+        settings.Repositories = Repositories;
+        settings.ShowInactiveRepositoriesInSearchResult = ShowInactiveRepositoriesInSearchResult;
+        settings.WarnOnMissingBranch = WarnOnMissingBranch;
+        settings.AutoFetchInterval = AutoFetchInterval;
+
+        settings.PreviewTheme = PreviewTheme;
+        settings.Theme = Theme;
+        settings.AccentColor = AccentColor.Trim();
+        settings.UseTabs = UseTabs;
+        settings.GroupResults = GroupResults;
+        settings.GlobalHotKeyEnabled = GlobalHotKeyEnabled;
+        settings.GlobalHotKey = GlobalHotKey;
+        settings.PasteClipboardOnHotKey = PasteClipboardOnHotKey;
+        settings.SearchOnHotKey = SearchOnHotKey;
+        settings.RunInBackground = RunInBackground;
+        settings.StartWithWindows = StartWithWindows;
+
+        settings.FavouriteBranches = FavouriteBranches
             .Select(b => b.Trim())
             .Where(b => !string.IsNullOrEmpty(b))
             .Distinct()
             .Select(b => new Branch(b))
             .ToList();
-        Settings.Current.InvalidBranchRegex = InvalidBranchRegex;
+        settings.InvalidBranchRegex = InvalidBranchRegex;
 
         // rules without extensions would do nothing
-        Settings.Current.FileColors = [.. FileColors.Select(c => c.ToModel()).Where(c => c.Extensions.Length > 0)];
-        Settings.Current.OtherFilesColor = OtherFilesColor.Color.Trim();
-        Utilities.FileColors.Update(Settings.Current.FileColors, Settings.Current.OtherFilesColor);
-
-        SettingsManager.SaveSettings();
+        settings.FileColors = [.. FileColors.Select(c => c.ToModel()).Where(c => c.Extensions.Length > 0)];
+        settings.OtherFilesColor = OtherFilesColor.Color.Trim();
     }
 
     public void Dispose()

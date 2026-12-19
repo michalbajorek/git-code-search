@@ -12,29 +12,26 @@ using System.Threading.Tasks;
 namespace GitCodeSearch.Tests;
 
 /// <summary>
-/// Searches temporary repositories with the real git. The engine reads the static <see cref="Settings.Current"/>, which these tests replace.
+/// Searches temporary repositories with the real git.
 /// </summary>
-[Collection(nameof(SettingsCollection))]
 public sealed class SearchEngineTests : IDisposable
 {
     private static readonly TimeSpan Timeout = TestData.GitTimeout;
 
-    private readonly Settings originalSettings_ = Settings.Current;
     private readonly List<TemporaryGitRepository> temporaries_ = [];
     private readonly ObservableCollection<ISearchResult> results_ = [];
+    private readonly List<Repository> repositories_ = [];
     private readonly List<Repository?> progress_ = [];
-
-    public SearchEngineTests() => Settings.Current = new Settings();
+    private SearchOptions options_ = new();
 
     public void Dispose()
     {
-        Settings.Current = originalSettings_;
         foreach (var temporary in temporaries_)
             temporary.Dispose();
     }
 
     /// <summary>
-    /// Adds a repository to the settings, with a commit of "a.txt".
+    /// Adds a repository to search, with a commit of "a.txt".
     /// </summary>
     private Repository AddRepository(string content, bool active = true)
     {
@@ -42,12 +39,12 @@ public sealed class SearchEngineTests : IDisposable
         temporaries_.Add(temporary);
         temporary.Commit("a.txt", content);
         temporary.Repository.Active = active;
-        Settings.Current.Repositories.Add(temporary.Repository);
+        repositories_.Add(temporary.Repository);
         return temporary.Repository;
     }
 
     private SearchEngine CreateEngine(string search = "foo", string author = "", Action<Repository?>? onRepositorySearch = null) =>
-        new(search, author, results_, onRepositorySearch ?? progress_.Add);
+        new(search, author, options_, repositories_, results_, onRepositorySearch ?? progress_.Add);
 
     private static Task SearchAsync(SearchEngine engine, CancellationToken cancellationToken = default) =>
         engine.SearchAsync(cancellationToken).WaitAsync(Timeout);
@@ -98,7 +95,7 @@ public sealed class SearchEngineTests : IDisposable
     public async Task InactiveRepositoriesAreNotSearchedWhenTheyAreHidden()
     {
         AddRepository("foo\n", active: false);
-        Settings.Current.ShowInactiveRepositoriesInSearchResult = false;
+        options_ = options_ with { ShowInactiveRepositories = false };
 
         await SearchAsync(CreateEngine());
 
@@ -113,7 +110,7 @@ public sealed class SearchEngineTests : IDisposable
         // the progress bar counts all repositories, the skipped ones too
         var inactive = AddRepository("foo\n", active: false);
         var active = AddRepository("foo\n");
-        Settings.Current.ShowInactiveRepositoriesInSearchResult = showInactive;
+        options_ = options_ with { ShowInactiveRepositories = showInactive };
 
         await SearchAsync(CreateEngine());
 
@@ -126,7 +123,7 @@ public sealed class SearchEngineTests : IDisposable
     public async Task RepositoryWhoseFolderIsGoneDoesNotStopTheSearch(bool active)
     {
         var gone = new Repository(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")), active);
-        Settings.Current.Repositories.Add(gone);
+        repositories_.Add(gone);
         var found = AddRepository("foo\n");
         var inactive = AddRepository("foo\n", active: false);
 
@@ -167,7 +164,7 @@ public sealed class SearchEngineTests : IDisposable
     {
         AddRepository("foo\n");
         var inactive = AddRepository("foo\n", active: false);
-        Settings.Current.SearchType = Enum.Parse<SearchType>(searchType);
+        options_ = options_ with { SearchType = Enum.Parse<SearchType>(searchType) };
 
         await SearchAsync(CreateEngine(search, author));
 
@@ -182,7 +179,7 @@ public sealed class SearchEngineTests : IDisposable
     public async Task CommitsOfOtherAuthorsAreNotFound(string searchType)
     {
         AddRepository("foo\n");
-        Settings.Current.SearchType = Enum.Parse<SearchType>(searchType);
+        options_ = options_ with { SearchType = Enum.Parse<SearchType>(searchType) };
 
         await SearchAsync(CreateEngine(searchType == nameof(SearchType.CommitMessage) ? "Add" : "foo", "Somebody"));
 
@@ -195,12 +192,10 @@ public sealed class SearchEngineTests : IDisposable
     [InlineData("foo", false, false, true, new[] { 1, 2 })]
     [InlineData("^fo+b", false, true, false, new[] { 3 })]
     [InlineData("^fo+b", false, false, false, new int[0])]
-    public async Task OptionsOfTheSettingsAreUsed(string search, bool caseSensitive, bool regex, bool wholeWord, int[] lines)
+    public async Task OptionsAreUsed(string search, bool caseSensitive, bool regex, bool wholeWord, int[] lines)
     {
         AddRepository("foo\nFOO\nfoobar\n");
-        Settings.Current.IsCaseSensitive = caseSensitive;
-        Settings.Current.IsRegex = regex;
-        Settings.Current.IsWholeWord = wholeWord;
+        options_ = options_ with { IsCaseSensitive = caseSensitive, IsRegex = regex, IsWholeWord = wholeWord };
 
         await SearchAsync(CreateEngine(search));
 
@@ -212,28 +207,11 @@ public sealed class SearchEngineTests : IDisposable
     {
         AddRepository("foo\n");
         temporaries_[0].Commit("b.cs", "foo\n");
-        Settings.Current.Pattern = "*.cs";
+        options_ = options_ with { Pattern = "*.cs" };
 
         await SearchAsync(CreateEngine());
 
         Assert.Equal("b.cs", Assert.IsType<FileContentSearchResult>(Assert.Single(results_)).Path);
-    }
-
-    [Fact]
-    public async Task OptionsChangedAfterTheSearchWasSetUpAreNotUsed()
-    {
-        // a tab searches an inactive repository later with the options its other results were found with
-        AddRepository("foo\nFOO\n");
-        Settings.Current.IsCaseSensitive = true;
-        var engine = CreateEngine();
-
-        Settings.Current.IsCaseSensitive = false;
-        Settings.Current.Pattern = "*.cs";
-        Settings.Current.SearchType = SearchType.CommitMessage;
-        Settings.Current.Branch = new Branch("missing");
-        await SearchAsync(engine);
-
-        Assert.Equal(1, Hit(Assert.Single(results_)).Line);
     }
 
     #endregion
@@ -247,7 +225,7 @@ public sealed class SearchEngineTests : IDisposable
         var with = AddRepository("foo\n");
         var inactive = AddRepository("foo\n", active: false);
         temporaries_[1].RunGit("branch", "feature");
-        Settings.Current.Branch = new Branch("feature");
+        options_ = options_ with { Branch = new Branch("feature") };
 
         await SearchAsync(CreateEngine());
 
@@ -262,8 +240,8 @@ public sealed class SearchEngineTests : IDisposable
     {
         AddRepository("foo\n");
         AddRepository("foo\n", active: false);
-        Settings.Current.Branch = new Branch("feature");
-        Settings.Current.WarnOnMissingBranch = false;
+        options_ = options_ with { Branch = new Branch("feature") };
+        options_ = options_ with { WarnOnMissingBranch = false };
 
         await SearchAsync(CreateEngine());
 
@@ -275,7 +253,7 @@ public sealed class SearchEngineTests : IDisposable
     {
         var active = AddRepository("foo\n");
         var inactive = AddRepository("foo\n", active: false);
-        Settings.Current.IsRegex = true;
+        options_ = options_ with { IsRegex = true };
 
         await SearchAsync(CreateEngine("("));
 

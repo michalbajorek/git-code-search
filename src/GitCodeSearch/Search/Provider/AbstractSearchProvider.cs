@@ -58,7 +58,7 @@ internal abstract class AbstractSearchProvider(SearchQuery query) : ISearchProvi
         if (error.StartsWith("fatal: unable to resolve revision", StringComparison.Ordinal) || error.StartsWith("fatal: ambiguous argument", StringComparison.Ordinal) || error.StartsWith("fatal: bad revision", StringComparison.Ordinal))
         {
             errorResult = new MissingBranchRepositorySearchResult(query);
-            return Settings.Current.WarnOnMissingBranch;
+            return true;
         }
         else if(string.IsNullOrEmpty(error))
         {
