@@ -1,7 +1,9 @@
 using GitCodeSearch.Model;
 using GitCodeSearch.Search.Provider;
 using GitCodeSearch.Search.Result;
+using GitCodeSearch.Utilities;
 using System;
+using System.Threading.Tasks;
 
 namespace GitCodeSearch.Tests;
 
@@ -42,6 +44,27 @@ public sealed class SearchProviderErrorTests : IDisposable
         var provider = CreateProvider(warnOnMissingBranch: false);
 
         Assert.False(provider.TryParseErrorResult("fatal: bad revision 'origin/main'", out _));
+    }
+
+    /// <summary>
+    /// Also when the warning of a missing branch is off: every search of a branch would find nothing without a word.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReportsOutdatedGitInsteadOfMissingBranch(bool warnOnMissingBranch)
+    {
+        var provider = CreateProvider(warnOnMissingBranch);
+        using var repository = new TemporaryGitRepository();
+        string error = string.Empty;
+
+        // the second "--end-of-options" is a revision for every git, as the first one is for an old git
+        await foreach (var _ in GitProcess.RunLinesAsync(repository.Repository, ["grep", "-e", "text", "--end-of-options", "--end-of-options", "--", "*"], e => error = e))
+        {
+        }
+
+        Assert.True(provider.TryParseErrorResult(error, out var errorResult));
+        Assert.Equal(AbstractSearchProvider.OutdatedGitMessage, Assert.IsType<ErrorSearchResult>(errorResult).Error);
     }
 
     [Fact]

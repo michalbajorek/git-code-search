@@ -113,7 +113,7 @@ internal class SearchController(Action<Repository?> OnRepositorySearch, IPreview
         else
         {
             index = 0;
-            if (this.Any())
+            if (Count > 0)
             {
                 searchViewModel = ReuseSearchSearchViewModel(index);
             }

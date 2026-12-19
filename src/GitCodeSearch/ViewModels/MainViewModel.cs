@@ -26,7 +26,7 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
         SettingsCommand = new RelayCommand(() => SettingsAsync(null));
         OpenSettingsSectionCommand = new RelayCommand<SettingsViewModel.SettingsSection>(section => SettingsAsync(section));
         FetchAllCommand = new RelayCommand(FetchAllAsync);
-        SaveResultsCommand = new RelayCommand(SaveResultsAsync, () => SearchController.Any());
+        SaveResultsCommand = new RelayCommand(SaveResultsAsync, () => SearchController.Count > 0);
         CloseTabCommand = new RelayCommand<SearchViewModel>(CloseTab);
         CloseOtherTabsCommand = new RelayCommand<SearchViewModel>(CloseOtherTabs, (s) => SearchController.Count > 1);
         CloseAllTabsCommand = new RelayCommand(CloseAllTabs);

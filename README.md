@@ -93,10 +93,12 @@ Settings are stored in `%USERPROFILE%\.gitcodesearch`.
 
 - Windows 10 or 11
 - [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
-- [Git](https://git-scm.com/) 2.44 or newer on the `PATH`; older versions of `git grep` reject `--end-of-options`, and the content search finds nothing
+- [Git](https://git-scm.com/) 2.44 or newer on the `PATH`; with an older version the content search works only in the working tree, not in a branch
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), part of current Windows versions, for the preview
 
 ## Building
+
+Building needs the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0), pinned in [global.json](global.json), for C# 15; the application itself still runs on .NET 10. The tests also need the .NET 10 Desktop Runtime.
 
 ```powershell
 dotnet build src/GitCodeSearch.slnx -c Release

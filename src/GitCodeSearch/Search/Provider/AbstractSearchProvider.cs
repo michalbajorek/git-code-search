@@ -40,8 +40,21 @@ internal abstract class AbstractSearchProvider(SearchQuery query) : ISearchProvi
     public abstract IEnumerable<string> GetCountArguments();
     public abstract bool TryParseCount(string text, out int count);
 
+    /// <summary>
+    /// The error of a git grep older than 2.44, which takes "--end-of-options" for the revision; not a missing branch.
+    /// </summary>
+    private const string OutdatedGitError = "fatal: unable to resolve revision: --end-of-options";
+
+    internal const string OutdatedGitMessage = "Git 2.44 or newer is needed to search the content of a branch. Update Git, or search the working tree.";
+
     public virtual bool TryParseErrorResult(string error, [NotNullWhen(true)] out ISearchResult? errorResult)
     {
+        if (error.StartsWith(OutdatedGitError, StringComparison.Ordinal))
+        {
+            errorResult = new ErrorSearchResult(query, OutdatedGitMessage);
+            return true;
+        }
+
         if (error.StartsWith("fatal: unable to resolve revision", StringComparison.Ordinal) || error.StartsWith("fatal: ambiguous argument", StringComparison.Ordinal) || error.StartsWith("fatal: bad revision", StringComparison.Ordinal))
         {
             errorResult = new MissingBranchRepositorySearchResult(query);
