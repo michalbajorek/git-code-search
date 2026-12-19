@@ -110,6 +110,17 @@ The application is then in `src/GitCodeSearch/bin/Release/net10.0-windows/GitCod
 dotnet test src/GitCodeSearch.slnx
 ```
 
+## Releasing
+
+The version of a release is its git tag:
+
+```powershell
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+The [release workflow](.github/workflows/release.yml) tests and builds that version and puts the zip into a draft release on GitHub, to be checked and published by hand. A tag such as `v1.2.0-beta.1` makes a pre-release. Any other build has the version `0.0.0-dev`. The log starts with the version and the commit of the build.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).

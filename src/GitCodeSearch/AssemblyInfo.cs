@@ -1,12 +1,10 @@
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
 using System.Windows;
 
-[assembly: AssemblyVersion("1.0.0.0")]
 [assembly: InternalsVisibleTo("GitCodeSearch.Tests")]
 
-// GenerateAssemblyInfo is off, so the platform of net10.0-windows is not declared for the analyzer (CA1416); the application needs Windows 10
+// for the analyzer (CA1416); the one generated for net10.0-windows, Windows 7, is turned off in the project
 [assembly: SupportedOSPlatform("windows10.0")]
 
 [assembly: ThemeInfo(

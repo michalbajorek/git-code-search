@@ -21,7 +21,7 @@ internal static class Log
     public static void Start()
     {
         file_ = new LogFile(FilePath, MaxLength);
-        Write($"Started on {RuntimeInformation.OSDescription}, {RuntimeInformation.FrameworkDescription}");
+        Write($"Git Code Search {AppVersion.Current} started on {RuntimeInformation.OSDescription}, {RuntimeInformation.FrameworkDescription}");
     }
 
     public static void Write(string message, Exception? exception = null)

@@ -10,7 +10,11 @@
         <!-- WFO0003: the DPI awareness is set in app.manifest for WPF, which reads no Windows Forms setting -->
         <NoWarn>$(NoWarn);WFO0003</NoWarn>
         <Nullable>enable</Nullable>
-        <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+        <!-- of a build on a computer; a release gets the version of its tag, see .github/workflows/release.yml -->
+        <Version>0.0.0-dev</Version>
+        <Product>Git Code Search</Product>
+        <!-- the application needs Windows 10, which net10.0-windows does not say: AssemblyInfo.cs does -->
+        <GenerateSupportedOSPlatformAttribute>false</GenerateSupportedOSPlatformAttribute>
         <ApplicationIcon>GitCodeSearch.ico</ApplicationIcon>
         <ApplicationManifest>app.manifest</ApplicationManifest>
         <LangVersion>15</LangVersion>
