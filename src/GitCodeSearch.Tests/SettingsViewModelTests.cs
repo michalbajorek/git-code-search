@@ -18,7 +18,7 @@ public sealed class SettingsViewModelTests : IDisposable
     private static SettingsViewModel Create(Settings settings)
     {
         Settings.Current = settings;
-        return new SettingsViewModel();
+        return new SettingsViewModel(new RecordedMessages());
     }
 
     [Fact]

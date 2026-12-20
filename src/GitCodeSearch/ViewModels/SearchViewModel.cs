@@ -4,12 +4,14 @@ using GitCodeSearch.Search.Result;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.Views;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Security;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -28,11 +30,13 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     private static readonly LatestRequest previewRequests_ = new();
 
     private readonly IPreviewHost previewHost_;
+    private readonly IUserMessages messages_;
 
-    public SearchViewModel(string searchText, string author, Action<Repository?> onRepositorySearch, IPreviewHost previewHost)
+    public SearchViewModel(string searchText, string author, Action<Repository?> onRepositorySearch, IPreviewHost previewHost, IUserMessages messages)
     {
         OnRepositorySearch = onRepositorySearch;
         previewHost_ = previewHost;
+        messages_ = messages;
         Initialize(searchText, author);
 
         ShowPreviewCommand = new RelayCommand<FileContentSearchResult>(ShowPreviewAsync);
@@ -395,7 +399,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
                 .ConfigureAwait(true);
 
         // moving to another hit in the same file keeps the blame bar, dimmed, until the blame of the new hit comes in
-        var preview = new PreviewViewModel(searchResult, content, hits, navigate, previous?.Blame);
+        var preview = new PreviewViewModel(searchResult, content, hits, navigate, messages_, previous?.Blame);
         // the preview is shown at once, the blame comes in when git has read it; a newer request cancels it
         preview.LoadBlameAsync(cancellationToken).Forget();
         return preview;
@@ -418,22 +422,51 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
     private async Task ViewFileInRemoteAsync(FileContentSearchResult searchResult)
     {
-        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository);
+        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository, messages_);
     }
 
     /// <summary>
     /// Opens the page in the browser, or tells why there is none.
     /// </summary>
-    internal static void OpenRemoteUrl(string? url, Repository repository)
+    internal static void OpenRemoteUrl(string? url, Repository repository, IUserMessages messages)
     {
         if (url == null)
         {
-            MessageBox.Show($"The remote of {repository.Name} has no web page: it is missing or it is a local path.",
-                "Git Code Search", MessageBoxButton.OK, MessageBoxImage.Information);
+            messages.Inform($"The remote of {repository.Name} has no web page: it is missing or it is a local path.");
             return;
         }
 
         ExplorerHelper.OpenUrlInDefaultBrowser(url);
+    }
+
+    /// <summary>
+    /// Saves the results as text or, by the extension of the file, as Markdown; tells why when the file cannot be written.
+    /// </summary>
+    internal async Task SaveResultsAsync(string fileName)
+    {
+        try
+        {
+            // a search may go on meanwhile
+            List<ISearchResult> results = [.. Results];
+
+            if (string.Equals(Path.GetExtension(fileName), ".md", StringComparison.OrdinalIgnoreCase))
+            {
+                // true also inside: the outer await would capture no context on the thread pool
+                await File.WriteAllTextAsync(fileName, await MarkdownExporter.ExportAsync(Search, Author, results).ConfigureAwait(true))
+                    .ConfigureAwait(true);
+            }
+            else
+            {
+                await File.WriteAllLinesAsync(fileName, results.Select(r => r.ToString() ?? string.Empty))
+                    .ConfigureAwait(true);
+            }
+        }
+        // any other error (e.g. of git, for the remote links) is reported by the command
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            Log.Write($"Failed to save the results to {fileName}", e);
+            messages_.Warn($"The results could not be saved to {fileName}.\n\n{e.Message}");
+        }
     }
 
     private void CopyPath(FileContentSearchResult searchResult)
@@ -455,7 +488,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
         if (!File.Exists(filePath))
         {
-            MessageBox.Show($"File {filePath} does not exist");
+            messages_.Warn($"File {filePath} does not exist.");
             return;
         }
 
@@ -487,12 +520,12 @@ internal class SearchViewModel : ViewModelBase, IDisposable
             directory = directory.Parent;
         }
 
-        MessageBox.Show($"There is no solution file in parent directories");
+        messages_.Inform("There is no solution file in the folder of the file or in the folders above it.");
     }
 
     private async Task ShowCommitAsync(CommitMessageSearchResult searchResult)
     {
-        OpenRemoteUrl(await searchResult.GetCommitRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository);
+        OpenRemoteUrl(await searchResult.GetCommitRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository, messages_);
     }
 
     private Task ShowDiffAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken) =>
@@ -500,7 +533,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
     private async Task ViewHistoryFileInRemoteAsync(CodeHistorySearchResult searchResult)
     {
-        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository);
+        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository, messages_);
     }
 
     private void CopyHistoryPath(CodeHistorySearchResult searchResult)
@@ -522,17 +555,17 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     private void OpenRepositoryInTerminal(Repository repository) =>
         OpenRepositoryIn(repository, ExplorerHelper.OpenFolderInWindowsTerminal, "Windows Terminal");
 
-    private static void OpenRepositoryIn(Repository repository, Func<string, bool> open, string application)
+    private void OpenRepositoryIn(Repository repository, Func<string, bool> open, string application)
     {
         if (!Directory.Exists(repository.Path))
         {
-            MessageBox.Show($"Directory {repository.Path} does not exist");
+            messages_.Warn($"Directory {repository.Path} does not exist.");
             return;
         }
 
         if (!open(repository.Path))
         {
-            MessageBox.Show($"{application} could not be started. Make sure it is installed.");
+            messages_.Warn($"{application} could not be started. Make sure it is installed.");
         }
     }
 

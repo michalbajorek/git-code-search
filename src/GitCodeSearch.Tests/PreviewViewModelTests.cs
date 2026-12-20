@@ -5,7 +5,7 @@ namespace GitCodeSearch.Tests;
 
 public class PreviewViewModelTests
 {
-    private static PreviewViewModel CreatePreview(FileContentSearchResult result) => new(result, "content", [result], _ => { });
+    private static PreviewViewModel CreatePreview(FileContentSearchResult result) => new(result, "content", [result], _ => { }, new RecordedMessages());
 
     [Fact]
     public void ResultOfTheSameSearchInTheSameFileSharesTheContent()

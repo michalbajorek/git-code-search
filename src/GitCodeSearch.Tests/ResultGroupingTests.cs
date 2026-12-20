@@ -32,7 +32,7 @@ public sealed class ResultGroupingTests : IDisposable
         public void ShowPreview(ViewModelBase? preview, bool reveal) { }
     }
 
-    private static SearchViewModel Create() => new("foo", string.Empty, _ => { }, new PreviewHost());
+    private static SearchViewModel Create() => new("foo", string.Empty, _ => { }, new PreviewHost(), new RecordedMessages());
 
     private static FileContentSearchResult Hit(FileContentSearchQuery query, string path, int line) => new("foo", path, line, 1, 3, query);
 

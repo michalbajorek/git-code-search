@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
-using System.Security;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -17,9 +16,12 @@ namespace GitCodeSearch.ViewModels;
 
 internal class MainViewModel : ViewModelBase, IPreviewHost
 {
-    public MainViewModel()
+    private readonly IUserMessages messages_;
+
+    public MainViewModel(IUserMessages messages)
     {
-        SearchController = new SearchController(UpdateCurrentRepository, this);
+        messages_ = messages;
+        SearchController = new SearchController(UpdateCurrentRepository, this, messages);
         TogglePreviewCommand = new RelayCommand(() => IsPreviewVisible = !IsPreviewVisible);
 
         SearchCommand = new SelfCancelledCommand(SearchAsync, CanSearch);
@@ -308,7 +310,7 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
 
     private async Task SettingsAsync(SettingsViewModel.SettingsSection? section)
     {
-        var viewModel = new SettingsViewModel();
+        var viewModel = new SettingsViewModel(messages_);
         if (section is { } shown)
             viewModel.SelectedSection = shown;
         var view = new SettingsView { DataContext = viewModel };
@@ -354,30 +356,11 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
 
     private async Task SaveResultsAsync()
     {
-        try
+        var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Text file|*.txt|Markdown with remote links|*.md" };
+        if (SearchController.Current is { } search && dialog.ShowDialog(Application.Current.MainWindow) == true)
         {
-            var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Text file|*.txt|Markdown with remote links|*.md" };
-            if (SearchController.Current is { } search && dialog.ShowDialog(Application.Current.MainWindow) == true)
-            {
-                List<ISearchResult> results = [.. search.Results];
-
-                if (string.Equals(Path.GetExtension(dialog.FileName), ".md", StringComparison.OrdinalIgnoreCase))
-                {
-                    // true also inside: the outer await would capture no context on the thread pool
-                    await File.WriteAllTextAsync(dialog.FileName, await MarkdownExporter.ExportAsync(search.Search, search.Author, results).ConfigureAwait(true))
-                        .ConfigureAwait(true);
-                }
-                else
-                {
-                    await File.WriteAllLinesAsync(dialog.FileName, results.Select(r => r.ToString() ?? string.Empty))
-                        .ConfigureAwait(true);
-                }
-            }
-        }
-        // any other error (e.g. of git, for the remote links) is reported by the command
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or SecurityException)
-        {
-            MessageBox.Show(e.ToString());
+            await search.SaveResultsAsync(dialog.FileName)
+                .ConfigureAwait(true);
         }
     }
 

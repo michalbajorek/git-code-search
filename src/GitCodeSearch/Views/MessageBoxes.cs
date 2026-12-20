@@ -1,0 +1,20 @@
+using GitCodeSearch.ViewModels;
+using System.Windows;
+
+namespace GitCodeSearch.Views;
+
+/// <summary>
+/// Message boxes over the active window, all with the same title.
+/// </summary>
+internal sealed class MessageBoxes : IUserMessages
+{
+    private const string Title = "Git Code Search";
+
+    public void Inform(string message) => MessageBox.Show(message, Title, MessageBoxButton.OK, MessageBoxImage.Information);
+
+    public void Warn(string message) => MessageBox.Show(message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+
+    // No is the default, so that Enter pressed too soon does nothing
+    public bool Confirm(string question) =>
+        MessageBox.Show(question, Title, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+}

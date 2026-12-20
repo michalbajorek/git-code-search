@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Input;
 
 namespace GitCodeSearch.ViewModels;
@@ -13,6 +12,7 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
     string content,
     IReadOnlyList<FileContentSearchResult> hits,
     Action<int> navigate,
+    IUserMessages messages,
     LineBlame? previousBlame = null) : ViewModelBase
 {
     public FileContentSearchResult SearchResult { get; } = searchResult;
@@ -105,17 +105,24 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
             .ConfigureAwait(true);
 
         // a remote without a web page is told by OpenRemoteUrl, a commit which may be only in this repository here
-        if (remote != null && !await repository.IsOnRemoteBranchAsync(blame.Hash).ConfigureAwait(true)
-            && MessageBox.Show($"Commit {blame.ShortHash} is not on any remote branch of {repository.Name}. "
-                + "If it is not pushed yet, the remote repository has no page for it; "
-                + "a commit of a merged pull request whose branch is deleted may still have one.\n\nOpen it anyway?",
-                "Git Code Search", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
-        {
+        if (remote != null && !await ConfirmCommitPageAsync(blame).ConfigureAwait(true))
             return;
-        }
 
-        SearchViewModel.OpenRemoteUrl(remote?.GetCommitUrl(blame.Hash), repository);
+        SearchViewModel.OpenRemoteUrl(remote?.GetCommitUrl(blame.Hash), repository, messages);
     });
+
+    /// <summary>
+    /// Whether to open the page of the commit: true without a question when it is on a remote branch, else what the user answers.
+    /// </summary>
+    internal async Task<bool> ConfirmCommitPageAsync(LineBlame blame)
+    {
+        var repository = SearchResult.Query.Repository;
+
+        return await repository.IsOnRemoteBranchAsync(blame.Hash).ConfigureAwait(true)
+            || messages.Confirm($"Commit {blame.ShortHash} is not on any remote branch of {repository.Name}. "
+                + "If it is not pushed yet, the remote repository has no page for it; "
+                + "a commit of a merged pull request whose branch is deleted may still have one.\n\nOpen it anyway?");
+    }
 
     /// <summary>
     /// Reads the blame of the hit; started when the preview is created, the preview is shown without waiting for it.

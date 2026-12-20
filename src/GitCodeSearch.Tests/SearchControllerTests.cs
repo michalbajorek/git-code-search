@@ -27,10 +27,10 @@ public sealed class SearchControllerTests : IDisposable
 
     private static SearchController CreateController(int tabs)
     {
-        var controller = new SearchController(_ => { }, new PreviewHost());
+        var controller = new SearchController(_ => { }, new PreviewHost(), new RecordedMessages());
 
         for (int i = 0; i < tabs; i++)
-            controller.Add(new SearchViewModel($"search {i}", string.Empty, _ => { }, new PreviewHost()));
+            controller.Add(new SearchViewModel($"search {i}", string.Empty, _ => { }, new PreviewHost(), new RecordedMessages()));
 
         return controller;
     }

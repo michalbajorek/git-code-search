@@ -47,8 +47,11 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     private readonly AppTheme originalTheme_ = Settings.Current.Theme;
     private readonly string originalAccent_ = Settings.Current.AccentColor;
 
-    public SettingsViewModel()
+    private readonly IUserMessages messages_;
+
+    public SettingsViewModel(IUserMessages messages)
     {
+        messages_ = messages;
         AddRepositoriesCommand = new RelayCommand(AddRepositoriesAsync);
         RemoveRepositoriesCommand = new RelayCommand<IList>(RemoveRepositories, CanRemoveRepositories);
         RefreshStatusCommand = new RelayCommand(RefreshStatusAsync);
@@ -222,7 +225,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
                 Repositories.Add(repository);
 
             if (repositories.Count == 0)
-                MessageBox.Show($"There is no git repository in {root}.", "Add repositories");
+                messages_.Inform($"There is no git repository in {root}.");
 
             RefreshStatusAsync(added).Forget();
         }

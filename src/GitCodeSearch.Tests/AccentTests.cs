@@ -125,7 +125,7 @@ public sealed class AccentSettingsViewModelTests : IDisposable
     private static SettingsViewModel Create(string accent)
     {
         Settings.Current = new Settings { AccentColor = accent };
-        return new SettingsViewModel();
+        return new SettingsViewModel(new RecordedMessages());
     }
 
     private static string[] Selected(SettingsViewModel viewModel) =>
