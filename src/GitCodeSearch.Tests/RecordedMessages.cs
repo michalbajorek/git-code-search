@@ -10,11 +10,14 @@ internal sealed class RecordedMessages(bool answer = false) : IUserMessages
 {
     public List<string> Informed { get; } = [];
     public List<string> Warned { get; } = [];
+    public List<string> Errored { get; } = [];
     public List<string> Asked { get; } = [];
 
     public void Inform(string message) => Informed.Add(message);
 
     public void Warn(string message) => Warned.Add(message);
+
+    public void Error(string message) => Errored.Add(message);
 
     public bool Confirm(string question)
     {

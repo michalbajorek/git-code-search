@@ -10,9 +10,14 @@ internal sealed class MessageBoxes : IUserMessages
 {
     private const string Title = "Git Code Search";
 
-    public void Inform(string message) => MessageBox.Show(message, Title, MessageBoxButton.OK, MessageBoxImage.Information);
+    public void Inform(string message)
+        => MessageBox.Show(message, Title, MessageBoxButton.OK, MessageBoxImage.Information);
 
-    public void Warn(string message) => MessageBox.Show(message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+    public void Warn(string message)
+        => MessageBox.Show(message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+
+    public void Error(string message)
+        => MessageBox.Show(message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
 
     // No is the default, so that Enter pressed too soon does nothing
     public bool Confirm(string question) =>

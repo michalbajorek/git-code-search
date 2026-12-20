@@ -13,6 +13,11 @@ internal interface IUserMessages
     void Warn(string message);
 
     /// <summary>
+    /// Reports an error message.
+    /// </summary>
+    void Error(string message);
+
+    /// <summary>
     /// Asks a yes or no question; true only for yes.
     /// </summary>
     bool Confirm(string question);

@@ -1,3 +1,4 @@
+using GitCodeSearch.Views;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
@@ -11,6 +12,7 @@ namespace GitCodeSearch.Utilities;
 internal static class ErrorReporter
 {
     private static bool isShowing_;
+    private static readonly MessageBoxes UserMessages = new();
 
     public static void Report(Exception exception)
     {
@@ -41,7 +43,7 @@ internal static class ErrorReporter
         isShowing_ = true;
         try
         {
-            MessageBox.Show(exception.Message, "Git Code Search", MessageBoxButton.OK, MessageBoxImage.Error);
+            UserMessages.Error(exception.Message);
         }
         finally
         {

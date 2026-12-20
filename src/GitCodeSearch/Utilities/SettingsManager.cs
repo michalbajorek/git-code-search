@@ -1,4 +1,6 @@
 ﻿using GitCodeSearch.Model;
+using GitCodeSearch.ViewModels;
+using GitCodeSearch.Views;
 using System;
 using System.IO;
 using System.Text.Json;
@@ -8,6 +10,8 @@ namespace GitCodeSearch.Utilities;
 
 internal static class SettingsManager
 {
+    private static readonly MessageBoxes UserMessages = new();
+
     public static readonly string SettingsFilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".gitcodesearch");
 
     public static void LoadSettings()
@@ -15,7 +19,7 @@ internal static class SettingsManager
         Settings.Current = Load(SettingsFilePath, out string? error);
 
         if (error != null)
-            MessageBox.Show(error, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            UserMessages.Error(error);
     }
 
     /// <summary>
@@ -67,7 +71,7 @@ internal static class SettingsManager
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
         {
-            MessageBox.Show($"Error saving settings: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            UserMessages.Error($"Error saving settings: {ex.Message}");
         }
     }
 
