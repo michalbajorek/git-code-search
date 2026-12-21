@@ -1,12 +1,9 @@
 ﻿using GitCodeSearch.Model;
 using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
-using GitCodeSearch.ViewModels;
-using GitCodeSearch.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -16,9 +13,7 @@ namespace GitCodeSearch;
 /// <summary>
 /// Interaction logic for App.xaml.
 /// </summary>
-[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
-    Justification = "The application object lives as long as the process; its Exit handler disposes the fields.")]
-internal partial class App : Application
+internal partial class App : Application, IDisposable
 {
     private readonly IHost host;
     private SingleInstance? singleInstance;
@@ -119,5 +114,11 @@ internal partial class App : Application
             window.Show();
 
         singleInstance!.RegisterMainWindowBringUp(window);
+    }
+
+    public void Dispose()
+    {
+        singleInstance?.Dispose();
+        host.Dispose();
     }
 }

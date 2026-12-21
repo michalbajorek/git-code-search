@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Runtime.InteropServices;
 using System.Threading;
 
 namespace GitCodeSearch.Utilities;
@@ -20,16 +19,16 @@ internal sealed partial class SingleInstance : IDisposable
     /// </summary>
     private const string BringUpEventName = @"Local\GitCodeSearch.BringUp";
 
-    private readonly Mutex instanceMutex;
-    private readonly EventWaitHandle? bringUpEvent;
-    private RegisteredWaitHandle? bringUpWait;
+    private readonly Mutex _instanceMutex;
+    private readonly EventWaitHandle? _bringUpEvent;
+    private RegisteredWaitHandle? _bringUpWait;
 
     public SingleInstance()
     {
-        instanceMutex = new Mutex(initiallyOwned: true, InstanceMutexName, out bool createdNew);
+        _instanceMutex = new Mutex(initiallyOwned: true, InstanceMutexName, out bool createdNew);
         IsFirst = createdNew;
         if (createdNew)
-            bringUpEvent = new EventWaitHandle(false, EventResetMode.AutoReset, BringUpEventName);
+            _bringUpEvent = new EventWaitHandle(false, EventResetMode.AutoReset, BringUpEventName);
     }
 
     public bool IsFirst { get; }
@@ -53,19 +52,19 @@ internal sealed partial class SingleInstance : IDisposable
     /// </summary>
     public void RegisterMainWindowBringUp(MainWindow window)
     {
-        if (bringUpEvent == null)
+        if (_bringUpEvent == null)
             throw new InvalidOperationException("Only the first instance is asked to bring up its window.");
 
-        bringUpWait?.Unregister(null);
-        bringUpWait = ThreadPool.RegisterWaitForSingleObject(bringUpEvent,
+        _bringUpWait?.Unregister(null);
+        _bringUpWait = ThreadPool.RegisterWaitForSingleObject(_bringUpEvent,
             (state, timedOut) => window.Dispatcher.BeginInvoke(() => window.BringUp()),
             null, Timeout.Infinite, executeOnlyOnce: false);
     }
 
     public void Dispose()
     {
-        bringUpWait?.Unregister(null);
-        bringUpEvent?.Dispose();
-        instanceMutex.Dispose();
+        _bringUpWait?.Unregister(null);
+        _bringUpEvent?.Dispose();
+        _instanceMutex.Dispose();
     }
 }

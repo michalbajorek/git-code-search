@@ -68,6 +68,11 @@ internal static partial class NativeMethods
         public IntPtr lCustData;
         public IntPtr lpfnHook;
         public IntPtr lpTemplateName;
+
+        public CHOOSECOLOR()
+        {
+            lStructSize = Marshal.SizeOf<CHOOSECOLOR>();
+        }
     }
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
