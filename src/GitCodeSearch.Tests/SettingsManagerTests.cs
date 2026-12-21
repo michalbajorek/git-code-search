@@ -7,11 +7,11 @@ namespace GitCodeSearch.Tests;
 
 public sealed class SettingsManagerTests : IDisposable
 {
-    private readonly string directory_ = Directory.CreateTempSubdirectory("GitCodeSearchSettings").FullName;
+    private readonly string _directory = Directory.CreateTempSubdirectory("GitCodeSearchSettings").FullName;
 
-    private string SettingsPath => Path.Combine(directory_, ".gitcodesearch");
+    private string SettingsPath => Path.Combine(_directory, ".gitcodesearch");
 
-    public void Dispose() => Directory.Delete(directory_, recursive: true);
+    public void Dispose() => Directory.Delete(_directory, recursive: true);
 
     [Fact]
     public void MissingFileGivesDefaultsWithoutError()
@@ -47,7 +47,7 @@ public sealed class SettingsManagerTests : IDisposable
         Assert.NotNull(error);
         Assert.Empty(settings.Repositories);
 
-        string backup = Assert.Single(Directory.GetFiles(directory_, ".gitcodesearch.corrupt-*"));
+        string backup = Assert.Single(Directory.GetFiles(_directory, ".gitcodesearch.corrupt-*"));
         Assert.Equal(Corrupt, File.ReadAllText(backup));
         Assert.Contains(backup, error);
 

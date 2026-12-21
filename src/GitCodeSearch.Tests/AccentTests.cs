@@ -9,19 +9,19 @@ namespace GitCodeSearch.Tests;
 
 public class AccentPaletteTests
 {
-    private static readonly Color Blue = Color.FromRgb(0x00, 0x66, 0xCF);
-    private static readonly Color Yellow = Color.FromRgb(0xFA, 0xCC, 0x15);
+    private static readonly Color _blue = Color.FromRgb(0x00, 0x66, 0xCF);
+    private static readonly Color _yellow = Color.FromRgb(0xFA, 0xCC, 0x15);
 
     [Fact]
     public void WhiteTextOnADarkAccent()
     {
-        Assert.Equal(Colors.White, AccentPalette.Create(Blue, dark: false, Colors.White).OnAccent);
+        Assert.Equal(Colors.White, AccentPalette.Create(_blue, dark: false, Colors.White).OnAccent);
     }
 
     [Fact]
     public void DarkTextOnALightAccent()
     {
-        Assert.Equal(AccentPalette.DarkText, AccentPalette.Create(Yellow, dark: false, Colors.White).OnAccent);
+        Assert.Equal(AccentPalette.DarkText, AccentPalette.Create(_yellow, dark: false, Colors.White).OnAccent);
     }
 
     [Theory]
@@ -41,7 +41,7 @@ public class AccentPaletteTests
     [Fact]
     public void ShadesAreDarkerAndLighter()
     {
-        var palette = AccentPalette.Create(Blue, dark: false, Colors.White);
+        var palette = AccentPalette.Create(_blue, dark: false, Colors.White);
 
         Assert.True(Luminance(palette.Pressed) < Luminance(palette.Accent));
         Assert.True(Luminance(palette.Border) < Luminance(palette.Accent));
@@ -51,8 +51,8 @@ public class AccentPaletteTests
     [Fact]
     public void SelectionIsAFaintAccentOnTheBackground()
     {
-        var light = AccentPalette.Create(Blue, dark: false, Colors.White).Selection;
-        var dark = AccentPalette.Create(Blue, dark: true, Color.FromRgb(0x20, 0x20, 0x20)).Selection;
+        var light = AccentPalette.Create(_blue, dark: false, Colors.White).Selection;
+        var dark = AccentPalette.Create(_blue, dark: true, Color.FromRgb(0x20, 0x20, 0x20)).Selection;
 
         Assert.True(AccentPalette.ContrastRatio(light, Colors.White) < 1.3);
         Assert.True(AccentPalette.ContrastRatio(dark, Color.FromRgb(0x20, 0x20, 0x20)) < 2);
@@ -62,8 +62,8 @@ public class AccentPaletteTests
     [Fact]
     public void FocusStandsOutInBothThemes()
     {
-        Assert.True(Luminance(AccentPalette.Create(Blue, dark: false, Colors.White).Focus) < Luminance(Blue));
-        Assert.True(Luminance(AccentPalette.Create(Blue, dark: true, Colors.Black).Focus) > Luminance(Blue));
+        Assert.True(Luminance(AccentPalette.Create(_blue, dark: false, Colors.White).Focus) < Luminance(_blue));
+        Assert.True(Luminance(AccentPalette.Create(_blue, dark: true, Colors.Black).Focus) > Luminance(_blue));
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public class AccentPaletteTests
     public void ContrastRatioOfBlackOnWhiteIs21()
     {
         Assert.Equal(21, AccentPalette.ContrastRatio(Colors.Black, Colors.White), 3);
-        Assert.Equal(1, AccentPalette.ContrastRatio(Blue, Blue), 3);
+        Assert.Equal(1, AccentPalette.ContrastRatio(_blue, _blue), 3);
     }
 
     private static double Luminance(Color color) => AccentPalette.ContrastRatio(color, Colors.Black);
@@ -118,9 +118,9 @@ public class AccentSettingTests
 [Collection(nameof(SettingsCollection))]
 public sealed class AccentSettingsViewModelTests : IDisposable
 {
-    private readonly Settings originalSettings_ = Settings.Current;
+    private readonly Settings _originalSettings = Settings.Current;
 
-    public void Dispose() => Settings.Current = originalSettings_;
+    public void Dispose() => Settings.Current = _originalSettings;
 
     private static SettingsViewModel Create(string accent)
     {

@@ -14,14 +14,14 @@ internal static partial class ColorDialog
     /// <summary>
     /// The 16 custom colors of the dialog, kept while the application runs, as COLORREF (0x00BBGGRR).
     /// </summary>
-    private static readonly int[] customColors = new int[16];
+    private static readonly int[] _customColors = new int[16];
 
     /// <summary>
     /// Shows the dialog with <paramref name="initial"/> selected; null when it was cancelled.
     /// </summary>
     public static Color? Show(Window? owner, Color initial)
     {
-        var customColorsHandle = GCHandle.Alloc(customColors, GCHandleType.Pinned);
+        var customColorsHandle = GCHandle.Alloc(_customColors, GCHandleType.Pinned);
         try
         {
             var chooseColor = new NativeMethods.CHOOSECOLOR

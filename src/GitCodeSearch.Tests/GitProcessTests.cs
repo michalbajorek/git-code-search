@@ -14,28 +14,28 @@ namespace GitCodeSearch.Tests;
 /// </summary>
 public sealed class GitProcessTests : IDisposable
 {
-    private static readonly TimeSpan Timeout = TestData.GitTimeout;
+    private static readonly TimeSpan _timeout = TestData.GitTimeout;
 
     /// <summary>
     /// Far more than the pipe buffer of a few kB, which git fills and then waits for when nobody reads the output.
     /// </summary>
     private const int LargeLineCount = 20_000;
 
-    private readonly TemporaryGitRepository temporary_ = new();
-    private readonly Repository repository_;
+    private readonly TemporaryGitRepository _temporary = new();
+    private readonly Repository _repository;
 
     public GitProcessTests()
     {
-        repository_ = temporary_.Repository;
-        temporary_.Commit("large.txt", string.Join("\n", Enumerable.Range(0, LargeLineCount).Select(i => $"line {i}")) + "\n");
+        _repository = _temporary.Repository;
+        _temporary.Commit("large.txt", string.Join("\n", Enumerable.Range(0, LargeLineCount).Select(i => $"line {i}")) + "\n");
     }
 
-    public void Dispose() => temporary_.Dispose();
+    public void Dispose() => _temporary.Dispose();
 
     [Fact]
     public async Task RunVoidAsyncEndsWhenGitWritesMuchOutput()
     {
-        string error = await GitProcess.RunVoidAsync(repository_, ["show", "HEAD:large.txt"]).WaitAsync(Timeout);
+        string error = await GitProcess.RunVoidAsync(_repository, ["show", "HEAD:large.txt"]).WaitAsync(_timeout);
 
         Assert.Empty(error);
     }
@@ -43,7 +43,7 @@ public sealed class GitProcessTests : IDisposable
     [Fact]
     public async Task RunAsyncReturnsTheWholeOutput()
     {
-        string output = await GitProcess.RunAsync(repository_, ["show", "HEAD:large.txt"]).WaitAsync(Timeout);
+        string output = await GitProcess.RunAsync(_repository, ["show", "HEAD:large.txt"]).WaitAsync(_timeout);
 
         Assert.Equal(LargeLineCount, output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length);
     }
@@ -51,7 +51,7 @@ public sealed class GitProcessTests : IDisposable
     [Fact]
     public async Task RunVoidAsyncReturnsTheErrorOfFailedGit()
     {
-        string error = await GitProcess.RunVoidAsync(repository_, ["show", "HEAD:missing.txt"]).WaitAsync(Timeout);
+        string error = await GitProcess.RunVoidAsync(_repository, ["show", "HEAD:missing.txt"]).WaitAsync(_timeout);
 
         Assert.Contains("missing.txt", error);
     }
@@ -59,7 +59,7 @@ public sealed class GitProcessTests : IDisposable
     [Fact]
     public async Task RunLinesAsyncReturnsAllLines()
     {
-        var lines = await CollectAsync(GitProcess.RunLinesAsync(repository_, ["show", "HEAD:large.txt"])).WaitAsync(Timeout);
+        var lines = await CollectAsync(GitProcess.RunLinesAsync(_repository, ["show", "HEAD:large.txt"])).WaitAsync(_timeout);
 
         Assert.Equal(LargeLineCount, lines.Count);
         Assert.Equal("line 0", lines[0]);
@@ -70,7 +70,7 @@ public sealed class GitProcessTests : IDisposable
     {
         string? error = null;
 
-        var lines = await CollectAsync(GitProcess.RunLinesAsync(repository_, ["show", "HEAD:missing.txt"], onError: e => error = e)).WaitAsync(Timeout);
+        var lines = await CollectAsync(GitProcess.RunLinesAsync(_repository, ["show", "HEAD:missing.txt"], onError: e => error = e)).WaitAsync(_timeout);
 
         Assert.Empty(lines);
         Assert.NotNull(error);
@@ -82,7 +82,7 @@ public sealed class GitProcessTests : IDisposable
     {
         string? error = null;
 
-        await CollectAsync(GitProcess.RunLinesAsync(repository_, ["show", "HEAD:large.txt"], onError: e => error = e)).WaitAsync(Timeout);
+        await CollectAsync(GitProcess.RunLinesAsync(_repository, ["show", "HEAD:large.txt"], onError: e => error = e)).WaitAsync(_timeout);
 
         Assert.Null(error);
     }
@@ -97,7 +97,7 @@ public sealed class GitProcessTests : IDisposable
             return null;
         }
 
-        string? first = await FirstAsync(GitProcess.RunLinesAsync(repository_, ["show", "HEAD:large.txt"])).WaitAsync(Timeout);
+        string? first = await FirstAsync(GitProcess.RunLinesAsync(_repository, ["show", "HEAD:large.txt"])).WaitAsync(_timeout);
 
         Assert.Equal("line 0", first);
     }
@@ -110,7 +110,7 @@ public sealed class GitProcessTests : IDisposable
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
         {
-            await foreach (var line in GitProcess.RunLinesAsync(repository_, ["show", "HEAD:large.txt"], cancellationToken: cts.Token))
+            await foreach (var line in GitProcess.RunLinesAsync(_repository, ["show", "HEAD:large.txt"], cancellationToken: cts.Token))
             {
                 if (++count == 10)
                     cts.Cancel();
@@ -118,7 +118,7 @@ public sealed class GitProcessTests : IDisposable
 
             // the enumeration may also end quietly at a line boundary
             cts.Token.ThrowIfCancellationRequested();
-        }).WaitAsync(Timeout);
+        }).WaitAsync(_timeout);
 
         Assert.True(count < LargeLineCount);
     }
@@ -127,48 +127,48 @@ public sealed class GitProcessTests : IDisposable
     /// git which prints nothing for a long time, like git log -S or a rare text in a large repository;
     /// the shell and sleep it starts keep the output of git open even when git itself is killed.
     /// </summary>
-    private static readonly string[] SilentGit = ["-c", "alias.silent=!sleep 20; echo done", "silent"];
+    private static readonly string[] _silentGit = ["-c", "alias.silent=!sleep 20; echo done", "silent"];
 
     /// <summary>
     /// A new search cancels the running one, which has to end at once instead of when git ends.
     /// </summary>
-    private static readonly TimeSpan CancelledEnd = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan _cancelledEnd = TimeSpan.FromSeconds(5);
 
     [Fact]
     public async Task RunLinesAsyncEndsAtOnceWhenCancelledWhileGitIsSilent()
     {
         using var cts = new CancellationTokenSource();
-        var lines = CollectAsync(GitProcess.RunLinesAsync(repository_, SilentGit, cancellationToken: cts.Token));
+        var lines = CollectAsync(GitProcess.RunLinesAsync(_repository, _silentGit, cancellationToken: cts.Token));
 
         await Task.Delay(500);
         cts.Cancel();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => lines.WaitAsync(CancelledEnd));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => lines.WaitAsync(_cancelledEnd));
     }
 
     [Fact]
     public async Task RunWithErrorAsyncEndsAtOnceWhenCancelledWhileGitIsSilent()
     {
         using var cts = new CancellationTokenSource();
-        var run = GitProcess.RunWithErrorAsync(repository_, SilentGit, cancellationToken: cts.Token);
+        var run = GitProcess.RunWithErrorAsync(_repository, _silentGit, cancellationToken: cts.Token);
 
         await Task.Delay(500);
         cts.Cancel();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run.WaitAsync(CancelledEnd));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run.WaitAsync(_cancelledEnd));
     }
 
     [Fact]
     public async Task BranchesOfAFailingRepositoryAreEmpty()
     {
-        string notRepository = Path.Combine(temporary_.RootDirectory, "not-a-repository");
+        string notRepository = Path.Combine(_temporary.RootDirectory, "not-a-repository");
         Directory.CreateDirectory(notRepository);
 
         // git looks for a repository in the parent directories, the ceiling stops it at the temporary one
-        Environment.SetEnvironmentVariable("GIT_CEILING_DIRECTORIES", temporary_.RootDirectory);
+        Environment.SetEnvironmentVariable("GIT_CEILING_DIRECTORIES", _temporary.RootDirectory);
         try
         {
-            var branches = await CollectAsync(new Repository(notRepository, true).GetBranchesAsync()).WaitAsync(Timeout);
+            var branches = await CollectAsync(new Repository(notRepository, true).GetBranchesAsync()).WaitAsync(_timeout);
 
             Assert.Empty(branches);
         }
@@ -181,9 +181,9 @@ public sealed class GitProcessTests : IDisposable
     [Fact]
     public async Task PathsWithNonAsciiCharactersAreNotQuoted()
     {
-        temporary_.Commit("zażółć.txt", "foo\n");
+        _temporary.Commit("zażółć.txt", "foo\n");
 
-        var files = await CollectAsync(GitProcess.RunLinesAsync(repository_, ["ls-files"])).WaitAsync(Timeout);
+        var files = await CollectAsync(GitProcess.RunLinesAsync(_repository, ["ls-files"])).WaitAsync(_timeout);
 
         Assert.Contains("zażółć.txt", files);
     }

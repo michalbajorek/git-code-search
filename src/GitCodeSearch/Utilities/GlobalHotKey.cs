@@ -98,7 +98,7 @@ internal sealed partial class GlobalHotKeyRegistration(IntPtr window)
 {
     private const int Id = 0x4743;
 
-    private bool isRegistered_;
+    private bool _isRegistered;
 
     /// <summary>
     /// Why the shortcut of the settings works not, shown in the settings; empty when it works or is turned off.
@@ -132,17 +132,17 @@ internal sealed partial class GlobalHotKeyRegistration(IntPtr window)
         if (hotKey.Modifiers.HasFlag(ModifierKeys.Windows))
             modifiers |= NativeMethods.MOD_WIN;
 
-        isRegistered_ = NativeMethods.RegisterHotKey(window, Id, modifiers, (uint)KeyInterop.VirtualKeyFromKey(hotKey.Key));
-        if (!isRegistered_)
+        _isRegistered = NativeMethods.RegisterHotKey(window, Id, modifiers, (uint)KeyInterop.VirtualKeyFromKey(hotKey.Key));
+        if (!_isRegistered)
             Problem = $"{hotKey} is used by another application or by Windows, choose another shortcut.";
     }
 
     public void Unregister()
     {
-        if (isRegistered_)
+        if (_isRegistered)
             _ = NativeMethods.UnregisterHotKey(window, Id);
 
-        isRegistered_ = false;
+        _isRegistered = false;
     }
 
     public static bool IsHotKeyMessage(int msg, IntPtr wParam) => msg == NativeMethods.WM_HOTKEY && wParam == Id;

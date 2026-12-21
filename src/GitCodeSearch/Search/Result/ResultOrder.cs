@@ -19,9 +19,9 @@ internal sealed class ResultOrder : IComparer
     /// <summary>
     /// By reference: the results are records, two of them may be equal.
     /// </summary>
-    private readonly Dictionary<object, long> keys_ = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<object, long> _keys = new(ReferenceEqualityComparer.Instance);
 
-    private ISearchResult? last_;
+    private ISearchResult? _last;
 
     /// <summary>
     /// Applies a change of the list; has to be called before the view handles the change.
@@ -35,35 +35,35 @@ internal sealed class ResultOrder : IComparer
                 Insert(change.NewStartingIndex, results);
                 break;
             case NotifyCollectionChangedAction.Replace when change is { NewItems: [{ } added], OldItems: [{ } replaced] }:
-                keys_[added] = keys_[replaced];
+                _keys[added] = _keys[replaced];
                 break;
             case NotifyCollectionChangedAction.Remove:
                 break;
             default:
-                keys_.Clear();
+                _keys.Clear();
                 Renumber(results);
                 break;
         }
 
-        last_ = results.Count > 0 ? results[^1] : null;
+        _last = results.Count > 0 ? results[^1] : null;
     }
 
     private void Insert(int index, IReadOnlyList<ISearchResult> results)
     {
-        long? previous = index > 0 ? keys_[results[index - 1]] : null;
+        long? previous = index > 0 ? _keys[results[index - 1]] : null;
 
         if (index == results.Count - 1)
         {
-            keys_[results[index]] = (previous ?? 0) + Gap;
+            _keys[results[index]] = (previous ?? 0) + Gap;
             return;
         }
 
-        long next = keys_[results[index + 1]];
+        long next = _keys[results[index + 1]];
         long key = (previous ?? next - Gap) + 1;
 
         // right after the previous one, as the results of a repository are inserted one after another
         if (key < next)
-            keys_[results[index]] = key;
+            _keys[results[index]] = key;
         else
             Renumber(results);
     }
@@ -71,7 +71,7 @@ internal sealed class ResultOrder : IComparer
     private void Renumber(IReadOnlyList<ISearchResult> results)
     {
         for (int i = 0; i < results.Count; i++)
-            keys_[results[i]] = (i + 1) * Gap;
+            _keys[results[i]] = (i + 1) * Gap;
     }
 
     public int Compare(object? x, object? y)
@@ -80,9 +80,9 @@ internal sealed class ResultOrder : IComparer
             return 0;
 
         // a result added at the end is compared with all others of its file, of which there may be thousands
-        if (ReferenceEquals(x, last_))
+        if (ReferenceEquals(x, _last))
             return 1;
 
-        return keys_[x!].CompareTo(keys_[y!]);
+        return _keys[x!].CompareTo(_keys[y!]);
     }
 }

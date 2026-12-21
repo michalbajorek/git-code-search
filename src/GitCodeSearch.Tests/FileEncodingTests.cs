@@ -17,7 +17,7 @@ namespace GitCodeSearch.Tests;
 /// </summary>
 public sealed class FileEncodingTests : IDisposable
 {
-    private static readonly TimeSpan Timeout = TestData.GitTimeout;
+    private static readonly TimeSpan _timeout = TestData.GitTimeout;
 
     /// <summary>
     /// "foo" after two letters which are one byte in the code page, two in UTF-8: git reports the byte column 11 or 13.
@@ -26,26 +26,26 @@ public sealed class FileEncodingTests : IDisposable
 
     private const string FileName = "zażółć.txt";
 
-    private readonly TemporaryGitRepository temporary_ = new();
+    private readonly TemporaryGitRepository _temporary = new();
 
     public FileEncodingTests()
     {
-        File.WriteAllBytes(Path.Combine(temporary_.Path, "ansi.txt"), TextDecoding.Fallback.GetBytes(Line + "\r\n"));
-        File.WriteAllBytes(Path.Combine(temporary_.Path, "utf8.txt"), Encoding.UTF8.GetBytes(Line + "\n"));
+        File.WriteAllBytes(Path.Combine(_temporary.Path, "ansi.txt"), TextDecoding.Fallback.GetBytes(Line + "\r\n"));
+        File.WriteAllBytes(Path.Combine(_temporary.Path, "utf8.txt"), Encoding.UTF8.GetBytes(Line + "\n"));
         // a path is UTF-8 in git, whatever the encoding of the file
-        File.WriteAllBytes(Path.Combine(temporary_.Path, FileName), TextDecoding.Fallback.GetBytes(Line + "\n"));
-        temporary_.RunGit("add", "--all");
-        temporary_.CommitStaged("Add files");
+        File.WriteAllBytes(Path.Combine(_temporary.Path, FileName), TextDecoding.Fallback.GetBytes(Line + "\n"));
+        _temporary.RunGit("add", "--all");
+        _temporary.CommitStaged("Add files");
     }
 
-    public void Dispose() => temporary_.Dispose();
+    public void Dispose() => _temporary.Dispose();
 
     private async Task<Dictionary<string, FileContentSearchResult>> SearchAsync(Branch branch)
     {
-        ISearchProvider provider = new FileContentSearchProvider(TestData.FileContentQuery(branch: branch, repository: temporary_.Repository));
+        ISearchProvider provider = new FileContentSearchProvider(TestData.FileContentQuery(branch: branch, repository: _temporary.Repository));
         Dictionary<string, FileContentSearchResult> results = [];
 
-        await foreach (var line in GitProcess.RunByteLinesAsync(temporary_.Repository, provider.GetArguments()).WithCancellation(CancellationToken.None))
+        await foreach (var line in GitProcess.RunByteLinesAsync(_temporary.Repository, provider.GetArguments()).WithCancellation(CancellationToken.None))
         {
             Assert.True(provider.TryParseSearchResult(line, out var result));
             var fileResult = Assert.IsType<FileContentSearchResult>(result);
@@ -60,7 +60,7 @@ public sealed class FileEncodingTests : IDisposable
     [InlineData("HEAD")]
     public async Task LinesOfBothEncodingsAreDecodedAndTheMatchIsFound(string branch)
     {
-        var results = await SearchAsync(branch.Length == 0 ? Branch.Empty : new Branch(branch)).WaitAsync(Timeout);
+        var results = await SearchAsync(branch.Length == 0 ? Branch.Empty : new Branch(branch)).WaitAsync(_timeout);
 
         Assert.Equal(["ansi.txt", "utf8.txt", FileName], results.Keys);
 
@@ -75,8 +75,8 @@ public sealed class FileEncodingTests : IDisposable
     [Fact]
     public async Task PreviewDecodesTheFileLikeItsResults()
     {
-        var results = await SearchAsync(Branch.Empty).WaitAsync(Timeout);
-        var inBranch = await SearchAsync(new Branch("HEAD")).WaitAsync(Timeout);
+        var results = await SearchAsync(Branch.Empty).WaitAsync(_timeout);
+        var inBranch = await SearchAsync(new Branch("HEAD")).WaitAsync(_timeout);
 
         Assert.Equal(Line + "\r\n", await results["ansi.txt"].GetFileContentAsync(CancellationToken.None));
         Assert.Equal(Line + "\r\n", await inBranch["ansi.txt"].GetFileContentAsync(CancellationToken.None));
@@ -87,7 +87,7 @@ public sealed class FileEncodingTests : IDisposable
     public async Task OutputLinesKeepTheirBytes()
     {
         List<byte[]> lines = [];
-        await foreach (var line in GitProcess.RunByteLinesAsync(temporary_.Repository, ["show", "HEAD:ansi.txt"]))
+        await foreach (var line in GitProcess.RunByteLinesAsync(_temporary.Repository, ["show", "HEAD:ansi.txt"]))
             lines.Add(line);
 
         // the line end is removed, "\r\n" too

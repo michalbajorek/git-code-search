@@ -21,8 +21,8 @@ internal class MarkdownExporter
 {
     private const int MaxCodeLength = 200;
 
-    private readonly Dictionary<SearchQuery, Task<Remote?>> remotes_ = [];
-    private readonly StringBuilder builder_ = new();
+    private readonly Dictionary<SearchQuery, Task<Remote?>> _remotes = [];
+    private readonly StringBuilder _builder = new();
 
     private record Remote(Branch Branch, RemoteRepository Repository);
 
@@ -35,7 +35,7 @@ internal class MarkdownExporter
         var exporter = new MarkdownExporter();
         await exporter.WriteAsync(search, author, results)
             .ConfigureAwait(false);
-        return exporter.builder_.ToString();
+        return exporter._builder.ToString();
     }
 
     private async Task WriteAsync(string search, string author, IReadOnlyList<ISearchResult> results)
@@ -43,34 +43,34 @@ internal class MarkdownExporter
         var groups = results.GroupBy(GetRepository).ToList();
         int count = results.Count(r => r is FileContentSearchResult or CommitMessageSearchResult);
 
-        builder_.AppendLine(string.IsNullOrEmpty(search) ? "# Search results" : $"# Search results for {CodeSpan(search)}");
-        builder_.AppendLine();
+        _builder.AppendLine(string.IsNullOrEmpty(search) ? "# Search results" : $"# Search results for {CodeSpan(search)}");
+        _builder.AppendLine();
 
         if (!string.IsNullOrEmpty(author))
-            builder_.AppendLine(CultureInfo.InvariantCulture, $"- Author: {Escape(author)}");
+            _builder.AppendLine(CultureInfo.InvariantCulture, $"- Author: {Escape(author)}");
 
         if (GetQuery(results.Count > 0 ? results[0] : null) is SearchQuery query)
-            builder_.AppendLine(CultureInfo.InvariantCulture, $"- Branch: {Escape(query.Branch)}");
+            _builder.AppendLine(CultureInfo.InvariantCulture, $"- Branch: {Escape(query.Branch)}");
 
-        builder_.AppendLine(CultureInfo.InvariantCulture, $"- Results: {count} in {groups.Count} {(groups.Count == 1 ? "repository" : "repositories")}");
-        builder_.AppendLine(CultureInfo.InvariantCulture, $"- Exported: {DateTime.Now:yyyy-MM-dd HH:mm}");
-        builder_.AppendLine();
+        _builder.AppendLine(CultureInfo.InvariantCulture, $"- Results: {count} in {groups.Count} {(groups.Count == 1 ? "repository" : "repositories")}");
+        _builder.AppendLine(CultureInfo.InvariantCulture, $"- Exported: {DateTime.Now:yyyy-MM-dd HH:mm}");
+        _builder.AppendLine();
 
         foreach (var group in groups)
         {
-            builder_.AppendLine(CultureInfo.InvariantCulture, $"## {Escape(group.Key?.Name ?? "Other")}");
-            builder_.AppendLine();
+            _builder.AppendLine(CultureInfo.InvariantCulture, $"## {Escape(group.Key?.Name ?? "Other")}");
+            _builder.AppendLine();
 
             var otherResults = group.Where(r => r is not FileContentSearchResult and not CommitMessageSearchResult).ToList();
 
             foreach (var result in otherResults)
             {
-                builder_.AppendLine(CultureInfo.InvariantCulture, $"- {Escape(result.ToString() ?? string.Empty)}");
+                _builder.AppendLine(CultureInfo.InvariantCulture, $"- {Escape(result.ToString() ?? string.Empty)}");
             }
 
             // without the blank line a following table would continue the list
             if (otherResults.Count > 0)
-                builder_.AppendLine();
+                _builder.AppendLine();
 
             await WriteTableAsync(group.OfType<FileContentSearchResult>().ToList())
                 .ConfigureAwait(false);
@@ -86,8 +86,8 @@ internal class MarkdownExporter
         if (results.Count == 0)
             return;
 
-        builder_.AppendLine("| File | Line | Code |");
-        builder_.AppendLine("| --- | ---: | --- |");
+        _builder.AppendLine("| File | Line | Code |");
+        _builder.AppendLine("| --- | ---: | --- |");
 
         foreach (var result in results)
         {
@@ -95,10 +95,10 @@ internal class MarkdownExporter
                 .ConfigureAwait(false);
             string? url = remote == null ? null : result.GetFileRemotePath(remote.Repository, remote.Branch);
 
-            builder_.AppendLine(CultureInfo.InvariantCulture, $"| {Link(result.Path, url)} | {result.Line} | {CodeCell(result.Text)} |");
+            _builder.AppendLine(CultureInfo.InvariantCulture, $"| {Link(result.Path, url)} | {result.Line} | {CodeCell(result.Text)} |");
         }
 
-        builder_.AppendLine();
+        _builder.AppendLine();
     }
 
     private async Task WriteTableAsync(List<CodeHistorySearchResult> results)
@@ -106,8 +106,8 @@ internal class MarkdownExporter
         if (results.Count == 0)
             return;
 
-        builder_.AppendLine("| Commit | Date | Author | Change | File | Message |");
-        builder_.AppendLine("| --- | --- | --- | :---: | --- | --- |");
+        _builder.AppendLine("| Commit | Date | Author | Change | File | Message |");
+        _builder.AppendLine("| --- | --- | --- | :---: | --- | --- |");
 
         foreach (var result in results)
         {
@@ -116,11 +116,11 @@ internal class MarkdownExporter
             string? commitUrl = remote == null ? null : result.GetCommitRemotePath(remote.Repository);
             string? fileUrl = remote == null ? null : result.GetFileRemotePath(remote.Repository);
 
-            builder_.AppendLine(CultureInfo.InvariantCulture, $"| {Link(result.Hash, commitUrl)} | {result.DateTime:yyyy-MM-dd HH:mm} | {Escape(result.Author)} " +
+            _builder.AppendLine(CultureInfo.InvariantCulture, $"| {Link(result.Hash, commitUrl)} | {result.DateTime:yyyy-MM-dd HH:mm} | {Escape(result.Author)} " +
                 $"| {result.ChangeTypeSymbol} | {Link(result.Path, fileUrl)} | {Escape(result.Message)} |");
         }
 
-        builder_.AppendLine();
+        _builder.AppendLine();
     }
 
     private async Task WriteTableAsync(List<CommitMessageSearchResult> results)
@@ -128,8 +128,8 @@ internal class MarkdownExporter
         if (results.Count == 0)
             return;
 
-        builder_.AppendLine("| Commit | Date | Author | Message |");
-        builder_.AppendLine("| --- | --- | --- | --- |");
+        _builder.AppendLine("| Commit | Date | Author | Message |");
+        _builder.AppendLine("| --- | --- | --- | --- |");
 
         foreach (var result in results)
         {
@@ -137,10 +137,10 @@ internal class MarkdownExporter
                 .ConfigureAwait(false);
             string? url = remote == null ? null : result.GetCommitRemotePath(remote.Repository);
 
-            builder_.AppendLine(CultureInfo.InvariantCulture, $"| {Link(result.Hash, url)} | {result.DateTime:yyyy-MM-dd HH:mm} | {Escape(result.Author)} | {Escape(result.Message)} |");
+            _builder.AppendLine(CultureInfo.InvariantCulture, $"| {Link(result.Hash, url)} | {result.DateTime:yyyy-MM-dd HH:mm} | {Escape(result.Author)} | {Escape(result.Message)} |");
         }
 
-        builder_.AppendLine();
+        _builder.AppendLine();
     }
 
     /// <summary>
@@ -148,10 +148,10 @@ internal class MarkdownExporter
     /// </summary>
     private Task<Remote?> GetRemoteAsync(SearchQuery query)
     {
-        if (!remotes_.TryGetValue(query, out var remote))
+        if (!_remotes.TryGetValue(query, out var remote))
         {
             remote = ResolveRemoteAsync(query);
-            remotes_[query] = remote;
+            _remotes[query] = remote;
         }
 
         return remote;

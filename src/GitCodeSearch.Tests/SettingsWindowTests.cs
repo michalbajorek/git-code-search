@@ -12,27 +12,27 @@ namespace GitCodeSearch.Tests;
 
 /// <summary>
 /// Every option of the settings window reaches the settings file and comes back. A new member of <see cref="Settings"/> has to be
-/// added here, to <see cref="Options"/> or to <see cref="NotInTheWindow"/>: an option left out of
+/// added here, to <see cref="_options"/> or to <see cref="_notInTheWindow"/>: an option left out of
 /// <see cref="SettingsViewModel.CopyTo"/> looks as if it worked, but is not saved.
 /// </summary>
 [Collection(nameof(SettingsCollection))]
 public sealed class SettingsWindowTests : IDisposable
 {
-    private readonly Settings originalSettings_ = Settings.Current;
-    private readonly string directory_ = Directory.CreateTempSubdirectory("GitCodeSearchSettings").FullName;
+    private readonly Settings _originalSettings = Settings.Current;
+    private readonly string _directory = Directory.CreateTempSubdirectory("GitCodeSearchSettings").FullName;
 
     public SettingsWindowTests() => Settings.Current = new Settings();
 
     public void Dispose()
     {
-        Settings.Current = originalSettings_;
-        Directory.Delete(directory_, recursive: true);
+        Settings.Current = _originalSettings;
+        Directory.Delete(_directory, recursive: true);
     }
 
     /// <summary>
     /// How the user changes an option in the window, and the value saved then, which is not the default one.
     /// </summary>
-    private static readonly Dictionary<string, (Action<SettingsViewModel> Change, object Expected)> Options = new()
+    private static readonly Dictionary<string, (Action<SettingsViewModel> Change, object Expected)> _options = new()
     {
         [nameof(Settings.Repositories)] = (w => w.Repositories.Add(new RepositoryViewModel(@"C:\none\a", active: false)),
             new Repositories { new Repository(@"C:\none\a", false) }),
@@ -64,7 +64,7 @@ public sealed class SettingsWindowTests : IDisposable
     /// <summary>
     /// Set in the main window or kept by the application itself.
     /// </summary>
-    private static readonly string[] NotInTheWindow =
+    private static readonly string[] _notInTheWindow =
     [
         nameof(Settings.Branch), nameof(Settings.Pattern), nameof(Settings.SearchType),
         nameof(Settings.IsCaseSensitive), nameof(Settings.IsRegex), nameof(Settings.IsWholeWord),
@@ -72,7 +72,7 @@ public sealed class SettingsWindowTests : IDisposable
         nameof(Settings.SearchHistory), nameof(Settings.RecentPaletteCommands), nameof(Settings.StillRunningShown),
     ];
 
-    public static TheoryData<string> OptionNames => [.. Options.Keys];
+    public static TheoryData<string> OptionNames => [.. _options.Keys];
 
     /// <summary>
     /// The members of the settings with their values as they are saved.
@@ -92,7 +92,7 @@ public sealed class SettingsWindowTests : IDisposable
     /// </summary>
     private Settings SaveAndLoad(SettingsViewModel window)
     {
-        string path = Path.Combine(directory_, ".gitcodesearch");
+        string path = Path.Combine(_directory, ".gitcodesearch");
         var settings = new Settings();
         window.CopyTo(settings);
         SettingsManager.Save(path, settings);
@@ -105,14 +105,14 @@ public sealed class SettingsWindowTests : IDisposable
     [Fact]
     public void EveryMemberOfTheSettingsIsCovered()
     {
-        Assert.Equal(Values(new Settings()).Keys.Order(), Options.Keys.Concat(NotInTheWindow).Order());
+        Assert.Equal(Values(new Settings()).Keys.Order(), _options.Keys.Concat(_notInTheWindow).Order());
     }
 
     [Theory]
     [MemberData(nameof(OptionNames))]
     public void ChangedOptionIsSavedAndShownAgain(string name)
     {
-        var (change, value) = Options[name];
+        var (change, value) = _options[name];
         var expected = Values(new Settings());
         Assert.NotEqual(Json(value), expected[name]);
         expected[name] = Json(value);

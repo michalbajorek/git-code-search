@@ -10,17 +10,17 @@ namespace GitCodeSearch.Search.Result;
 /// </summary>
 internal sealed class ResultCounts
 {
-    private readonly Dictionary<(string Repository, string Path), int> files_ = [];
-    private readonly Dictionary<string, int> repositories_ = [];
+    private readonly Dictionary<(string Repository, string Path), int> _files = [];
+    private readonly Dictionary<string, int> _repositories = [];
 
     /// <summary>
     /// Lines of files and commits, not the messages such as errors or inactive repositories.
     /// </summary>
     public int Hits { get; private set; }
 
-    public int Files => files_.Count;
+    public int Files => _files.Count;
 
-    public int Repositories => repositories_.Count;
+    public int Repositories => _repositories.Count;
 
     public static bool IsHit(ISearchResult result) => result is FileContentSearchResult or CommitMessageSearchResult;
 
@@ -51,8 +51,8 @@ internal sealed class ResultCounts
     private void Clear()
     {
         Hits = 0;
-        files_.Clear();
-        repositories_.Clear();
+        _files.Clear();
+        _repositories.Clear();
     }
 
     /// <param name="change">1 for a result added, -1 for one removed.</param>
@@ -62,10 +62,10 @@ internal sealed class ResultCounts
             return;
 
         Hits += change;
-        Change(repositories_, GetRepository(result), change);
+        Change(_repositories, GetRepository(result), change);
 
         if (GetFile(result) is { } file)
-            Change(files_, file, change);
+            Change(_files, file, change);
     }
 
     private static void Change<TKey>(Dictionary<TKey, int> counts, TKey key, int change) where TKey : notnull

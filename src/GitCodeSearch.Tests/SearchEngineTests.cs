@@ -16,17 +16,17 @@ namespace GitCodeSearch.Tests;
 /// </summary>
 public sealed class SearchEngineTests : IDisposable
 {
-    private static readonly TimeSpan Timeout = TestData.GitTimeout;
+    private static readonly TimeSpan _timeout = TestData.GitTimeout;
 
-    private readonly List<TemporaryGitRepository> temporaries_ = [];
-    private readonly ObservableCollection<ISearchResult> results_ = [];
-    private readonly List<Repository> repositories_ = [];
-    private readonly List<Repository?> progress_ = [];
-    private SearchOptions options_ = new();
+    private readonly List<TemporaryGitRepository> _temporaries = [];
+    private readonly ObservableCollection<ISearchResult> _results = [];
+    private readonly List<Repository> _repositories = [];
+    private readonly List<Repository?> _progress = [];
+    private SearchOptions _options = new();
 
     public void Dispose()
     {
-        foreach (var temporary in temporaries_)
+        foreach (var temporary in _temporaries)
             temporary.Dispose();
     }
 
@@ -36,18 +36,18 @@ public sealed class SearchEngineTests : IDisposable
     private Repository AddRepository(string content, bool active = true)
     {
         var temporary = new TemporaryGitRepository();
-        temporaries_.Add(temporary);
+        _temporaries.Add(temporary);
         temporary.Commit("a.txt", content);
         temporary.Repository.Active = active;
-        repositories_.Add(temporary.Repository);
+        _repositories.Add(temporary.Repository);
         return temporary.Repository;
     }
 
     private SearchEngine CreateEngine(string search = "foo", string author = "", Action<Repository?>? onRepositorySearch = null) =>
-        new(search, author, options_, repositories_, results_, onRepositorySearch ?? progress_.Add);
+        new(search, author, _options, _repositories, _results, onRepositorySearch ?? _progress.Add);
 
     private static Task SearchAsync(SearchEngine engine, CancellationToken cancellationToken = default) =>
-        engine.SearchAsync(cancellationToken).WaitAsync(Timeout);
+        engine.SearchAsync(cancellationToken).WaitAsync(_timeout);
 
     private static (Repository Repository, int Line) Hit(ISearchResult result)
     {
@@ -65,7 +65,7 @@ public sealed class SearchEngineTests : IDisposable
 
         await SearchAsync(CreateEngine());
 
-        Assert.Equal([(first, 1), (first, 3), (second, 2)], results_.Select(Hit));
+        Assert.Equal([(first, 1), (first, 3), (second, 2)], _results.Select(Hit));
     }
 
     [Fact]
@@ -76,9 +76,9 @@ public sealed class SearchEngineTests : IDisposable
 
         await SearchAsync(CreateEngine());
 
-        Assert.Equal(2, results_.Count);
-        Assert.Equal((active, 1), Hit(results_[0]));
-        Assert.Equal(new InactiveRepositorySearchResult(inactive, 2), results_[1]);
+        Assert.Equal(2, _results.Count);
+        Assert.Equal((active, 1), Hit(_results[0]));
+        Assert.Equal(new InactiveRepositorySearchResult(inactive, 2), _results[1]);
     }
 
     [Fact]
@@ -88,18 +88,18 @@ public sealed class SearchEngineTests : IDisposable
 
         await SearchAsync(CreateEngine());
 
-        Assert.Empty(results_);
+        Assert.Empty(_results);
     }
 
     [Fact]
     public async Task InactiveRepositoriesAreNotSearchedWhenTheyAreHidden()
     {
         AddRepository("foo\n", active: false);
-        options_ = options_ with { ShowInactiveRepositories = false };
+        _options = _options with { ShowInactiveRepositories = false };
 
         await SearchAsync(CreateEngine());
 
-        Assert.Empty(results_);
+        Assert.Empty(_results);
     }
 
     [Theory]
@@ -110,11 +110,11 @@ public sealed class SearchEngineTests : IDisposable
         // the progress bar counts all repositories, the skipped ones too
         var inactive = AddRepository("foo\n", active: false);
         var active = AddRepository("foo\n");
-        options_ = options_ with { ShowInactiveRepositories = showInactive };
+        _options = _options with { ShowInactiveRepositories = showInactive };
 
         await SearchAsync(CreateEngine());
 
-        Assert.Equal([active, inactive, null], progress_);
+        Assert.Equal([active, inactive, null], _progress);
     }
 
     [Theory]
@@ -123,19 +123,19 @@ public sealed class SearchEngineTests : IDisposable
     public async Task RepositoryWhoseFolderIsGoneDoesNotStopTheSearch(bool active)
     {
         var gone = new Repository(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")), active);
-        repositories_.Add(gone);
+        _repositories.Add(gone);
         var found = AddRepository("foo\n");
         var inactive = AddRepository("foo\n", active: false);
 
         await SearchAsync(CreateEngine());
 
         // a repository which is not searched anyway is not worth a message
-        Assert.Equal(active ? 3 : 2, results_.Count);
-        Assert.Equal((found, 1), Hit(results_[0]));
+        Assert.Equal(active ? 3 : 2, _results.Count);
+        Assert.Equal((found, 1), Hit(_results[0]));
         if (active)
-            Assert.Same(gone, Assert.IsType<ErrorSearchResult>(results_[1]).Query.Repository);
-        Assert.Equal(new InactiveRepositorySearchResult(inactive, 1), results_[^1]);
-        Assert.Equal([found, gone, inactive, null], progress_);
+            Assert.Same(gone, Assert.IsType<ErrorSearchResult>(_results[1]).Query.Repository);
+        Assert.Equal(new InactiveRepositorySearchResult(inactive, 1), _results[^1]);
+        Assert.Equal([found, gone, inactive, null], _progress);
     }
 
     [Fact]
@@ -146,9 +146,9 @@ public sealed class SearchEngineTests : IDisposable
 
         await SearchAsync(CreateEngine());
 
-        Assert.Equal(5_009, results_.Count);
-        Assert.Equal(repositories, results_.Select(r => Hit(r).Repository).Distinct());
-        Assert.Equal([.. repositories, null], progress_);
+        Assert.Equal(5_009, _results.Count);
+        Assert.Equal(repositories, _results.Select(r => Hit(r).Repository).Distinct());
+        Assert.Equal([.. repositories, null], _progress);
     }
 
     #endregion
@@ -164,13 +164,13 @@ public sealed class SearchEngineTests : IDisposable
     {
         AddRepository("foo\n");
         var inactive = AddRepository("foo\n", active: false);
-        options_ = options_ with { SearchType = Enum.Parse<SearchType>(searchType) };
+        _options = _options with { SearchType = Enum.Parse<SearchType>(searchType) };
 
         await SearchAsync(CreateEngine(search, author));
 
-        Assert.Equal(2, results_.Count);
-        Assert.IsType(resultType, results_[0]);
-        Assert.Equal(new InactiveRepositorySearchResult(inactive, 1), results_[1]);
+        Assert.Equal(2, _results.Count);
+        Assert.IsType(resultType, _results[0]);
+        Assert.Equal(new InactiveRepositorySearchResult(inactive, 1), _results[1]);
     }
 
     [Theory]
@@ -179,11 +179,11 @@ public sealed class SearchEngineTests : IDisposable
     public async Task CommitsOfOtherAuthorsAreNotFound(string searchType)
     {
         AddRepository("foo\n");
-        options_ = options_ with { SearchType = Enum.Parse<SearchType>(searchType) };
+        _options = _options with { SearchType = Enum.Parse<SearchType>(searchType) };
 
         await SearchAsync(CreateEngine(searchType == nameof(SearchType.CommitMessage) ? "Add" : "foo", "Somebody"));
 
-        Assert.Empty(results_);
+        Assert.Empty(_results);
     }
 
     [Theory]
@@ -195,23 +195,23 @@ public sealed class SearchEngineTests : IDisposable
     public async Task OptionsAreUsed(string search, bool caseSensitive, bool regex, bool wholeWord, int[] lines)
     {
         AddRepository("foo\nFOO\nfoobar\n");
-        options_ = options_ with { IsCaseSensitive = caseSensitive, IsRegex = regex, IsWholeWord = wholeWord };
+        _options = _options with { IsCaseSensitive = caseSensitive, IsRegex = regex, IsWholeWord = wholeWord };
 
         await SearchAsync(CreateEngine(search));
 
-        Assert.Equal(lines, results_.Select(r => Hit(r).Line));
+        Assert.Equal(lines, _results.Select(r => Hit(r).Line));
     }
 
     [Fact]
     public async Task OnlyFilesOfThePatternAreSearched()
     {
         AddRepository("foo\n");
-        temporaries_[0].Commit("b.cs", "foo\n");
-        options_ = options_ with { Pattern = "*.cs" };
+        _temporaries[0].Commit("b.cs", "foo\n");
+        _options = _options with { Pattern = "*.cs" };
 
         await SearchAsync(CreateEngine());
 
-        Assert.Equal("b.cs", Assert.IsType<FileContentSearchResult>(Assert.Single(results_)).Path);
+        Assert.Equal("b.cs", Assert.IsType<FileContentSearchResult>(Assert.Single(_results)).Path);
     }
 
     #endregion
@@ -224,15 +224,15 @@ public sealed class SearchEngineTests : IDisposable
         var without = AddRepository("foo\n");
         var with = AddRepository("foo\n");
         var inactive = AddRepository("foo\n", active: false);
-        temporaries_[1].RunGit("branch", "feature");
-        options_ = options_ with { Branch = new Branch("feature") };
+        _temporaries[1].RunGit("branch", "feature");
+        _options = _options with { Branch = new Branch("feature") };
 
         await SearchAsync(CreateEngine());
 
-        Assert.Equal(3, results_.Count);
-        Assert.Same(without, Assert.IsType<MissingBranchRepositorySearchResult>(results_[0]).Query.Repository);
-        Assert.Equal((with, 1), Hit(results_[1]));
-        Assert.Same(inactive, Assert.IsType<MissingBranchRepositorySearchResult>(results_[2]).Query.Repository);
+        Assert.Equal(3, _results.Count);
+        Assert.Same(without, Assert.IsType<MissingBranchRepositorySearchResult>(_results[0]).Query.Repository);
+        Assert.Equal((with, 1), Hit(_results[1]));
+        Assert.Same(inactive, Assert.IsType<MissingBranchRepositorySearchResult>(_results[2]).Query.Repository);
     }
 
     [Fact]
@@ -240,12 +240,12 @@ public sealed class SearchEngineTests : IDisposable
     {
         AddRepository("foo\n");
         AddRepository("foo\n", active: false);
-        options_ = options_ with { Branch = new Branch("feature") };
-        options_ = options_ with { WarnOnMissingBranch = false };
+        _options = _options with { Branch = new Branch("feature") };
+        _options = _options with { WarnOnMissingBranch = false };
 
         await SearchAsync(CreateEngine());
 
-        Assert.Empty(results_);
+        Assert.Empty(_results);
     }
 
     [Fact]
@@ -253,11 +253,11 @@ public sealed class SearchEngineTests : IDisposable
     {
         var active = AddRepository("foo\n");
         var inactive = AddRepository("foo\n", active: false);
-        options_ = options_ with { IsRegex = true };
+        _options = _options with { IsRegex = true };
 
         await SearchAsync(CreateEngine("("));
 
-        Assert.Equal([active, inactive], results_.Select(r => Assert.IsType<ErrorSearchResult>(r).Query.Repository));
+        Assert.Equal([active, inactive], _results.Select(r => Assert.IsType<ErrorSearchResult>(r).Query.Repository));
     }
 
     #endregion
@@ -275,15 +275,15 @@ public sealed class SearchEngineTests : IDisposable
         using var cts = new CancellationTokenSource();
         var engine = CreateEngine(onRepositorySearch: repository =>
         {
-            progress_.Add(repository);
+            _progress.Add(repository);
             if (repository == second)
                 cts.Cancel();
         });
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => SearchAsync(engine, cts.Token));
 
-        Assert.Equal((first, 1), Hit(Assert.Single(results_)));
-        Assert.Equal([first, second], progress_);
+        Assert.Equal((first, 1), Hit(Assert.Single(_results)));
+        Assert.Equal([first, second], _progress);
     }
 
     [Fact]
@@ -291,15 +291,15 @@ public sealed class SearchEngineTests : IDisposable
     {
         AddRepository(string.Concat(Enumerable.Repeat("foo\n", 5_000)));
         using var cts = new CancellationTokenSource();
-        results_.CollectionChanged += (_, _) =>
+        _results.CollectionChanged += (_, _) =>
         {
-            if (results_.Count == 3)
+            if (_results.Count == 3)
                 cts.Cancel();
         };
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => SearchAsync(CreateEngine(), cts.Token));
 
-        Assert.Equal(3, results_.Count);
+        Assert.Equal(3, _results.Count);
     }
 
     #endregion
@@ -315,10 +315,10 @@ public sealed class SearchEngineTests : IDisposable
         var engine = CreateEngine();
         await SearchAsync(engine);
 
-        await engine.SearchRepositoryAsync(inactive, 1, CancellationToken.None).WaitAsync(Timeout);
+        await engine.SearchRepositoryAsync(inactive, 1, CancellationToken.None).WaitAsync(_timeout);
 
-        Assert.Equal([(before, 1), (inactive, 1), (inactive, 3), (inactive, 4)], results_.Take(4).Select(Hit));
-        Assert.Equal(new InactiveRepositorySearchResult(after, 1), Assert.Single(results_.Skip(4)));
+        Assert.Equal([(before, 1), (inactive, 1), (inactive, 3), (inactive, 4)], _results.Take(4).Select(Hit));
+        Assert.Equal(new InactiveRepositorySearchResult(after, 1), Assert.Single(_results.Skip(4)));
     }
 
     [Fact]
@@ -329,9 +329,9 @@ public sealed class SearchEngineTests : IDisposable
         await SearchAsync(engine);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => engine.SearchRepositoryAsync(inactive, 0, new CancellationToken(canceled: true)).WaitAsync(Timeout));
+            () => engine.SearchRepositoryAsync(inactive, 0, new CancellationToken(canceled: true)).WaitAsync(_timeout));
 
-        Assert.Equal(new InactiveRepositorySearchResult(inactive, 1), Assert.Single(results_));
+        Assert.Equal(new InactiveRepositorySearchResult(inactive, 1), Assert.Single(_results));
     }
 
     #endregion

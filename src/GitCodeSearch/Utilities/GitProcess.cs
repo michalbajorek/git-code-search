@@ -213,12 +213,12 @@ internal static partial class GitProcess
     /// </summary>
     private sealed class RunningGit
     {
-        private readonly NativeMethods.SafeJobHandle? job_;
+        private readonly NativeMethods.SafeJobHandle? _job;
 
         private RunningGit(Process process, NativeMethods.SafeJobHandle? job)
         {
             Process = process;
-            job_ = job;
+            _job = job;
         }
 
         public Process Process { get; }
@@ -267,7 +267,7 @@ internal static partial class GitProcess
             if (!HasExited())
                 Kill();
 
-            job_?.Dispose();
+            _job?.Dispose();
             Process.Dispose();
         }
 
@@ -278,7 +278,7 @@ internal static partial class GitProcess
         {
             try
             {
-                if (job_ != null && !job_.IsClosed && NativeMethods.TerminateJobObject(job_, 1))
+                if (_job != null && !_job.IsClosed && NativeMethods.TerminateJobObject(_job, 1))
                     return;
 
                 if (!Process.HasExited)

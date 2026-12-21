@@ -12,7 +12,7 @@ namespace GitCodeSearch.Search.Provider;
 
 internal class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractSearchProvider(Query)
 {
-    private readonly Regex? matchRegex_ = CreateMatchRegex(Query);
+    private readonly Regex? _matchRegex = CreateMatchRegex(Query);
 
     public override Repository Repository => Query.Repository;
 
@@ -123,17 +123,17 @@ internal class FileContentSearchProvider(FileContentSearchQuery Query) : Abstrac
     /// <summary>
     /// "branch:" in front of a line of a search in a branch, as bytes; empty for the working tree.
     /// </summary>
-    private readonly byte[] branchPrefix_ = Query.Branch == Branch.Empty ? [] : Encoding.UTF8.GetBytes(Query.Branch + ":");
+    private readonly byte[] _branchPrefix = Query.Branch == Branch.Empty ? [] : Encoding.UTF8.GetBytes(Query.Branch + ":");
 
     /// <summary>
     /// Moves past "branch:" at the start of the line; false for a line of another branch.
     /// </summary>
     private bool TrySkipBranch(ref Span<byte> bytes)
     {
-        if (!bytes.StartsWith(branchPrefix_))
+        if (!bytes.StartsWith(_branchPrefix))
             return false;
 
-        bytes = bytes[branchPrefix_.Length..];
+        bytes = bytes[_branchPrefix.Length..];
         return true;
     }
 
@@ -169,12 +169,12 @@ internal class FileContentSearchProvider(FileContentSearchQuery Query) : Abstrac
 
     private int GetMatchLength(string lineText, int column)
     {
-        if (matchRegex_ == null)
+        if (_matchRegex == null)
             return Query.Expression.Length;
 
         try
         {
-            var match = matchRegex_.Match(lineText, Math.Min(column - 1, lineText.Length));
+            var match = _matchRegex.Match(lineText, Math.Min(column - 1, lineText.Length));
             return match.Success && match.Index == column - 1 ? match.Length : Query.Expression.Length;
         }
         catch (RegexMatchTimeoutException)

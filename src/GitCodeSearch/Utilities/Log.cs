@@ -16,11 +16,11 @@ internal static class Log
     public static readonly string FilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GitCodeSearch", "log.txt");
 
-    private static volatile LogFile? file_;
+    private static volatile LogFile? _file;
 
     public static void Start()
     {
-        file_ = new LogFile(FilePath, MaxLength);
+        _file = new LogFile(FilePath, MaxLength);
         Write($"Git Code Search {AppVersion.Current} started on {RuntimeInformation.OSDescription}, {RuntimeInformation.FrameworkDescription}");
     }
 
@@ -28,7 +28,7 @@ internal static class Log
     {
         string text = exception == null ? message : $"{message}{Environment.NewLine}{exception}";
         Debug.WriteLine(text);
-        file_?.Write(text);
+        _file?.Write(text);
     }
 }
 
@@ -38,26 +38,26 @@ internal static class Log
 /// </summary>
 internal sealed class LogFile(string path, long maxLength)
 {
-    private readonly object lock_ = new();
-    private string? lastText_;
-    private int repeats_;
+    private readonly object _lock = new();
+    private string? _lastText;
+    private int _repeats;
 
     public string OldPath { get; } = Path.ChangeExtension(path, ".old" + Path.GetExtension(path));
 
     public void Write(string text)
     {
-        lock (lock_)
+        lock (_lock)
         {
             // an error repeated by every layout pass would push everything else out of the file
-            if (text == lastText_)
+            if (text == _lastText)
             {
-                repeats_++;
+                _repeats++;
                 return;
             }
 
-            string repeated = repeats_ > 0 ? $"(repeated {repeats_} more times){Environment.NewLine}" : string.Empty;
-            lastText_ = text;
-            repeats_ = 0;
+            string repeated = _repeats > 0 ? $"(repeated {_repeats} more times){Environment.NewLine}" : string.Empty;
+            _lastText = text;
+            _repeats = 0;
 
             try
             {

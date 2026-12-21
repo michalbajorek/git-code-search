@@ -91,7 +91,7 @@ internal partial class MainWindow : Window
         var handle = new WindowInteropHelper(this).Handle;
         HwndSource.FromHwnd(handle)?.AddHook(TitleBarHook);
 
-        globalHotKey_ = new GlobalHotKeyRegistration(handle);
+        _globalHotKey = new GlobalHotKeyRegistration(handle);
         HwndSource.FromHwnd(handle)?.AddHook(GlobalHotKeyHook);
         UpdateGlobalHotKey();
         UpdateBackground();
@@ -102,9 +102,9 @@ internal partial class MainWindow : Window
         };
         Closed += (s, e) =>
         {
-            globalHotKey_.Unregister();
-            trayIcon_?.Dispose();
-            trayIcon_ = null;
+            _globalHotKey.Unregister();
+            _trayIcon?.Dispose();
+            _trayIcon = null;
         };
 
         // Windows 11 rounds the corners of the window frame; Windows 10 has no such attribute and fails, the corners stay square
@@ -300,10 +300,10 @@ internal partial class MainWindow : Window
 
     #region Global shortcut
 
-    private GlobalHotKeyRegistration? globalHotKey_;
+    private GlobalHotKeyRegistration? _globalHotKey;
 
     private void UpdateGlobalHotKey() =>
-        globalHotKey_?.Update(Settings.Current.GlobalHotKeyEnabled, Settings.Current.GlobalHotKey);
+        _globalHotKey?.Update(Settings.Current.GlobalHotKeyEnabled, Settings.Current.GlobalHotKey);
 
     private IntPtr GlobalHotKeyHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
@@ -372,24 +372,24 @@ internal partial class MainWindow : Window
 
     #region Running in the background
 
-    private TrayIcon? trayIcon_;
+    private TrayIcon? _trayIcon;
 
     /// <summary>
     /// Set by Exit of the menu of the icon: closing the window then ends the application instead of hiding it.
     /// </summary>
-    private bool exitRequested_;
+    private bool _exitRequested;
 
     /// <summary>
     /// The icon in the notification area while the application runs in the background, and the start with Windows.
     /// </summary>
     private void UpdateBackground()
     {
-        if (Settings.Current.RunInBackground && trayIcon_ == null)
-            trayIcon_ = new TrayIcon(() => BringUp(), Exit);
-        else if (!Settings.Current.RunInBackground && trayIcon_ != null)
+        if (Settings.Current.RunInBackground && _trayIcon == null)
+            _trayIcon = new TrayIcon(() => BringUp(), Exit);
+        else if (!Settings.Current.RunInBackground && _trayIcon != null)
         {
-            trayIcon_.Dispose();
-            trayIcon_ = null;
+            _trayIcon.Dispose();
+            _trayIcon = null;
         }
 
         if (StartupRegistration.Update(Settings.Current.RunInBackground && Settings.Current.StartWithWindows) is { } error)
@@ -403,7 +403,7 @@ internal partial class MainWindow : Window
 
     private void Exit()
     {
-        exitRequested_ = true;
+        _exitRequested = true;
         foreach (Window owned in OwnedWindows)
             owned.Close();
         Close();
@@ -415,7 +415,7 @@ internal partial class MainWindow : Window
     /// </summary>
     protected override void OnClosing(CancelEventArgs e)
     {
-        if (exitRequested_ || trayIcon_ == null || !Settings.Current.RunInBackground)
+        if (_exitRequested || _trayIcon == null || !Settings.Current.RunInBackground)
         {
             base.OnClosing(e);
             return;
@@ -429,7 +429,7 @@ internal partial class MainWindow : Window
         if (!Settings.Current.StillRunningShown)
         {
             Settings.Current.StillRunningShown = true;
-            trayIcon_.ShowStillRunning(Settings.Current.GlobalHotKeyEnabled ? Settings.Current.GlobalHotKey : string.Empty);
+            _trayIcon.ShowStillRunning(Settings.Current.GlobalHotKeyEnabled ? Settings.Current.GlobalHotKey : string.Empty);
         }
 
         // the application may run for days, until Windows ends it
@@ -443,7 +443,7 @@ internal partial class MainWindow : Window
     /// <summary>
     /// Where the focus was before the palette opened, it goes back there unless the command moved it elsewhere.
     /// </summary>
-    private IInputElement? focusBeforePalette_;
+    private IInputElement? _focusBeforePalette;
 
     private void CommandPalettePopup_Opened(object? sender, EventArgs e)
     {
@@ -453,7 +453,7 @@ internal partial class MainWindow : Window
         CommandPalettePopup.HorizontalOffset = Math.Max(0, (RootGrid.ActualWidth - width) / 2);
         CommandPalettePopup.VerticalOffset = TitleBar.ActualHeight - content.Margin.Top / 2;
 
-        focusBeforePalette_ = Keyboard.FocusedElement;
+        _focusBeforePalette = Keyboard.FocusedElement;
         CommandPaletteFilter.Focus();
         Keyboard.Focus(CommandPaletteFilter);
 
@@ -478,11 +478,11 @@ internal partial class MainWindow : Window
         // a command which opened a dialog or focused something else keeps its focus
         if (IsActive && (Keyboard.FocusedElement == null || Keyboard.FocusedElement == CommandPaletteFilter))
         {
-            UIElement previous = focusBeforePalette_ as UIElement is { IsVisible: true } visible ? visible : SearchBox;
+            UIElement previous = _focusBeforePalette as UIElement is { IsVisible: true } visible ? visible : SearchBox;
             previous.Focus();
         }
 
-        focusBeforePalette_ = null;
+        _focusBeforePalette = null;
     }
 
     private void CommandPaletteFilter_PreviewKeyDown(object sender, KeyEventArgs e)

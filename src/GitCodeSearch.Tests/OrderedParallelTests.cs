@@ -10,43 +10,43 @@ namespace GitCodeSearch.Tests;
 
 public class OrderedParallelTests
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>
     /// Sources which give their number when they are let go, and tell which of them run.
     /// </summary>
     private sealed class Sources(int count)
     {
-        private readonly TaskCompletionSource[] gates_ = [.. Enumerable.Range(0, count).Select(_ => NewSource())];
-        private readonly TaskCompletionSource[] started_ = [.. Enumerable.Range(0, count).Select(_ => NewSource())];
-        private int ended_;
+        private readonly TaskCompletionSource[] _gates = [.. Enumerable.Range(0, count).Select(_ => NewSource())];
+        private readonly TaskCompletionSource[] _started = [.. Enumerable.Range(0, count).Select(_ => NewSource())];
+        private int _ended;
 
         private static TaskCompletionSource NewSource() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public IEnumerable<IAsyncEnumerable<int>> All => Enumerable.Range(0, count).Select(i => RunAsync(i));
 
-        public int Ended => Volatile.Read(ref ended_);
+        public int Ended => Volatile.Read(ref _ended);
 
-        public bool HasStarted(int index) => started_[index].Task.IsCompleted;
+        public bool HasStarted(int index) => _started[index].Task.IsCompleted;
 
-        public Task StartOf(int index) => started_[index].Task.WaitAsync(Timeout);
+        public Task StartOf(int index) => _started[index].Task.WaitAsync(_timeout);
 
-        public void Finish(int index) => gates_[index].TrySetResult();
+        public void Finish(int index) => _gates[index].TrySetResult();
 
-        public void Fail(int index) => gates_[index].TrySetException(new InvalidOperationException($"source {index} failed"));
+        public void Fail(int index) => _gates[index].TrySetException(new InvalidOperationException($"source {index} failed"));
 
         private async IAsyncEnumerable<int> RunAsync(int index, [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
-            started_[index].TrySetResult();
+            _started[index].TrySetResult();
             try
             {
                 yield return index;
-                await gates_[index].Task.WaitAsync(cancellationToken);
+                await _gates[index].Task.WaitAsync(cancellationToken);
                 yield return index;
             }
             finally
             {
-                Interlocked.Increment(ref ended_);
+                Interlocked.Increment(ref _ended);
             }
         }
     }
@@ -69,7 +69,7 @@ public class OrderedParallelTests
             await sources.StartOf(i);
             sources.Finish(i);
         }
-        await reading.WaitAsync(Timeout);
+        await reading.WaitAsync(_timeout);
 
         Assert.Equal([0, 0, 1, 1, 2, 2], items);
     }
@@ -94,7 +94,7 @@ public class OrderedParallelTests
 
         for (int i = 0; i < 4; i++)
             sources.Finish(i);
-        await reading.WaitAsync(Timeout);
+        await reading.WaitAsync(_timeout);
 
         Assert.Equal([0, 0, 1, 1, 2, 2, 3, 3], items);
     }
@@ -105,7 +105,7 @@ public class OrderedParallelTests
         var sources = new Sources(2);
         await using var items = sources.All.ConcatAsync(2).GetAsyncEnumerator();
 
-        Assert.True(await items.MoveNextAsync().AsTask().WaitAsync(Timeout));
+        Assert.True(await items.MoveNextAsync().AsTask().WaitAsync(_timeout));
         Assert.Equal(0, items.Current);
         Assert.Equal(0, sources.Ended);
     }
@@ -120,7 +120,7 @@ public class OrderedParallelTests
 
         sources.Fail(1);
         sources.Finish(0);
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => reading.WaitAsync(Timeout));
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => reading.WaitAsync(_timeout));
 
         Assert.Equal("source 1 failed", exception.Message);
         Assert.Equal([0, 0, 1], items);
@@ -137,7 +137,7 @@ public class OrderedParallelTests
         await sources.StartOf(1);
 
         cts.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reading.WaitAsync(Timeout));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reading.WaitAsync(_timeout));
 
         Assert.Equal(2, sources.Ended);
         Assert.False(sources.HasStarted(2));
@@ -149,10 +149,10 @@ public class OrderedParallelTests
     {
         var sources = new Sources(2);
         var items = sources.All.ConcatAsync(2).GetAsyncEnumerator();
-        await items.MoveNextAsync().AsTask().WaitAsync(Timeout);
+        await items.MoveNextAsync().AsTask().WaitAsync(_timeout);
         await sources.StartOf(1);
 
-        await items.DisposeAsync().AsTask().WaitAsync(Timeout);
+        await items.DisposeAsync().AsTask().WaitAsync(_timeout);
 
         Assert.Equal(2, sources.Ended);
     }

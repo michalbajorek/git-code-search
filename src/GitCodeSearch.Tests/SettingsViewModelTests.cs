@@ -11,9 +11,9 @@ namespace GitCodeSearch.Tests;
 [Collection(nameof(SettingsCollection))]
 public sealed class SettingsViewModelTests : IDisposable
 {
-    private readonly Settings originalSettings_ = Settings.Current;
+    private readonly Settings _originalSettings = Settings.Current;
 
-    public void Dispose() => Settings.Current = originalSettings_;
+    public void Dispose() => Settings.Current = _originalSettings;
 
     private static SettingsViewModel Create(Settings settings)
     {

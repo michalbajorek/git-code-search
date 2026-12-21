@@ -16,7 +16,7 @@ internal class CodeHistorySearchProvider(CodeHistorySearchQuery Query) : Abstrac
 
     private record CommitHeader(string Hash, string LongHash, string ParentHash, string Author, DateTime DateTime, string Message);
 
-    private CommitHeader? currentCommit_;
+    private CommitHeader? _currentCommit;
 
     public override Repository Repository => Query.Repository;
 
@@ -73,11 +73,11 @@ internal class CodeHistorySearchProvider(CodeHistorySearchQuery Query) : Abstrac
 
         if (text.StartsWith(CommitSeparator))
         {
-            currentCommit_ = ParseCommitHeader(text[1..]);
+            _currentCommit = ParseCommitHeader(text[1..]);
             return false;
         }
 
-        if (currentCommit_ == null || string.IsNullOrEmpty(text))
+        if (_currentCommit == null || string.IsNullOrEmpty(text))
             return false;
 
         var parts = text.Split('\t');
@@ -85,7 +85,7 @@ internal class CodeHistorySearchProvider(CodeHistorySearchQuery Query) : Abstrac
         if (parts.Length < 2)
             return false;
 
-        var commit = currentCommit_;
+        var commit = _currentCommit;
         searchResult = new CodeHistorySearchResult(commit.Message, commit.Hash, commit.LongHash, commit.ParentHash, commit.Author, commit.DateTime,
             GetChangeType(parts[0]), parts[^1], parts[1], Query);
 

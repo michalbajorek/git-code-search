@@ -11,8 +11,8 @@ namespace GitCodeSearch.Utilities;
 /// </summary>
 internal static class ErrorReporter
 {
-    private static bool isShowing_;
-    private static readonly MessageBoxes UserMessages = new();
+    private static bool _isShowing;
+    private static readonly MessageBoxes _userMessages = new();
 
     public static void Report(Exception exception)
     {
@@ -37,17 +37,17 @@ internal static class ErrorReporter
         }
 
         // an error repeated by every layout pass must not open a pile of message boxes
-        if (isShowing_)
+        if (_isShowing)
             return;
 
-        isShowing_ = true;
+        _isShowing = true;
         try
         {
-            UserMessages.Error(exception.Message);
+            _userMessages.Error(exception.Message);
         }
         finally
         {
-            isShowing_ = false;
+            _isShowing = false;
         }
     }
 

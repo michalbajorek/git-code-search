@@ -24,15 +24,15 @@ internal static class ThemeManager
 
     private const string PaletteSuffix = "Palette.xaml";
 
-    private static bool isApplied_;
-    private static ResourceDictionary? compactFluentResources_;
-    private static ResourceDictionary? accentResources_;
-    private static ResourceDictionary? listSelectionResources_;
+    private static bool _isApplied;
+    private static ResourceDictionary? _compactFluentResources;
+    private static ResourceDictionary? _accentResources;
+    private static ResourceDictionary? _listSelectionResources;
 
     /// <summary>
     /// The accent shown now, applied again to the palette of a new theme.
     /// </summary>
-    private static string accent_ = string.Empty;
+    private static string _accent = string.Empty;
 
     public static bool IsDark { get; private set; }
 
@@ -72,7 +72,7 @@ internal static class ThemeManager
                     Apply(AppTheme.System);
 
                 // the Windows accent color was perhaps changed
-                if (accent_ == SystemAccent)
+                if (_accent == SystemAccent)
                     ApplyAccent(SystemAccent);
             });
         };
@@ -88,10 +88,10 @@ internal static class ThemeManager
             return;
 
         bool dark = theme == AppTheme.Dark || (theme == AppTheme.System && IsSystemDark());
-        if (isApplied_ && dark == IsDark)
+        if (_isApplied && dark == IsDark)
             return;
 
-        isApplied_ = true;
+        _isApplied = true;
         IsDark = dark;
         Application.Current.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
 
@@ -105,14 +105,14 @@ internal static class ThemeManager
             dictionaries[dictionaries.IndexOf(current)] = palette;
 
         // its shades depend on the theme
-        ApplyAccent(accent_);
+        ApplyAccent(_accent);
 
-        if (compactFluentResources_ != null)
-            dictionaries.Remove(compactFluentResources_);
+        if (_compactFluentResources != null)
+            dictionaries.Remove(_compactFluentResources);
 
         // the derived styles are based on the Fluent styles of the theme just applied
-        compactFluentResources_ = CreateCompactFluentResources();
-        dictionaries.Add(compactFluentResources_);
+        _compactFluentResources = CreateCompactFluentResources();
+        dictionaries.Add(_compactFluentResources);
 
         // after the compact resources, which are added last
         ApplyListSelection(Application.Current);
@@ -126,7 +126,7 @@ internal static class ThemeManager
     /// <param name="accent">"#RRGGBB", <see cref="SystemAccent"/> or empty, see <see cref="Settings.AccentColor"/>.</param>
     public static void ApplyAccent(string? accent)
     {
-        accent_ = accent ?? string.Empty;
+        _accent = accent ?? string.Empty;
 
         if (Application.Current is not { } application)
             return;
@@ -138,20 +138,20 @@ internal static class ThemeManager
     private static void ApplyAccentResources(Collection<ResourceDictionary> dictionaries)
     {
 
-        if (accentResources_ != null)
+        if (_accentResources != null)
         {
-            dictionaries.Remove(accentResources_);
-            accentResources_ = null;
+            dictionaries.Remove(_accentResources);
+            _accentResources = null;
         }
 
-        if (!TryGetAccentColor(accent_, out var color))
+        if (!TryGetAccentColor(_accent, out var color))
             return;
 
         var palette = dictionaries.FirstOrDefault(d => d.Source?.OriginalString.EndsWith(PaletteSuffix, StringComparison.Ordinal) == true);
         var background = (palette?["CardBrush"] as SolidColorBrush)?.Color ?? (IsDark ? Colors.Black : Colors.White);
         var shades = AccentPalette.Create(color, IsDark, background);
 
-        accentResources_ = new ResourceDictionary
+        _accentResources = new ResourceDictionary
         {
             ["AccentBrush"] = CreateBrush(shades.Accent),
             ["AccentBorderBrush"] = CreateBrush(shades.Border),
@@ -164,7 +164,7 @@ internal static class ThemeManager
 
         // right after the palette, whose keys it overrides
         int index = palette == null ? 0 : dictionaries.IndexOf(palette) + 1;
-        dictionaries.Insert(index, accentResources_);
+        dictionaries.Insert(index, _accentResources);
     }
 
     /// <summary>
@@ -175,27 +175,27 @@ internal static class ThemeManager
     {
         var dictionaries = application.Resources.MergedDictionaries;
 
-        if (listSelectionResources_ != null)
-            dictionaries.Remove(listSelectionResources_);
+        if (_listSelectionResources != null)
+            dictionaries.Remove(_listSelectionResources);
 
         if (application.TryFindResource("AccentBrush") is not SolidColorBrush accent
             || application.TryFindResource("CardBrush") is not SolidColorBrush card
             || application.TryFindResource("ForegroundBrush") is not SolidColorBrush foreground)
         {
-            listSelectionResources_ = null;
+            _listSelectionResources = null;
             return;
         }
 
         var shades = AccentPalette.Create(accent.Color, IsDark, card.Color);
 
         // the keys of the Fluent ListBoxItem template
-        listSelectionResources_ = new ResourceDictionary
+        _listSelectionResources = new ResourceDictionary
         {
             ["ListBoxItemSelectedBackgroundThemeBrush"] = CreateBrush(shades.ItemSelection),
             ["ListBoxItemSelectedBackgroundPointerOverThemeBrush"] = CreateBrush(shades.ItemSelectionHover),
             ["ListBoxItemSelectedForegroundThemeBrush"] = CreateBrush(foreground.Color),
         };
-        dictionaries.Add(listSelectionResources_);
+        dictionaries.Add(_listSelectionResources);
     }
 
     private static SolidColorBrush CreateBrush(Color color)

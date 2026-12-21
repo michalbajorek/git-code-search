@@ -16,11 +16,11 @@ namespace GitCodeSearch.ViewModels;
 
 internal class MainViewModel : ViewModelBase, IPreviewHost
 {
-    private readonly IUserMessages messages_;
+    private readonly IUserMessages _messages;
 
     public MainViewModel(IUserMessages messages)
     {
-        messages_ = messages;
+        _messages = messages;
         SearchController = new SearchController(UpdateCurrentRepository, this, messages);
         TogglePreviewCommand = new RelayCommand(() => IsPreviewVisible = !IsPreviewVisible);
 
@@ -310,7 +310,7 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
 
     private async Task SettingsAsync(SettingsViewModel.SettingsSection? section)
     {
-        var viewModel = new SettingsViewModel(messages_);
+        var viewModel = new SettingsViewModel(_messages);
         if (section is { } shown)
             viewModel.SelectedSection = shown;
         var view = new SettingsView { DataContext = viewModel };

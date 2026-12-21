@@ -6,29 +6,29 @@ namespace GitCodeSearch.Tests;
 
 public sealed class RepositoryTests : IDisposable
 {
-    private readonly TemporaryGitRepository temporary_ = new();
+    private readonly TemporaryGitRepository _temporary = new();
 
     public RepositoryTests()
     {
-        temporary_.Commit("a.txt", "a\n");
+        _temporary.Commit("a.txt", "a\n");
     }
 
-    public void Dispose() => temporary_.Dispose();
+    public void Dispose() => _temporary.Dispose();
 
-    private string MainGitDirectory => Path.Combine(temporary_.Path, ".git");
+    private string MainGitDirectory => Path.Combine(_temporary.Path, ".git");
 
     [Fact]
     public void RepositoryIsActive()
     {
-        Assert.True(temporary_.Repository.IsActiveRepository());
-        Assert.Equal(MainGitDirectory, Repository.GetCommonGitDirectory(temporary_.Path));
+        Assert.True(_temporary.Repository.IsActiveRepository());
+        Assert.Equal(MainGitDirectory, Repository.GetCommonGitDirectory(_temporary.Path));
     }
 
     [Fact]
     public void WorktreeIsActiveAndSharesTheGitDirectory()
     {
-        string worktree = Path.Combine(temporary_.RootDirectory, "worktree");
-        temporary_.RunGit("worktree", "add", "--quiet", worktree);
+        string worktree = Path.Combine(_temporary.RootDirectory, "worktree");
+        _temporary.RunGit("worktree", "add", "--quiet", worktree);
 
         Assert.True(File.Exists(Path.Combine(worktree, ".git")));
         Assert.True(new Repository(worktree, true).IsActiveRepository());
@@ -39,7 +39,7 @@ public sealed class RepositoryTests : IDisposable
     public void SubmoduleUsesItsOwnGitDirectory()
     {
         // a submodule has a .git file with a relative path and no commondir file
-        string submodule = Path.Combine(temporary_.Path, "module");
+        string submodule = Path.Combine(_temporary.Path, "module");
         string moduleGitDirectory = Path.Combine(MainGitDirectory, "modules", "module");
         Directory.CreateDirectory(submodule);
         Directory.CreateDirectory(moduleGitDirectory);
@@ -52,19 +52,19 @@ public sealed class RepositoryTests : IDisposable
     [Fact]
     public void DirectoryWithoutGitIsNotARepository()
     {
-        string directory = Path.Combine(temporary_.RootDirectory, "plain");
+        string directory = Path.Combine(_temporary.RootDirectory, "plain");
         Directory.CreateDirectory(directory);
 
         Assert.False(Repository.IsGitRepository(directory));
         Assert.Null(Repository.GetCommonGitDirectory(directory));
-        Assert.False(Repository.IsGitRepository(Path.Combine(temporary_.RootDirectory, "missing")));
+        Assert.False(Repository.IsGitRepository(Path.Combine(_temporary.RootDirectory, "missing")));
         Assert.False(Repository.IsGitRepository(null));
     }
 
     [Fact]
     public void InvalidGitFileGivesNoGitDirectory()
     {
-        string directory = Path.Combine(temporary_.RootDirectory, "broken");
+        string directory = Path.Combine(_temporary.RootDirectory, "broken");
         Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Combine(directory, ".git"), "not a git file");
 

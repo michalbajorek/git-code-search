@@ -20,28 +20,28 @@ internal static class FileColors
     /// </summary>
     public const double MinContrast = 4.5;
 
-    private static Dictionary<string, Color>? colors_;
-    private static Color otherFilesColor_ = Colors.Gray;
+    private static Dictionary<string, Color>? _colors;
+    private static Color _otherFilesColor = Colors.Gray;
 
     // the brushes of the colors made readable on the background they were made for
-    private static Dictionary<string, SolidColorBrush>? brushes_;
-    private static Brush otherFiles_ = Brushes.Gray;
-    private static Color? brushesBackground_;
+    private static Dictionary<string, SolidColorBrush>? _brushes;
+    private static Brush _otherFiles = Brushes.Gray;
+    private static Color? _brushesBackground;
 
     /// <summary>
     /// The brush for the extension of the path; the first rule naming an extension wins.
     /// </summary>
     public static Brush GetBrush(string? path)
     {
-        if (colors_ == null)
+        if (_colors == null)
             Update(Settings.Current.FileColors, Settings.Current.OtherFilesColor);
 
         var background = GetBackground();
-        if (brushes_ == null || background != brushesBackground_)
+        if (_brushes == null || background != _brushesBackground)
             CreateBrushes(background);
 
         string extension = Path.GetExtension(path ?? string.Empty);
-        return brushes_!.TryGetValue(extension, out var brush) ? brush : otherFiles_;
+        return _brushes!.TryGetValue(extension, out var brush) ? brush : _otherFiles;
     }
 
     public static void Update(IEnumerable<FileColor> colors, string otherFilesColor)
@@ -57,16 +57,16 @@ internal static class FileColors
                 parsed.TryAdd(extension, color);
         }
 
-        otherFilesColor_ = TryParseColor(otherFilesColor, out var other) ? other : Colors.Gray;
-        colors_ = parsed;
-        brushes_ = null;
+        _otherFilesColor = TryParseColor(otherFilesColor, out var other) ? other : Colors.Gray;
+        _colors = parsed;
+        _brushes = null;
     }
 
     private static void CreateBrushes(Color? background)
     {
-        brushes_ = colors_!.ToDictionary(c => c.Key, c => CreateBrush(Readable(c.Value, background)), StringComparer.OrdinalIgnoreCase);
-        otherFiles_ = CreateBrush(Readable(otherFilesColor_, background));
-        brushesBackground_ = background;
+        _brushes = _colors!.ToDictionary(c => c.Key, c => CreateBrush(Readable(c.Value, background)), StringComparer.OrdinalIgnoreCase);
+        _otherFiles = CreateBrush(Readable(_otherFilesColor, background));
+        _brushesBackground = background;
     }
 
     /// <summary>

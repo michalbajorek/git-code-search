@@ -9,7 +9,7 @@ public class CommandPaletteViewModelTests
     private static PaletteCommand Entry(string category, string title, bool canExecute = true, System.Action? action = null) =>
         new(category, title, new RelayCommand(action ?? (() => { }), () => canExecute));
 
-    private static readonly PaletteCommand[] Commands =
+    private static readonly PaletteCommand[] _commands =
     [
         Entry("Search", "Search"),
         Entry("View", "Toggle preview"),
@@ -20,7 +20,7 @@ public class CommandPaletteViewModelTests
     [Fact]
     public void WithoutQueryKeepsTheOrderAfterTheRecentlyUsed()
     {
-        var ranked = CommandPaletteViewModel.Rank(Commands, "", ["Repositories: Fetch all"]).Select(c => c.Title);
+        var ranked = CommandPaletteViewModel.Rank(_commands, "", ["Repositories: Fetch all"]).Select(c => c.Title);
 
         Assert.Equal(["Fetch all", "Search", "Toggle preview", "Save results"], ranked);
     }
@@ -28,7 +28,7 @@ public class CommandPaletteViewModelTests
     [Fact]
     public void FiltersAndSortsByTheMatch()
     {
-        var ranked = CommandPaletteViewModel.Rank(Commands, "save", []).Select(c => c.Title);
+        var ranked = CommandPaletteViewModel.Rank(_commands, "save", []).Select(c => c.Title);
 
         Assert.Equal(["Save results"], ranked);
     }
@@ -75,7 +75,7 @@ public class CommandPaletteViewModelTests
     [Fact]
     public void MovesTheSelectionWithinTheList()
     {
-        var palette = new CommandPaletteViewModel(() => Commands, []);
+        var palette = new CommandPaletteViewModel(() => _commands, []);
         palette.Open();
 
         palette.MoveSelection(-1);

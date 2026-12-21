@@ -27,16 +27,16 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// Previews load asynchronously, only the latest request (of any tab) may reach the pane; it cancels the ones before.
     /// </summary>
-    private static readonly LatestRequest previewRequests_ = new();
+    private static readonly LatestRequest _previewRequests = new();
 
-    private readonly IPreviewHost previewHost_;
-    private readonly IUserMessages messages_;
+    private readonly IPreviewHost _previewHost;
+    private readonly IUserMessages _messages;
 
     public SearchViewModel(string searchText, string author, Action<Repository?> onRepositorySearch, IPreviewHost previewHost, IUserMessages messages)
     {
         OnRepositorySearch = onRepositorySearch;
-        previewHost_ = previewHost;
-        messages_ = messages;
+        _previewHost = previewHost;
+        _messages = messages;
         Initialize(searchText, author);
 
         ShowPreviewCommand = new RelayCommand<FileContentSearchResult>(ShowPreviewAsync);
@@ -57,9 +57,9 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
         Results.CollectionChanged += (s, e) =>
         {
-            counts_.Apply(e, Results);
+            _counts.Apply(e, Results);
             // before the view, which gets the list in UpdateGrouping and so handles its changes after this
-            order_.Apply(e, Results);
+            _order.Apply(e, Results);
             ScheduleSummaryUpdate();
         };
         UpdateGrouping();
@@ -67,16 +67,16 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
     #region Grouping
 
-    private bool isGrouped_;
+    private bool _isGrouped;
 
-    private readonly ResultOrder order_ = new();
+    private readonly ResultOrder _order = new();
 
     /// <summary>
     /// Grouping is a setting of all tabs; a tab applies a change made in another tab when it is shown (<see cref="UpdateGrouping"/>).
     /// </summary>
     public bool IsGrouped
     {
-        get => isGrouped_;
+        get => _isGrouped;
         set
         {
             Settings.Current.GroupResults = value;
@@ -94,7 +94,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
         {
             using var refresh = view.DeferRefresh();
             groupDescriptions.Clear();
-            view.CustomSort = grouped ? order_ : null;
+            view.CustomSort = grouped ? _order : null;
 
             if (grouped)
             {
@@ -103,7 +103,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
             }
         }
 
-        isGrouped_ = grouped;
+        _isGrouped = grouped;
         RaisePropertyChanged(nameof(IsGrouped));
     }
 
@@ -111,8 +111,8 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
     #region Summary, filter and empty state
 
-    private bool summaryScheduled_;
-    private readonly Stopwatch searchStopwatch_ = new();
+    private bool _summaryScheduled;
+    private readonly Stopwatch _searchStopwatch = new();
 
     public bool IsSearching
     {
@@ -176,13 +176,13 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     /// </summary>
     private void ScheduleSummaryUpdate()
     {
-        if (summaryScheduled_ || Application.Current?.Dispatcher is not { } dispatcher)
+        if (_summaryScheduled || Application.Current?.Dispatcher is not { } dispatcher)
             return;
 
-        summaryScheduled_ = true;
+        _summaryScheduled = true;
         dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
         {
-            summaryScheduled_ = false;
+            _summaryScheduled = false;
             UpdateSummary();
         });
     }
@@ -190,21 +190,21 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// Kept up to date by every change of <see cref="Results"/>, see <see cref="ResultCounts"/>.
     /// </summary>
-    private readonly ResultCounts counts_ = new();
+    private readonly ResultCounts _counts = new();
 
     private void UpdateSummary()
     {
-        int hits = counts_.Hits;
+        int hits = _counts.Hits;
         HitCount = hits;
         // only a filter needs to look at every result, it is used on the results of a search rather than while it runs
         int shown = string.IsNullOrEmpty(ResultFilter) ? hits : Results.Count(r => ResultCounts.IsHit(r) && MatchesFilter(r, ResultFilter));
-        int files = counts_.Files;
-        int repositories = counts_.Repositories;
+        int files = _counts.Files;
+        int repositories = _counts.Repositories;
 
         string count = shown == hits ? Plural(hits, "result") : $"{shown} of {Plural(hits, "result")}";
         string where = files > 0 ? $" in {Plural(files, "file")}" : string.Empty;
         string summary = $"{count}{where} · {Plural(repositories, "repository", "repositories")}";
-        string time = IsSearching ? " · searching…" : HasSearched ? $" · {searchStopwatch_.Elapsed.TotalSeconds:0.0} s" : string.Empty;
+        string time = IsSearching ? " · searching…" : HasSearched ? $" · {_searchStopwatch.Elapsed.TotalSeconds:0.0} s" : string.Empty;
         Summary = HasSearched ? summary + time : string.Empty;
 
         IsEmptyStateVisible = HasSearched && !IsSearching && shown == 0;
@@ -221,13 +221,13 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     /// Cancelled when the results are cleared: a search of an inactive repository inserts its results
     /// at the position of the placeholder, which no longer exists then.
     /// </summary>
-    private CancellationTokenSource resultsCts_ = new();
+    private CancellationTokenSource _resultsCts = new();
 
     [MemberNotNull(nameof(SearchEngine))]
     public void Initialize(string searchText, string author)
     {
-        resultsCts_.Cancel();
-        resultsCts_ = new CancellationTokenSource();
+        _resultsCts.Cancel();
+        _resultsCts = new CancellationTokenSource();
 
         Search = searchText;
         Author = author;
@@ -240,18 +240,18 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// Stops the search and the searches of inactive repositories running in the tab, when it is closed.
     /// </summary>
-    public void Close() => resultsCts_.Cancel();
+    public void Close() => _resultsCts.Cancel();
 
     /// <summary>
     /// Cancelled when the tab is closed or its results are cleared.
     /// </summary>
-    internal CancellationToken ResultsToken => resultsCts_.Token;
+    internal CancellationToken ResultsToken => _resultsCts.Token;
 
     /// <summary>
     /// A token cancelled also when the tab is closed or its results are cleared, for work which fills the results.
     /// </summary>
     private CancellationTokenSource LinkToResults(CancellationToken cancellationToken) =>
-        CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, resultsCts_.Token);
+        CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _resultsCts.Token);
 
     private SearchEngine SearchEngine { get; set; }
 
@@ -306,7 +306,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     {
         HasSearched = true;
         IsSearching = true;
-        searchStopwatch_.Restart();
+        _searchStopwatch.Restart();
         UpdateSummary();
 
         try
@@ -318,7 +318,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
         }
         finally
         {
-            searchStopwatch_.Stop();
+            _searchStopwatch.Stop();
             IsSearching = false;
             UpdateSummary();
         }
@@ -348,7 +348,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     /// </summary>
     public async void UpdatePreview(ISearchResult? result)
     {
-        if (!previewHost_.IsPreviewVisible)
+        if (!_previewHost.IsPreviewVisible)
             return;
 
         try
@@ -369,7 +369,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     private async Task ShowPreviewInternalAsync(ISearchResult? result, bool reveal, CancellationToken cancellationToken)
     {
         // a quick selection change stops the git show of the result left behind
-        var request = previewRequests_.Start(cancellationToken);
+        var request = _previewRequests.Start(cancellationToken);
 
         ViewModelBase? preview = result switch
         {
@@ -380,7 +380,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
         // a newer request cancels this one
         if (!request.IsCancellationRequested)
-            previewHost_.ShowPreview(preview, reveal);
+            _previewHost.ShowPreview(preview, reveal);
     }
 
     private async Task<PreviewViewModel> CreateFilePreviewAsync(FileContentSearchResult searchResult, CancellationToken cancellationToken)
@@ -392,14 +392,14 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
         void navigate(int direction) => AdjacentResultRequested?.Invoke(searchResult, direction);
 
-        var previous = previewHost_.FilePreview is PreviewViewModel file && file.SharesContentWith(searchResult) ? file : null;
+        var previous = _previewHost.FilePreview is PreviewViewModel file && file.SharesContentWith(searchResult) ? file : null;
         string content = previous != null
             ? previous.Content
             : await searchResult.GetFileContentAsync(cancellationToken)
                 .ConfigureAwait(true);
 
         // moving to another hit in the same file keeps the blame bar, dimmed, until the blame of the new hit comes in
-        var preview = new PreviewViewModel(searchResult, content, hits, navigate, messages_, previous?.Blame);
+        var preview = new PreviewViewModel(searchResult, content, hits, navigate, _messages, previous?.Blame);
         // the preview is shown at once, the blame comes in when git has read it; a newer request cancels it
         preview.LoadBlameAsync(cancellationToken).Forget();
         return preview;
@@ -422,7 +422,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
     private async Task ViewFileInRemoteAsync(FileContentSearchResult searchResult)
     {
-        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository, messages_);
+        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository, _messages);
     }
 
     /// <summary>
@@ -465,7 +465,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or SecurityException)
         {
             Log.Write($"Failed to save the results to {fileName}", e);
-            messages_.Warn($"The results could not be saved to {fileName}.\n\n{e.Message}");
+            _messages.Warn($"The results could not be saved to {fileName}.\n\n{e.Message}");
         }
     }
 
@@ -488,7 +488,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
         if (!File.Exists(filePath))
         {
-            messages_.Warn($"File {filePath} does not exist.");
+            _messages.Warn($"File {filePath} does not exist.");
             return;
         }
 
@@ -520,12 +520,12 @@ internal class SearchViewModel : ViewModelBase, IDisposable
             directory = directory.Parent;
         }
 
-        messages_.Inform("There is no solution file in the folder of the file or in the folders above it.");
+        _messages.Inform("There is no solution file in the folder of the file or in the folders above it.");
     }
 
     private async Task ShowCommitAsync(CommitMessageSearchResult searchResult)
     {
-        OpenRemoteUrl(await searchResult.GetCommitRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository, messages_);
+        OpenRemoteUrl(await searchResult.GetCommitRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository, _messages);
     }
 
     private Task ShowDiffAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken) =>
@@ -533,7 +533,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
     private async Task ViewHistoryFileInRemoteAsync(CodeHistorySearchResult searchResult)
     {
-        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository, messages_);
+        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository, _messages);
     }
 
     private void CopyHistoryPath(CodeHistorySearchResult searchResult)
@@ -559,13 +559,13 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     {
         if (!Directory.Exists(repository.Path))
         {
-            messages_.Warn($"Directory {repository.Path} does not exist.");
+            _messages.Warn($"Directory {repository.Path} does not exist.");
             return;
         }
 
         if (!open(repository.Path))
         {
-            messages_.Warn($"{application} could not be started. Make sure it is installed.");
+            _messages.Warn($"{application} could not be started. Make sure it is installed.");
         }
     }
 
@@ -598,6 +598,6 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
     public void Dispose()
     {
-        resultsCts_?.Dispose();
+        _resultsCts?.Dispose();
     }
 }

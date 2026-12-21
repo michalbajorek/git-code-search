@@ -12,7 +12,7 @@ namespace GitCodeSearch.Tests;
 
 public class BatchingExtensionsTests
 {
-    private static readonly TimeSpan TimeSlice = TimeSpan.FromMilliseconds(10);
+    private static readonly TimeSpan _timeSlice = TimeSpan.FromMilliseconds(10);
 
     private static async IAsyncEnumerable<int> Range(int count, TimeSpan delay = default, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
@@ -43,7 +43,7 @@ public class BatchingExtensionsTests
     {
         int items = 0;
 
-        await Range(0).ForEachInTimeSlicesAsync(_ => items++, TimeSlice);
+        await Range(0).ForEachInTimeSlicesAsync(_ => items++, _timeSlice);
 
         Assert.Equal(0, items);
     }
@@ -58,7 +58,7 @@ public class BatchingExtensionsTests
             throw new InvalidOperationException("source failed");
         }
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => Failing().ForEachInTimeSlicesAsync(_ => { }, TimeSlice));
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => Failing().ForEachInTimeSlicesAsync(_ => { }, _timeSlice));
 
         Assert.Equal("source failed", exception.Message);
     }
@@ -73,11 +73,11 @@ public class BatchingExtensionsTests
         {
             if (++items == 10)
                 cts.Cancel();
-        }, TimeSlice, cts.Token);
+        }, _timeSlice, cts.Token);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => task);
 
-        await Task.Delay(TimeSlice * 3);
+        await Task.Delay(_timeSlice * 3);
         Assert.Equal(10, items);
     }
 
@@ -106,7 +106,7 @@ public class BatchingExtensionsTests
                         Thread.Sleep(5);
                         if (++items == 1)
                             dispatcher.BeginInvoke(DispatcherPriority.Input, () => itemsWhenInputRan = items);
-                    }, TimeSlice);
+                    }, _timeSlice);
                 }
                 catch (Exception e)
                 {

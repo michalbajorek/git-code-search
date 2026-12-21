@@ -11,11 +11,11 @@ namespace GitCodeSearch.ViewModels;
 /// </summary>
 internal class FileColorViewModel : ViewModelBase
 {
-    private readonly Action onChanged_;
+    private readonly Action _onChanged;
 
     public FileColorViewModel(string extensions, string color, Action onChanged)
     {
-        onChanged_ = onChanged;
+        _onChanged = onChanged;
         Extensions = extensions;
         Color = color;
         PickColorCommand = new RelayCommand<string>(picked => Color = picked);
@@ -28,7 +28,7 @@ internal class FileColorViewModel : ViewModelBase
         {
             SetField(ref field, value);
             RaisePropertyChanged(nameof(Sample));
-            onChanged_();
+            _onChanged();
         }
     } = string.Empty;
 
@@ -43,7 +43,7 @@ internal class FileColorViewModel : ViewModelBase
             RaisePropertyChanged(nameof(IsValid));
             RaisePropertyChanged(nameof(Brush));
             RaisePropertyChanged(nameof(SampleBrush));
-            onChanged_();
+            _onChanged();
         }
     } = string.Empty;
 

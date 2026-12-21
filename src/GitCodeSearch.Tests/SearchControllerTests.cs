@@ -12,11 +12,11 @@ namespace GitCodeSearch.Tests;
 [Collection(nameof(SettingsCollection))]
 public sealed class SearchControllerTests : IDisposable
 {
-    private readonly Settings originalSettings_ = Settings.Current;
+    private readonly Settings _originalSettings = Settings.Current;
 
     public SearchControllerTests() => Settings.Current = new Settings { UseTabs = true };
 
-    public void Dispose() => Settings.Current = originalSettings_;
+    public void Dispose() => Settings.Current = _originalSettings;
 
     private sealed class PreviewHost : IPreviewHost
     {

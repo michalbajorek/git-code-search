@@ -10,12 +10,12 @@ namespace GitCodeSearch.Tests;
 
 public sealed class LogFileTests : IDisposable
 {
-    private readonly string directory_ = Directory.CreateTempSubdirectory("GitCodeSearchLog").FullName;
+    private readonly string _directory = Directory.CreateTempSubdirectory("GitCodeSearchLog").FullName;
 
     // the folder of the log does not exist at the first start
-    private string LogPath => Path.Combine(directory_, "GitCodeSearch", "log.txt");
+    private string LogPath => Path.Combine(_directory, "GitCodeSearch", "log.txt");
 
-    public void Dispose() => Directory.Delete(directory_, recursive: true);
+    public void Dispose() => Directory.Delete(_directory, recursive: true);
 
     [Fact]
     public void EntriesAreAppendedWithTheirTime()
@@ -38,7 +38,7 @@ public sealed class LogFileTests : IDisposable
         log.Write("second");
         log.Write("third");
 
-        Assert.Equal(Path.Combine(directory_, "GitCodeSearch", "log.old.txt"), log.OldPath);
+        Assert.Equal(Path.Combine(_directory, "GitCodeSearch", "log.old.txt"), log.OldPath);
         Assert.EndsWith(" second", Assert.Single(File.ReadAllLines(log.OldPath)));
         Assert.EndsWith(" third", Assert.Single(File.ReadAllLines(LogPath)));
     }

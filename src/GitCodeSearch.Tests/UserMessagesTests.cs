@@ -14,16 +14,16 @@ namespace GitCodeSearch.Tests;
 [Collection(nameof(SettingsCollection))]
 public sealed class UserMessagesTests : IDisposable
 {
-    private readonly Settings originalSettings_ = Settings.Current;
-    private readonly string directory_ = Directory.CreateTempSubdirectory("GitCodeSearch.Tests").FullName;
-    private readonly RecordedMessages messages_ = new();
+    private readonly Settings _originalSettings = Settings.Current;
+    private readonly string _directory = Directory.CreateTempSubdirectory("GitCodeSearch.Tests").FullName;
+    private readonly RecordedMessages _messages = new();
 
     public UserMessagesTests() => Settings.Current = new Settings();
 
     public void Dispose()
     {
-        Settings.Current = originalSettings_;
-        Directory.Delete(directory_, true);
+        Settings.Current = _originalSettings;
+        Directory.Delete(_directory, true);
     }
 
     private sealed class PreviewHost : IPreviewHost
@@ -35,7 +35,7 @@ public sealed class UserMessagesTests : IDisposable
 
     private SearchViewModel CreateSearch()
     {
-        var search = new SearchViewModel("foo", string.Empty, _ => { }, new PreviewHost(), messages_);
+        var search = new SearchViewModel("foo", string.Empty, _ => { }, new PreviewHost(), _messages);
         search.Results.Add(new FileContentSearchResult("foo bar", "src/a.cs", 3, 1, 3, TestData.FileContentQuery()));
         return search;
     }
@@ -43,26 +43,26 @@ public sealed class UserMessagesTests : IDisposable
     [Fact]
     public async Task SavesTheResultsWithoutAMessage()
     {
-        string path = Path.Combine(directory_, "results.txt");
+        string path = Path.Combine(_directory, "results.txt");
         using var search = CreateSearch();
 
         await search.SaveResultsAsync(path);
 
         Assert.Equal(search.Results[0].ToString(), Assert.Single(await File.ReadAllLinesAsync(path)));
-        Assert.Empty(messages_.Warned);
+        Assert.Empty(_messages.Warned);
     }
 
     [Fact]
     public async Task TellsInOneSentenceWhyTheResultsCannotBeSaved()
     {
-        string path = Path.Combine(directory_, "results.txt");
+        string path = Path.Combine(_directory, "results.txt");
         using var search = CreateSearch();
 
         // as when the file is open in another program
         await using (new FileStream(path, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
             await search.SaveResultsAsync(path);
 
-        string message = Assert.Single(messages_.Warned);
+        string message = Assert.Single(_messages.Warned);
         Assert.StartsWith($"The results could not be saved to {path}.", message, StringComparison.Ordinal);
         // neither the type of the error nor its stack trace
         Assert.DoesNotContain(nameof(IOException), message, StringComparison.Ordinal);
@@ -72,7 +72,7 @@ public sealed class UserMessagesTests : IDisposable
     [Fact]
     public async Task TellsThatAReadOnlyFileCannotBeSaved()
     {
-        string path = Path.Combine(directory_, "results.txt");
+        string path = Path.Combine(_directory, "results.txt");
         await File.WriteAllTextAsync(path, "before");
         File.SetAttributes(path, FileAttributes.ReadOnly);
         using var search = CreateSearch();
@@ -80,27 +80,27 @@ public sealed class UserMessagesTests : IDisposable
         await search.SaveResultsAsync(path);
 
         File.SetAttributes(path, FileAttributes.Normal);
-        Assert.Single(messages_.Warned);
+        Assert.Single(_messages.Warned);
         Assert.Equal("before", await File.ReadAllTextAsync(path));
     }
 
     [Fact]
     public void TellsThatTheFolderOfTheRepositoryIsGone()
     {
-        string gone = Path.Combine(directory_, "gone");
+        string gone = Path.Combine(_directory, "gone");
         using var search = CreateSearch();
 
         search.OpenRepositoryInTerminalCommand.Execute(new Repository(gone, true));
 
-        Assert.Equal([$"Directory {gone} does not exist."], messages_.Warned);
+        Assert.Equal([$"Directory {gone} does not exist."], _messages.Warned);
     }
 
     [Fact]
     public void TellsThatTheRemoteHasNoWebPage()
     {
-        SearchViewModel.OpenRemoteUrl(null, TestData.Repository, messages_);
+        SearchViewModel.OpenRemoteUrl(null, TestData.Repository, _messages);
 
-        Assert.Contains("has no web page", Assert.Single(messages_.Informed), StringComparison.Ordinal);
+        Assert.Contains("has no web page", Assert.Single(_messages.Informed), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -120,12 +120,12 @@ public sealed class UserMessagesTests : IDisposable
     public async Task OpensAPushedCommitWithoutAsking()
     {
         using var repository = new TemporaryGitRepository();
-        var (preview, blame) = await CreateBlamedPreviewAsync(repository, messages_);
+        var (preview, blame) = await CreateBlamedPreviewAsync(repository, _messages);
         // as if fetched from a remote which has the commit
         repository.RunGit("update-ref", "refs/remotes/origin/main", blame.Hash);
 
         Assert.True(await preview.ConfirmCommitPageAsync(blame));
-        Assert.Empty(messages_.Asked);
+        Assert.Empty(_messages.Asked);
     }
 
     private static async Task<(PreviewViewModel Preview, LineBlame Blame)> CreateBlamedPreviewAsync(TemporaryGitRepository repository, IUserMessages messages)

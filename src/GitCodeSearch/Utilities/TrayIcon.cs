@@ -15,27 +15,27 @@ internal sealed class TrayIcon : IDisposable
 {
     private const string Title = "Git Code Search";
 
-    private readonly NotifyIcon notifyIcon_;
-    private readonly ContextMenuStrip menu_;
+    private readonly NotifyIcon _notifyIcon;
+    private readonly ContextMenuStrip _menu;
 
     /// <param name="open">Brings up the window.</param>
     /// <param name="exit">Ends the application.</param>
     public TrayIcon(Action open, Action exit)
     {
-        menu_ = new ContextMenuStrip();
-        var openItem = menu_.Items.Add("Open Git Code Search", null, (s, e) => open());
+        _menu = new ContextMenuStrip();
+        var openItem = _menu.Items.Add("Open Git Code Search", null, (s, e) => open());
         openItem.Font = new Font(openItem.Font, System.Drawing.FontStyle.Bold);
-        menu_.Items.Add(new ToolStripSeparator());
-        menu_.Items.Add("Exit", null, (s, e) => exit());
+        _menu.Items.Add(new ToolStripSeparator());
+        _menu.Items.Add("Exit", null, (s, e) => exit());
 
-        notifyIcon_ = new NotifyIcon
+        _notifyIcon = new NotifyIcon
         {
             Icon = LoadIcon(),
             Text = Title,
-            ContextMenuStrip = menu_,
+            ContextMenuStrip = _menu,
             Visible = true,
         };
-        notifyIcon_.MouseClick += (s, e) =>
+        _notifyIcon.MouseClick += (s, e) =>
         {
             if (e.Button == MouseButtons.Left)
                 open();
@@ -46,7 +46,7 @@ internal sealed class TrayIcon : IDisposable
     /// Tells once that the closed window keeps the application running, so its shortcut still works.
     /// </summary>
     public void ShowStillRunning(string shortcut) =>
-        notifyIcon_.ShowBalloonTip(5000, Title,
+        _notifyIcon.ShowBalloonTip(5000, Title,
             string.IsNullOrEmpty(shortcut)
                 ? "Still running in the notification area. Exit it from the menu of its icon."
                 : $"Still running in the notification area, {shortcut} brings it up. Exit it from the menu of its icon.",
@@ -68,9 +68,9 @@ internal sealed class TrayIcon : IDisposable
     public void Dispose()
     {
         // without hiding, the icon stays in the notification area until the mouse moves over it
-        notifyIcon_.Visible = false;
-        notifyIcon_.Icon?.Dispose();
-        notifyIcon_.Dispose();
-        menu_.Dispose();
+        _notifyIcon.Visible = false;
+        _notifyIcon.Icon?.Dispose();
+        _notifyIcon.Dispose();
+        _menu.Dispose();
     }
 }

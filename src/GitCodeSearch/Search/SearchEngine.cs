@@ -20,7 +20,7 @@ namespace GitCodeSearch.Search
         /// <summary>
         /// A search may find tens of thousands of results, so the UI thread is given back after this much work of adding them.
         /// </summary>
-        private static readonly TimeSpan TimeSlice = TimeSpan.FromMilliseconds(25);
+        private static readonly TimeSpan _timeSlice = TimeSpan.FromMilliseconds(25);
 
         /// <summary>
         /// How many repositories are searched at once. More hardly gain anything: git grep itself uses all processors.
@@ -44,7 +44,7 @@ namespace GitCodeSearch.Search
                         OnRepositorySearch.Invoke(item.Started);
                     if (item.Result != null)
                         Results.Add(item.Result);
-                }, TimeSlice, cancellationToken)
+                }, _timeSlice, cancellationToken)
                 .ConfigureAwait(true);
 
             OnRepositorySearch.Invoke(null);
@@ -99,7 +99,7 @@ namespace GitCodeSearch.Search
                 }
 
                 index++;
-            }, TimeSlice, cancellationToken)
+            }, _timeSlice, cancellationToken)
                 .ConfigureAwait(true);
         }
 

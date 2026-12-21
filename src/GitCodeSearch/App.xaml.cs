@@ -15,17 +15,17 @@ namespace GitCodeSearch;
 /// </summary>
 internal partial class App : Application, IDisposable
 {
-    private readonly IHost host;
-    private SingleInstance? singleInstance;
+    private readonly IHost _host;
+    private SingleInstance? _singleInstance;
 
     /// <summary>
     /// Only the first instance loads and saves the settings; a second one would save the defaults over them.
     /// </summary>
-    private bool IsFirstInstance => singleInstance?.IsFirst == true;
+    private bool IsFirstInstance => _singleInstance?.IsFirst == true;
 
     public App()
     {
-        host = CreateHost();
+        _host = CreateHost();
         SetupExceptionHandling();
     }
 
@@ -40,8 +40,8 @@ internal partial class App : Application, IDisposable
     {
         base.OnStartup(e);
 
-        singleInstance = new SingleInstance();
-        if (!singleInstance.IsFirst)
+        _singleInstance = new SingleInstance();
+        if (!_singleInstance.IsFirst)
         {
             SingleInstance.BringUpFirst();
             Shutdown();
@@ -53,7 +53,7 @@ internal partial class App : Application, IDisposable
         ThemeManager.Initialize();
 
         // the main window must be created on the UI thread
-        await host.StartAsync()
+        await _host.StartAsync()
             .ConfigureAwait(true);
 
         ShowMainWindow(background: e.Args.Contains(StartupRegistration.BackgroundArgument) && Settings.Current.RunInBackground);
@@ -62,11 +62,11 @@ internal partial class App : Application, IDisposable
     protected override void OnExit(ExitEventArgs e)
     { 
         // Task.Run chroni przed zakleszczeniem na wątku UI
-        Task.Run(() => host.StopAsync(TimeSpan.FromSeconds(5)))
+        Task.Run(() => _host.StopAsync(TimeSpan.FromSeconds(5)))
             .GetAwaiter()
             .GetResult();
 
-        host.Dispose();
+        _host.Dispose();
 
         base.OnExit(e);
 
@@ -75,7 +75,7 @@ internal partial class App : Application, IDisposable
             SettingsManager.SaveSettings();
         }
 
-        singleInstance?.Dispose();
+        _singleInstance?.Dispose();
     }
 
     private void SetupExceptionHandling()
@@ -105,7 +105,7 @@ internal partial class App : Application, IDisposable
 
     private void ShowMainWindow(bool background)
     {
-        var window = host.Services.GetRequiredService<MainWindow>();
+        var window = _host.Services.GetRequiredService<MainWindow>();
         MainWindow = window;
 
         if (background)
@@ -113,12 +113,12 @@ internal partial class App : Application, IDisposable
         else
             window.Show();
 
-        singleInstance!.RegisterMainWindowBringUp(window);
+        _singleInstance!.RegisterMainWindowBringUp(window);
     }
 
     public void Dispose()
     {
-        singleInstance?.Dispose();
-        host.Dispose();
+        _singleInstance?.Dispose();
+        _host.Dispose();
     }
 }

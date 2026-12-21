@@ -8,7 +8,7 @@ namespace GitCodeSearch.Tests;
 
 public class ResultCountsTests
 {
-    private static readonly Repository OtherRepository = new(@"C:\other", true);
+    private static readonly Repository _otherRepository = new(@"C:\other", true);
 
     private static (ObservableCollection<ISearchResult> Results, ResultCounts Counts) Create()
     {
@@ -56,7 +56,7 @@ public class ResultCountsTests
         results.Add(Line("a.cs", 1));
         results.Add(Line("a.cs", 2));
         results.Add(Line("b.cs", 1));
-        results.Add(Line("a.cs", 1, OtherRepository));
+        results.Add(Line("a.cs", 1, _otherRepository));
         results.Add(new ErrorSearchResult(TestData.FileContentQuery(), "fatal"));
 
         Assert.Equal(4, counts.Hits);
@@ -85,8 +85,8 @@ public class ResultCountsTests
         var random = new Random(42);
         ISearchResult[] samples =
         [
-            Line("a.cs", 1), Line("a.cs", 2), Line("b.cs", 1), Line("a.cs", 1, OtherRepository),
-            Commit("abc"), Change("c.cs"), new InactiveRepositorySearchResult(OtherRepository, 3),
+            Line("a.cs", 1), Line("a.cs", 2), Line("b.cs", 1), Line("a.cs", 1, _otherRepository),
+            Commit("abc"), Change("c.cs"), new InactiveRepositorySearchResult(_otherRepository, 3),
             new ErrorSearchResult(TestData.FileContentQuery(), "fatal"),
         ];
 

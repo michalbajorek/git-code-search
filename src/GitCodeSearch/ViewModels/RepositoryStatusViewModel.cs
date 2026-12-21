@@ -15,26 +15,26 @@ namespace GitCodeSearch.ViewModels;
 
 internal class RepositoryStatusViewModel : ViewModelBase
 {
-    private static readonly TimeSpan ActivationRefreshInterval = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan _activationRefreshInterval = TimeSpan.FromSeconds(10);
     internal const int MaxParallelStatusQueries = 4;
 
     /// <summary>
     /// A fetch in the background which takes longer most likely waits for an answer, see <see cref="Repository.NonInteractiveEnvironment"/>.
     /// </summary>
-    private static readonly TimeSpan AutoFetchTimeout = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan _autoFetchTimeout = TimeSpan.FromMinutes(5);
 
-    private readonly Func<bool> canAutoFetch_;
-    private readonly DispatcherTimer autoFetchTimer_ = new();
-    private CancellationTokenSource? autoFetchCts_;
-    private bool isRefreshing_;
-    private bool isRefreshPending_;
-    private DateTime lastRefresh_ = DateTime.MinValue;
+    private readonly Func<bool> _canAutoFetch;
+    private readonly DispatcherTimer _autoFetchTimer = new();
+    private CancellationTokenSource? _autoFetchCts;
+    private bool _isRefreshing;
+    private bool _isRefreshPending;
+    private DateTime _lastRefresh = DateTime.MinValue;
 
     /// <param name="canAutoFetch">Returns false while another fetch is running.</param>
     public RepositoryStatusViewModel(Func<bool> canAutoFetch)
     {
-        canAutoFetch_ = canAutoFetch;
-        autoFetchTimer_.Tick += AutoFetchTimer_Tick;
+        _canAutoFetch = canAutoFetch;
+        _autoFetchTimer.Tick += AutoFetchTimer_Tick;
         RefreshCommand = new RelayCommand(RefreshAsync);
         CancelAutoFetchCommand = new RelayCommand(CancelAutoFetch);
         UpdateAutoFetch();
@@ -69,12 +69,12 @@ internal class RepositoryStatusViewModel : ViewModelBase
 
     public void UpdateAutoFetch()
     {
-        autoFetchTimer_.Stop();
+        _autoFetchTimer.Stop();
 
         if (Settings.Current.AutoFetchInterval > 0)
         {
-            autoFetchTimer_.Interval = TimeSpan.FromMinutes(Settings.Current.AutoFetchInterval);
-            autoFetchTimer_.Start();
+            _autoFetchTimer.Interval = TimeSpan.FromMinutes(Settings.Current.AutoFetchInterval);
+            _autoFetchTimer.Start();
         }
 
         RaisePropertyChanged(nameof(AutoFetchDescription));
@@ -82,29 +82,29 @@ internal class RepositoryStatusViewModel : ViewModelBase
 
     public void CancelAutoFetch()
     {
-        autoFetchCts_?.Cancel();
+        _autoFetchCts?.Cancel();
     }
 
     public void RefreshOnActivation()
     {
-        if (DateTime.Now - lastRefresh_ > ActivationRefreshInterval)
+        if (DateTime.Now - _lastRefresh > _activationRefreshInterval)
             RefreshAsync().Forget();
     }
 
     public async Task RefreshAsync()
     {
-        if (isRefreshing_)
+        if (_isRefreshing)
         {
-            isRefreshPending_ = true;
+            _isRefreshPending = true;
             return;
         }
 
-        isRefreshing_ = true;
+        _isRefreshing = true;
         try
         {
             do
             {
-                isRefreshPending_ = false;
+                _isRefreshPending = false;
 
                 var repositories = Settings.Current.Repositories.Where(r => r.IsActiveRepository()).ToList();
                 var statuses = new RepositoryStatus?[repositories.Count];
@@ -125,14 +125,14 @@ internal class RepositoryStatusViewModel : ViewModelBase
                         Repositories.Add(repository);
                 }
 
-                lastRefresh_ = DateTime.Now;
+                _lastRefresh = DateTime.Now;
                 UpdateSummary();
             }
-            while (isRefreshPending_);
+            while (_isRefreshPending);
         }
         finally
         {
-            isRefreshing_ = false;
+            _isRefreshing = false;
         }
     }
 
@@ -198,15 +198,15 @@ internal class RepositoryStatusViewModel : ViewModelBase
 
     private async Task AutoFetchAsync()
     {
-        if (IsAutoFetching || !canAutoFetch_())
+        if (IsAutoFetching || !_canAutoFetch())
             return;
 
         using var cts = new CancellationTokenSource();
-        autoFetchCts_ = cts;
+        _autoFetchCts = cts;
         IsAutoFetching = true;
         try
         {
-            await Settings.Current.Repositories.FetchAllAsync(r => CurrentRepository = r, cts.Token, interactive: false, AutoFetchTimeout)
+            await Settings.Current.Repositories.FetchAllAsync(r => CurrentRepository = r, cts.Token, interactive: false, _autoFetchTimeout)
                 .ConfigureAwait(true);
         }
         catch (OperationCanceledException)
@@ -214,7 +214,7 @@ internal class RepositoryStatusViewModel : ViewModelBase
         }
         finally
         {
-            autoFetchCts_ = null;
+            _autoFetchCts = null;
             IsAutoFetching = false;
             CurrentRepository = null;
         }

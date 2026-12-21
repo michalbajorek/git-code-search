@@ -9,7 +9,7 @@ namespace GitCodeSearch.Utilities;
 /// </summary>
 internal sealed class LatestRequest
 {
-    private CancellationTokenSource? current_;
+    private CancellationTokenSource? _current;
 
     /// <summary>
     /// Cancels the previous request and returns the token of the new one, cancelled also with <paramref name="cancellationToken"/>:
@@ -17,12 +17,12 @@ internal sealed class LatestRequest
     /// </summary>
     public CancellationToken Start(CancellationToken cancellationToken = default)
     {
-        var previous = current_;
-        current_ = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var previous = _current;
+        _current = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
         // not disposed: the cancelled request may still register on its token while it ends
         previous?.Cancel();
 
-        return current_.Token;
+        return _current.Token;
     }
 }

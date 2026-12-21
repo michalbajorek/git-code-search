@@ -15,24 +15,24 @@ public sealed class MarkdownExporterTests : IDisposable
 {
     private const string Url = "https://github.com/org/repo";
 
-    private static readonly DateTime Date = new(2026, 12, 19, 8, 5, 0);
+    private static readonly DateTime _date = new(2026, 12, 19, 8, 5, 0);
 
-    private readonly TemporaryGitRepository temporary_ = new();
+    private readonly TemporaryGitRepository _temporary = new();
 
-    public void Dispose() => temporary_.Dispose();
+    public void Dispose() => _temporary.Dispose();
 
-    private Repository Repository => temporary_.Repository;
+    private Repository Repository => _temporary.Repository;
 
-    private void SetRemote(string url = Url + ".git") => temporary_.RunGit("remote", "add", "origin", url);
+    private void SetRemote(string url = Url + ".git") => _temporary.RunGit("remote", "add", "origin", url);
 
     private FileContentSearchResult FileResult(string text = "foo", string path = "src/a.cs", int line = 12, Branch? branch = null) =>
         new(text, path, line, 1, 3, TestData.FileContentQuery(branch: branch ?? TestData.RemoteBranch, repository: Repository));
 
     private CommitMessageSearchResult CommitResult(string message = "Fix", string author = "Jan") =>
-        new(message, "abc1234", "abc1234ffff", author, Date, TestData.CommitMessageQuery(branch: TestData.RemoteBranch, repository: Repository));
+        new(message, "abc1234", "abc1234ffff", author, _date, TestData.CommitMessageQuery(branch: TestData.RemoteBranch, repository: Repository));
 
     private CodeHistorySearchResult HistoryResult(FileChangeType changeType) =>
-        new("Fix", "abc1234", "abc1234ffff", "parent1", "Jan", Date, changeType, "src/a.cs", "src/a.cs",
+        new("Fix", "abc1234", "abc1234ffff", "parent1", "Jan", _date, changeType, "src/a.cs", "src/a.cs",
             TestData.CodeHistoryQuery(branch: TestData.RemoteBranch, repository: Repository));
 
     private static async Task<string[]> ExportAsync(string search, string author, params ISearchResult[] results)
@@ -159,8 +159,8 @@ public sealed class MarkdownExporterTests : IDisposable
     [Fact]
     public async Task ResultOfTheWorkingTreeLinksToTheBranchCheckedOut()
     {
-        temporary_.RunGit("checkout", "--quiet", "-b", "feature/x");
-        temporary_.Commit("a.txt", "foo\n");
+        _temporary.RunGit("checkout", "--quiet", "-b", "feature/x");
+        _temporary.Commit("a.txt", "foo\n");
         SetRemote();
 
         Assert.Equal($"| [src/a.cs]({Url}/blob/feature/x/src/a.cs#L12) | 12 | `foo` |", await ExportRowAsync(FileResult(branch: Branch.Empty)));

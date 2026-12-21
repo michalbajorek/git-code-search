@@ -36,7 +36,7 @@ internal class SelfCancelledCommand(Func<CancellationToken, Task> action, Func<b
 /// </summary>
 internal class RelayCommand : CommandBase
 {
-    private readonly Func<CancellationToken, Task> action_;
+    private readonly Func<CancellationToken, Task> _action;
     protected readonly Func<bool>? canExecute_;
 
     public RelayCommand(Action action, Func<bool>? canExecute = null)
@@ -69,7 +69,7 @@ internal class RelayCommand : CommandBase
 
     private RelayCommand(Func<CancellationToken, Task> action, Func<bool>? canExecute, bool cancellable) : base(cancellable)
     {
-        action_ = action;
+        _action = action;
         canExecute_ = canExecute;
     }
 
@@ -83,13 +83,13 @@ internal class RelayCommand : CommandBase
     /// <summary>
     /// Runs the action like <see cref="Execute"/>, for a caller which waits for its end; its error is thrown, not shown.
     /// </summary>
-    public Task ExecuteAsync() => RunAsync(action_);
+    public Task ExecuteAsync() => RunAsync(_action);
 }
 
 internal class RelayCommand<T> : CommandBase
 {
-    private readonly Func<T, CancellationToken, Task> action_;
-    private readonly Func<T, bool>? canExecute_;
+    private readonly Func<T, CancellationToken, Task> _action;
+    private readonly Func<T, bool>? _canExecute;
 
     public RelayCommand(Action<T> action, Func<T, bool>? canExecute = null)
         : this((param, _) =>
@@ -121,13 +121,13 @@ internal class RelayCommand<T> : CommandBase
 
     private RelayCommand(Func<T, CancellationToken, Task> action, Func<T, bool>? canExecute, bool cancellable) : base(cancellable)
     {
-        action_ = action;
-        canExecute_ = canExecute;
+        _action = action;
+        _canExecute = canExecute;
     }
 
     public override bool CanExecute(object? parameter)
     {
-        return parameter is T value && !IsRunning && canExecute_?.Invoke(value) != false;
+        return parameter is T value && !IsRunning && _canExecute?.Invoke(value) != false;
     }
 
     public override void Execute(object? parameter)
@@ -139,7 +139,7 @@ internal class RelayCommand<T> : CommandBase
     /// <summary>
     /// Runs the action like <see cref="Execute"/>, for a caller which waits for its end; its error is thrown, not shown.
     /// </summary>
-    public Task ExecuteAsync(T parameter) => RunAsync(token => action_(parameter, token));
+    public Task ExecuteAsync(T parameter) => RunAsync(token => _action(parameter, token));
 }
 
 /// <summary>
@@ -152,7 +152,7 @@ internal abstract class CommandBase : ICommand, INotifyPropertyChanged
     /// <summary>
     /// The source of the latest run while it runs. Not disposed: Cancel may still be called on a source which already ended.
     /// </summary>
-    private CancellationTokenSource? latest_;
+    private CancellationTokenSource? _latest;
 
     /// <param name="cancellable">Whether the action takes a cancellation token, then <see cref="CancelCommand"/> cancels it.</param>
     protected CommandBase(bool cancellable)
@@ -172,14 +172,14 @@ internal abstract class CommandBase : ICommand, INotifyPropertyChanged
     /// <summary>
     /// True from the start of a run until the latest run ends.
     /// </summary>
-    public bool IsRunning => latest_ != null;
+    public bool IsRunning => _latest != null;
 
     public ICommand? CancelCommand { get; }
 
     /// <summary>
     /// Cancels the latest run; it is the only one which may still run, the ones before were cancelled when it started.
     /// </summary>
-    public void Cancel() => latest_?.Cancel();
+    public void Cancel() => _latest?.Cancel();
 
     public abstract bool CanExecute(object? parameter);
 
@@ -188,7 +188,7 @@ internal abstract class CommandBase : ICommand, INotifyPropertyChanged
     protected async Task RunAsync(Func<CancellationToken, Task> action)
     {
         var run = new CancellationTokenSource();
-        latest_ = run;
+        _latest = run;
         RaiseIsRunningChanged();
 
         try
@@ -198,9 +198,9 @@ internal abstract class CommandBase : ICommand, INotifyPropertyChanged
         }
         finally
         {
-            if (latest_ == run)
+            if (_latest == run)
             {
-                latest_ = null;
+                _latest = null;
                 RaiseIsRunningChanged();
             }
         }

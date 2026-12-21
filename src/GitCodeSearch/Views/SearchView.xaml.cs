@@ -26,29 +26,29 @@ internal partial class SearchView : UserControl
     /// <summary>
     /// Group containers are virtualized and recreated on scroll, so the collapsed state has to be kept per group.
     /// </summary>
-    private static readonly ConditionalWeakTable<CollectionViewGroup, StrongBox<bool>> collapsedGroups_ = [];
+    private static readonly ConditionalWeakTable<CollectionViewGroup, StrongBox<bool>> _collapsedGroups = [];
 
     /// <summary>
     /// Holding an arrow key moves the selection quickly, the preview loads only when it stops.
     /// </summary>
-    private readonly DispatcherTimer previewTimer_ = new() { Interval = TimeSpan.FromMilliseconds(150) };
+    private readonly DispatcherTimer _previewTimer = new() { Interval = TimeSpan.FromMilliseconds(150) };
 
     public SearchView()
     {
         InitializeComponent();
         DataContextChanged += SearchView_DataContextChanged;
-        previewTimer_.Tick += PreviewTimer_Tick;
+        _previewTimer.Tick += PreviewTimer_Tick;
     }
 
     private void ResultsListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        previewTimer_.Stop();
-        previewTimer_.Start();
+        _previewTimer.Stop();
+        _previewTimer.Start();
     }
 
     private void PreviewTimer_Tick(object? sender, EventArgs e)
     {
-        previewTimer_.Stop();
+        _previewTimer.Stop();
         if (DataContext is SearchViewModel viewModel)
             viewModel.UpdatePreview(ResultsListBox.SelectedItem as ISearchResult);
     }
@@ -103,7 +103,7 @@ internal partial class SearchView : UserControl
             return;
 
         foreach (var group in AllGroups(groups))
-            collapsedGroups_.AddOrUpdate(group, new StrongBox<bool>(!isExpanded(group)));
+            _collapsedGroups.AddOrUpdate(group, new StrongBox<bool>(!isExpanded(group)));
 
         foreach (var expander in FindVisualChildren<Expander>(ResultsListBox))
         {
@@ -139,7 +139,7 @@ internal partial class SearchView : UserControl
 
     private void GroupExpander_Loaded(object sender, RoutedEventArgs e)
     {
-        if (sender is Expander { DataContext: CollectionViewGroup group } expander && collapsedGroups_.TryGetValue(group, out var collapsed))
+        if (sender is Expander { DataContext: CollectionViewGroup group } expander && _collapsedGroups.TryGetValue(group, out var collapsed))
         {
             expander.IsExpanded = !collapsed.Value;
         }
@@ -175,7 +175,7 @@ internal partial class SearchView : UserControl
         if (e.OriginalSource != sender || sender is not Expander { DataContext: CollectionViewGroup group } expander)
             return;
 
-        collapsedGroups_.AddOrUpdate(group, new StrongBox<bool>(!expander.IsExpanded));
+        _collapsedGroups.AddOrUpdate(group, new StrongBox<bool>(!expander.IsExpanded));
     }
 
     /// <summary>
@@ -216,7 +216,7 @@ internal partial class SearchView : UserControl
             {
                 if (item is not CollectionViewGroup group)
                     yield return item;
-                else if (!collapsedGroups_.TryGetValue(group, out var collapsed) || !collapsed.Value)
+                else if (!_collapsedGroups.TryGetValue(group, out var collapsed) || !collapsed.Value)
                     foreach (var child in Flatten(group.Items))
                         yield return child;
             }

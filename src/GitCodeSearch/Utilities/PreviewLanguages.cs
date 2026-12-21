@@ -12,7 +12,7 @@ internal static class PreviewLanguages
 {
     public const string PlainText = "plaintext";
 
-    private static readonly Dictionary<string, string> ByExtension = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, string> _byExtension = new(StringComparer.OrdinalIgnoreCase)
     {
         // .NET
         [".cs"] = "csharp", [".csx"] = "csharp", [".cake"] = "csharp",
@@ -65,7 +65,7 @@ internal static class PreviewLanguages
     /// <summary>
     /// Files known by their whole name, e.g. a Dockerfile, which has no extension.
     /// </summary>
-    private static readonly Dictionary<string, string> ByFileName = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, string> _byFileName = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Dockerfile"] = "dockerfile",
         ["Containerfile"] = "dockerfile",
@@ -77,7 +77,7 @@ internal static class PreviewLanguages
     /// <summary>
     /// Every language a file can get, each must be one of Monaco.
     /// </summary>
-    internal static IEnumerable<string> All => [.. ByExtension.Values, .. ByFileName.Values];
+    internal static IEnumerable<string> All => [.. _byExtension.Values, .. _byFileName.Values];
 
     /// <summary>
     /// The language of the file, <see cref="PlainText"/> for a file of no known type.
@@ -86,13 +86,13 @@ internal static class PreviewLanguages
     {
         string fileName = Path.GetFileName(path);
 
-        if (ByFileName.TryGetValue(fileName, out string? language))
+        if (_byFileName.TryGetValue(fileName, out string? language))
             return language;
 
         // e.g. "Dockerfile.build"
         if (fileName.StartsWith("Dockerfile.", StringComparison.OrdinalIgnoreCase))
             return "dockerfile";
 
-        return ByExtension.TryGetValue(Path.GetExtension(fileName), out language) ? language : PlainText;
+        return _byExtension.TryGetValue(Path.GetExtension(fileName), out language) ? language : PlainText;
     }
 }

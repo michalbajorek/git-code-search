@@ -39,7 +39,7 @@ internal sealed class CommandPaletteViewModel(Func<IEnumerable<PaletteCommand>> 
     /// </summary>
     internal const int MaxRecent = 20;
 
-    private List<PaletteCommand> commands_ = [];
+    private List<PaletteCommand> _commands = [];
 
     public bool IsOpen
     {
@@ -67,7 +67,7 @@ internal sealed class CommandPaletteViewModel(Func<IEnumerable<PaletteCommand>> 
 
     public void Open()
     {
-        commands_ = [.. getCommands()];
+        _commands = [.. getCommands()];
         Filter = string.Empty;
         IsOpen = true;
     }
@@ -103,7 +103,7 @@ internal sealed class CommandPaletteViewModel(Func<IEnumerable<PaletteCommand>> 
     private void UpdateItems()
     {
         Items.Clear();
-        foreach (var command in Rank(commands_, Filter, recent).Take(MaxShown))
+        foreach (var command in Rank(_commands, Filter, recent).Take(MaxShown))
             Items.Add(command);
 
         SelectedItem = Items.FirstOrDefault(c => c.CanExecute) ?? Items.FirstOrDefault();

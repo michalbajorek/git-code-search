@@ -13,11 +13,11 @@ namespace GitCodeSearch.Tests;
 [Collection(nameof(SettingsCollection))]
 public sealed class FileColorsTests : IDisposable
 {
-    private readonly Settings originalSettings_ = Settings.Current;
+    private readonly Settings _originalSettings = Settings.Current;
 
     public void Dispose()
     {
-        Settings.Current = originalSettings_;
+        Settings.Current = _originalSettings;
         FileColors.Update(Settings.Current.FileColors, Settings.Current.OtherFilesColor);
     }
 
@@ -82,7 +82,7 @@ public sealed class FileColorsTests : IDisposable
         Assert.All(presets, preset => Assert.True(FileColors.TryParseColor(preset, out _), preset));
     }
 
-    private static readonly Color DarkCard = Color.FromRgb(0x2B, 0x2B, 0x2B);
+    private static readonly Color _darkCard = Color.FromRgb(0x2B, 0x2B, 0x2B);
 
     [Fact]
     public void KeepsColorsWhichAreReadableOnTheBackground()
@@ -90,8 +90,8 @@ public sealed class FileColorsTests : IDisposable
         var green = Color.FromRgb(0x4A, 0xDE, 0x80);
         var blue = Color.FromRgb(0x25, 0x63, 0xEB);
 
-        Assert.Equal(Colors.LightSkyBlue, FileColors.Readable(Colors.LightSkyBlue, DarkCard));
-        Assert.Equal(green, FileColors.Readable(green, DarkCard));
+        Assert.Equal(Colors.LightSkyBlue, FileColors.Readable(Colors.LightSkyBlue, _darkCard));
+        Assert.Equal(green, FileColors.Readable(green, _darkCard));
         Assert.Equal(blue, FileColors.Readable(blue, Colors.White));
         // without an application there is no background to adjust to
         Assert.Equal(blue, FileColors.Readable(blue, null));
@@ -101,10 +101,10 @@ public sealed class FileColorsTests : IDisposable
     public void LightensDarkColorsOnADarkBackground()
     {
         var blue = Color.FromRgb(0x25, 0x63, 0xEB);
-        var readable = FileColors.Readable(blue, DarkCard);
+        var readable = FileColors.Readable(blue, _darkCard);
 
-        Assert.True(AccentPalette.ContrastRatio(blue, DarkCard) < FileColors.MinContrast);
-        Assert.True(AccentPalette.ContrastRatio(readable, DarkCard) >= FileColors.MinContrast);
+        Assert.True(AccentPalette.ContrastRatio(blue, _darkCard) < FileColors.MinContrast);
+        Assert.True(AccentPalette.ContrastRatio(readable, _darkCard) >= FileColors.MinContrast);
         // the same hue, only lighter
         Assert.True(readable.B > readable.R && readable.B > readable.G);
         Assert.True(readable.R > blue.R);
@@ -127,7 +127,7 @@ public sealed class FileColorsTests : IDisposable
         Assert.All(colors, text =>
         {
             Assert.True(FileColors.TryParseColor(text, out var color));
-            foreach (var background in new[] { Colors.White, DarkCard })
+            foreach (var background in new[] { Colors.White, _darkCard })
                 Assert.True(AccentPalette.ContrastRatio(FileColors.Readable(color, background), background) >= FileColors.MinContrast, text);
         });
     }

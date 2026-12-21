@@ -43,15 +43,15 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     private const int DefaultAutoFetchInterval = 15;
 
-    private readonly CancellationTokenSource statusCts_ = new();
-    private readonly AppTheme originalTheme_ = Settings.Current.Theme;
-    private readonly string originalAccent_ = Settings.Current.AccentColor;
+    private readonly CancellationTokenSource _statusCts = new();
+    private readonly AppTheme _originalTheme = Settings.Current.Theme;
+    private readonly string _originalAccent = Settings.Current.AccentColor;
 
-    private readonly IUserMessages messages_;
+    private readonly IUserMessages _messages;
 
     public SettingsViewModel(IUserMessages messages)
     {
-        messages_ = messages;
+        _messages = messages;
         AddRepositoriesCommand = new RelayCommand(AddRepositoriesAsync);
         RemoveRepositoriesCommand = new RelayCommand<IList>(RemoveRepositories, CanRemoveRepositories);
         RefreshStatusCommand = new RelayCommand(RefreshStatusAsync);
@@ -73,7 +73,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
         RemoveFileColorCommand = new RelayCommand<FileColorViewModel>(fileColor => { FileColors.Remove(fileColor); RaiseFileColorsChanged(); });
 
         int interval = Settings.Current.AutoFetchInterval;
-        isAutoFetchEnabled_ = interval > 0;
+        _isAutoFetchEnabled = interval > 0;
         AutoFetchMinutes = interval > 0 ? interval : DefaultAutoFetchInterval;
         AutoFetchIntervals = [.. DefaultAutoFetchIntervals.Append(AutoFetchMinutes).Distinct().Order()];
 
@@ -225,7 +225,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
                 Repositories.Add(repository);
 
             if (repositories.Count == 0)
-                messages_.Inform($"There is no git repository in {root}.");
+                _messages.Inform($"There is no git repository in {root}.");
 
             RefreshStatusAsync(added).Forget();
         }
@@ -247,7 +247,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// Stops the status queries and the fetch when the settings window is closed.
     /// </summary>
-    public void CancelStatus() => statusCts_.Cancel();
+    public void CancelStatus() => _statusCts.Cancel();
 
     private Task RefreshStatusAsync() => RefreshStatusAsync([.. Repositories]);
 
@@ -257,7 +257,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
         var options = new ParallelOptions
         {
             MaxDegreeOfParallelism = RepositoryStatusViewModel.MaxParallelStatusQueries,
-            CancellationToken = statusCts_.Token
+            CancellationToken = _statusCts.Token
         };
 
         try
@@ -271,7 +271,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
         }
 
         // a cancelled query returns null, it must not clear the previous status
-        if (statusCts_.IsCancellationRequested)
+        if (_statusCts.IsCancellationRequested)
             return;
 
         for (int i = 0; i < repositories.Count; i++)
@@ -290,7 +290,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
             for (int i = 0; i < repositories.Count; i++)
             {
                 FetchProgress = $"Fetching {i + 1} of {repositories.Count}: {repositories[i].Name}";
-                await repositories[i].FetchAsync(statusCts_.Token)
+                await repositories[i].FetchAsync(_statusCts.Token)
                     .ConfigureAwait(true);
             }
         }
@@ -312,12 +312,12 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     #region Automatic fetch
 
-    private bool isAutoFetchEnabled_;
+    private bool _isAutoFetchEnabled;
 
     public bool IsAutoFetchEnabled
     {
-        get => isAutoFetchEnabled_;
-        set => SetField(ref isAutoFetchEnabled_, value);
+        get => _isAutoFetchEnabled;
+        set => SetField(ref _isAutoFetchEnabled, value);
     }
 
     public int AutoFetchMinutes
@@ -682,8 +682,8 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     /// </summary>
     internal void RevertPreview()
     {
-        ThemeManager.Apply(originalTheme_);
-        ThemeManager.ApplyAccent(originalAccent_);
+        ThemeManager.Apply(_originalTheme);
+        ThemeManager.ApplyAccent(_originalAccent);
     }
 
     internal void ApplySettings()
@@ -733,6 +733,6 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     public void Dispose()
     {
-        statusCts_?.Dispose();
+        _statusCts?.Dispose();
     }
 }
