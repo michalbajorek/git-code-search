@@ -34,10 +34,10 @@ internal partial class MainWindow : Window
         }
     }
 
-    public MainWindow()
+    public MainWindow(MainViewModel viewModel)
     {
         InitializeComponent();
-        ViewModel = new MainViewModel(new MessageBoxes());
+        ViewModel = viewModel;
         Activated += (s, e) => ViewModel.RepositoryStatus.RefreshOnActivation();
         Closing += (s, e) => ViewModel.RepositoryStatus.CancelAutoFetch();
 

@@ -1,73 +1,90 @@
 ﻿using GitCodeSearch.Model;
+using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
+using GitCodeSearch.ViewModels;
+using GitCodeSearch.Views;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using System.Runtime.InteropServices;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 
 namespace GitCodeSearch;
 
 /// <summary>
-/// Interaction logic for App.xaml
+/// Interaction logic for App.xaml.
 /// </summary>
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
     Justification = "The application object lives as long as the process; its Exit handler disposes the fields.")]
 internal partial class App : Application
 {
-    /// <summary>
-    /// Held while the first instance runs; "Local" names are per session of Windows, so every signed-in user has an instance of their own.
-    /// </summary>
-    private const string InstanceMutexName = @"Local\GitCodeSearch.Instance";
-
-    /// <summary>
-    /// Set by a second instance, which then ends: the first one brings up its window.
-    /// </summary>
-    private const string BringUpEventName = @"Local\GitCodeSearch.BringUp";
-
-    private const int ASFW_ANY = -1;
-
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [LibraryImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool AllowSetForegroundWindow(int processId);
-
-    private Mutex? instanceMutex_;
-    private EventWaitHandle? bringUpEvent_;
-    private RegisteredWaitHandle? bringUpWait_;
+    private readonly IHost host;
+    private SingleInstance? singleInstance;
 
     /// <summary>
     /// Only the first instance loads and saves the settings; a second one would save the defaults over them.
     /// </summary>
-    private bool isFirstInstance_;
+    private bool IsFirstInstance => singleInstance?.IsFirst == true;
 
     public App()
     {
-        Startup += (o, e) =>
+        host = CreateHost();
+        SetupExceptionHandling();
+    }
+
+    private static IHost CreateHost()
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Services.AddGitCodeSearchServices();
+        return builder.Build();
+    }
+
+    override protected async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        singleInstance = new SingleInstance();
+        if (!singleInstance.IsFirst)
         {
-            if (!TryBecomeFirstInstance())
-            {
-                Shutdown();
-                return;
-            }
+            SingleInstance.BringUpFirst();
+            Shutdown();
+            return;
+        }
 
-            Log.Start();
-            SettingsManager.LoadSettings();
-            ThemeManager.Initialize();
-            ShowMainWindow(background: e.Args.Contains(StartupRegistration.BackgroundArgument) && Settings.Current.RunInBackground);
-        };
-        Exit += (o, e) =>
+        Log.Start();
+        SettingsManager.LoadSettings();
+        ThemeManager.Initialize();
+
+        // the main window must be created on the UI thread
+        await host.StartAsync()
+            .ConfigureAwait(true);
+
+        ShowMainWindow(background: e.Args.Contains(StartupRegistration.BackgroundArgument) && Settings.Current.RunInBackground);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    { 
+        // Task.Run chroni przed zakleszczeniem na wątku UI
+        Task.Run(() => host.StopAsync(TimeSpan.FromSeconds(5)))
+            .GetAwaiter()
+            .GetResult();
+
+        host.Dispose();
+
+        base.OnExit(e);
+
+        if (IsFirstInstance)
         {
-            bringUpWait_?.Unregister(null);
-            bringUpEvent_?.Dispose();
-            instanceMutex_?.Dispose();
+            SettingsManager.SaveSettings();
+        }
 
-            if (isFirstInstance_)
-                SettingsManager.SaveSettings();
-        };
+        singleInstance?.Dispose();
+    }
 
+    private void SetupExceptionHandling()
+    {
         DispatcherUnhandledException += (o, e) =>
         {
             ErrorReporter.Report(e.Exception);
@@ -86,39 +103,14 @@ internal partial class App : Application
         {
             Log.Write("The application ends with an error", e.ExceptionObject as Exception);
 
-            if (isFirstInstance_)
+            if (IsFirstInstance)
                 SettingsManager.SaveSettings();
         };
     }
 
-    /// <summary>
-    /// The application runs once: a second start (e.g. from the Start menu while it waits in the notification area)
-    /// brings up the window of the first one and ends.
-    /// </summary>
-    private bool TryBecomeFirstInstance()
-    {
-        instanceMutex_ = new Mutex(initiallyOwned: true, InstanceMutexName, out bool createdNew);
-        if (createdNew)
-        {
-            isFirstInstance_ = true;
-            bringUpEvent_ = new EventWaitHandle(false, EventResetMode.AutoReset, BringUpEventName);
-            return true;
-        }
-
-        // the first instance may take the foreground, which a process not started by the user may not
-        _ = AllowSetForegroundWindow(ASFW_ANY);
-        if (EventWaitHandle.TryOpenExisting(BringUpEventName, out var bringUp))
-        {
-            using (bringUp)
-                bringUp.Set();
-        }
-
-        return false;
-    }
-
     private void ShowMainWindow(bool background)
     {
-        var window = new MainWindow();
+        var window = host.Services.GetRequiredService<MainWindow>();
         MainWindow = window;
 
         if (background)
@@ -126,7 +118,6 @@ internal partial class App : Application
         else
             window.Show();
 
-        bringUpWait_ = ThreadPool.RegisterWaitForSingleObject(bringUpEvent_!,
-            (state, timedOut) => Dispatcher.BeginInvoke(() => window.BringUp()), null, Timeout.Infinite, executeOnlyOnce: false);
+        singleInstance!.RegisterMainWindowBringUp(window);
     }
 }
