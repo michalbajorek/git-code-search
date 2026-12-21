@@ -213,9 +213,9 @@ internal static partial class GitProcess
     /// </summary>
     private sealed class RunningGit
     {
-        private readonly SafeJobHandle? job_;
+        private readonly NativeMethods.SafeJobHandle? job_;
 
-        private RunningGit(Process process, SafeJobHandle? job)
+        private RunningGit(Process process, NativeMethods.SafeJobHandle? job)
         {
             Process = process;
             job_ = job;
@@ -278,7 +278,7 @@ internal static partial class GitProcess
         {
             try
             {
-                if (job_ != null && !job_.IsClosed && TerminateJobObject(job_, 1))
+                if (job_ != null && !job_.IsClosed && NativeMethods.TerminateJobObject(job_, 1))
                     return;
 
                 if (!Process.HasExited)
@@ -305,9 +305,9 @@ internal static partial class GitProcess
         /// <summary>
         /// Returns null if the process cannot be put into a job; it is then killed alone.
         /// </summary>
-        private static SafeJobHandle? CreateJob(Process process)
+        private static NativeMethods.SafeJobHandle? CreateJob(Process process)
         {
-            var job = CreateJobObject(nint.Zero, null);
+            var job = NativeMethods.CreateJobObject(nint.Zero, null);
 
             if (job.IsInvalid)
             {
@@ -315,7 +315,7 @@ internal static partial class GitProcess
                 return null;
             }
 
-            if (!AssignProcessToJobObject(job, process.SafeHandle))
+            if (!NativeMethods.AssignProcessToJobObject(job, process.SafeHandle))
             {
                 Log.Write($"Failed to put git into a job: {Marshal.GetLastPInvokeError()}");
                 job.Dispose();
@@ -331,28 +331,4 @@ internal static partial class GitProcess
                 CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         }
     }
-
-    private sealed class SafeJobHandle() : SafeHandleZeroOrMinusOneIsInvalid(ownsHandle: true)
-    {
-        protected override bool ReleaseHandle() => CloseHandle(handle);
-    }
-
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [LibraryImport("kernel32.dll", EntryPoint = "CreateJobObjectW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
-    private static partial SafeJobHandle CreateJobObject(nint jobAttributes, string? name);
-
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [LibraryImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool AssignProcessToJobObject(SafeJobHandle job, SafeProcessHandle process);
-
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [LibraryImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool TerminateJobObject(SafeJobHandle job, uint exitCode);
-
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [LibraryImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool CloseHandle(nint handle);
 }

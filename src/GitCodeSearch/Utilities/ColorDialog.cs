@@ -11,28 +11,6 @@ namespace GitCodeSearch.Utilities;
 /// </summary>
 internal static partial class ColorDialog
 {
-    private const int CC_RGBINIT = 0x1;
-    private const int CC_FULLOPEN = 0x2;
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct CHOOSECOLOR
-    {
-        public int lStructSize;
-        public IntPtr hwndOwner;
-        public IntPtr hInstance;
-        public int rgbResult;
-        public IntPtr lpCustColors;
-        public int Flags;
-        public IntPtr lCustData;
-        public IntPtr lpfnHook;
-        public IntPtr lpTemplateName;
-    }
-
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [LibraryImport("comdlg32.dll", EntryPoint = "ChooseColorW")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool ChooseColor(ref CHOOSECOLOR chooseColor);
-
     /// <summary>
     /// The 16 custom colors of the dialog, kept while the application runs, as COLORREF (0x00BBGGRR).
     /// </summary>
@@ -46,16 +24,16 @@ internal static partial class ColorDialog
         var handle = GCHandle.Alloc(customColors_, GCHandleType.Pinned);
         try
         {
-            var chooseColor = new CHOOSECOLOR
+            var chooseColor = new NativeMethods.CHOOSECOLOR
             {
-                lStructSize = Marshal.SizeOf<CHOOSECOLOR>(),
+                lStructSize = Marshal.SizeOf<NativeMethods.CHOOSECOLOR>(),
                 hwndOwner = owner == null ? IntPtr.Zero : new WindowInteropHelper(owner).Handle,
                 rgbResult = initial.R | initial.G << 8 | initial.B << 16,
                 lpCustColors = handle.AddrOfPinnedObject(),
-                Flags = CC_RGBINIT | CC_FULLOPEN,
+                Flags = NativeMethods.CC_RGBINIT | NativeMethods.CC_FULLOPEN,
             };
 
-            if (!ChooseColor(ref chooseColor))
+            if (!NativeMethods.ChooseColor(ref chooseColor))
                 return null;
 
             int rgb = chooseColor.rgbResult;

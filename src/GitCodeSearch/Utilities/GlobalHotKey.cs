@@ -96,25 +96,7 @@ internal readonly record struct HotKey(ModifierKeys Modifiers, Key Key)
 /// </summary>
 internal sealed partial class GlobalHotKeyRegistration(IntPtr window)
 {
-    public const int WM_HOTKEY = 0x0312;
-
     private const int Id = 0x4743;
-    private const uint MOD_ALT = 0x1;
-    private const uint MOD_CONTROL = 0x2;
-    private const uint MOD_SHIFT = 0x4;
-    private const uint MOD_WIN = 0x8;
-    // holding the keys does not repeat the message
-    private const uint MOD_NOREPEAT = 0x4000;
-
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [LibraryImport("user32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
-
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [LibraryImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool UnregisterHotKey(IntPtr hWnd, int id);
 
     private bool isRegistered_;
 
@@ -140,17 +122,17 @@ internal sealed partial class GlobalHotKeyRegistration(IntPtr window)
             return;
         }
 
-        uint modifiers = MOD_NOREPEAT;
+        uint modifiers = NativeMethods.MOD_NOREPEAT;
         if (hotKey.Modifiers.HasFlag(ModifierKeys.Alt))
-            modifiers |= MOD_ALT;
+            modifiers |= NativeMethods.MOD_ALT;
         if (hotKey.Modifiers.HasFlag(ModifierKeys.Control))
-            modifiers |= MOD_CONTROL;
+            modifiers |= NativeMethods.MOD_CONTROL;
         if (hotKey.Modifiers.HasFlag(ModifierKeys.Shift))
-            modifiers |= MOD_SHIFT;
+            modifiers |= NativeMethods.MOD_SHIFT;
         if (hotKey.Modifiers.HasFlag(ModifierKeys.Windows))
-            modifiers |= MOD_WIN;
+            modifiers |= NativeMethods.MOD_WIN;
 
-        isRegistered_ = RegisterHotKey(window, Id, modifiers, (uint)KeyInterop.VirtualKeyFromKey(hotKey.Key));
+        isRegistered_ = NativeMethods.RegisterHotKey(window, Id, modifiers, (uint)KeyInterop.VirtualKeyFromKey(hotKey.Key));
         if (!isRegistered_)
             Problem = $"{hotKey} is used by another application or by Windows, choose another shortcut.";
     }
@@ -158,12 +140,12 @@ internal sealed partial class GlobalHotKeyRegistration(IntPtr window)
     public void Unregister()
     {
         if (isRegistered_)
-            _ = UnregisterHotKey(window, Id);
+            _ = NativeMethods.UnregisterHotKey(window, Id);
 
         isRegistered_ = false;
     }
 
-    public static bool IsHotKeyMessage(int msg, IntPtr wParam) => msg == WM_HOTKEY && wParam == Id;
+    public static bool IsHotKeyMessage(int msg, IntPtr wParam) => msg == NativeMethods.WM_HOTKEY && wParam == Id;
 }
 
 /// <summary>

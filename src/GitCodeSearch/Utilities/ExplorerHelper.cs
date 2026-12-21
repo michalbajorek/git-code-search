@@ -9,17 +9,9 @@ namespace GitCodeSearch.Utilities;
 
 internal static partial class ExplorerHelper
 {
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [LibraryImport("shell32.dll", SetLastError = true)]
-    public static partial int SHOpenFolderAndSelectItems(nint pidlFolder, uint cidl, [In] nint[] apidl, uint dwFlags);
-
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [LibraryImport("shell32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
-    public static partial void SHParseDisplayName(string name, nint bindingContext, out nint pidl, uint sfgaoIn, out uint psfgaoOut);
-
     public static void OpenFolderAndSelectItem(string folderPath, string file)
     {
-        SHParseDisplayName(folderPath, nint.Zero, out nint nativeFolder, 0, out _);
+        NativeMethods.SHParseDisplayName(folderPath, nint.Zero, out nint nativeFolder, 0, out _);
 
         if (nativeFolder == nint.Zero)
         {
@@ -27,7 +19,7 @@ internal static partial class ExplorerHelper
             return;
         }
 
-        SHParseDisplayName(Path.Combine(folderPath, file), nint.Zero, out nint nativeFile, 0, out _);
+        NativeMethods.SHParseDisplayName(Path.Combine(folderPath, file), nint.Zero, out nint nativeFile, 0, out _);
 
         nint[] fileArray;
         if (nativeFile == nint.Zero)
@@ -40,7 +32,7 @@ internal static partial class ExplorerHelper
             fileArray = [nativeFile];
         }
 
-        int result = SHOpenFolderAndSelectItems(nativeFolder, (uint)fileArray.Length, fileArray, 0);
+        int result = NativeMethods.SHOpenFolderAndSelectItems(nativeFolder, (uint)fileArray.Length, fileArray, 0);
         if (result < 0)
             Log.Write($"Failed to open {folderPath} in Explorer: 0x{result:X8}");
 

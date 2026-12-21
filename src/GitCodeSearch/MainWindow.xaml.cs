@@ -60,29 +60,6 @@ internal partial class MainWindow : Window
 
     #region Own title bar
 
-    private const int WM_NCHITTEST = 0x0084;
-    private const int WM_NCLBUTTONDOWN = 0x00A1;
-    private const int WM_NCLBUTTONUP = 0x00A2;
-    private const int WM_NCMOUSELEAVE = 0x02A2;
-    private const int HTMAXBUTTON = 9;
-    private const int SM_CXSIZEFRAME = 32;
-    private const int SM_CXPADDEDBORDER = 92;
-
-    private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
-    private const int DWMWCP_ROUND = 2;
-
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [LibraryImport("user32.dll")]
-    private static partial int GetSystemMetrics(int index);
-
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [LibraryImport("user32.dll")]
-    private static partial IntPtr GetFocus();
-
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [LibraryImport("dwmapi.dll")]
-    private static partial int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
-
     private void MinimizeWindow_Executed(object sender, ExecutedRoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
     private void MaximizeWindow_Executed(object sender, ExecutedRoutedEventArgs e) => SystemCommands.MaximizeWindow(this);
     private void RestoreWindow_Executed(object sender, ExecutedRoutedEventArgs e) => SystemCommands.RestoreWindow(this);
@@ -102,7 +79,8 @@ internal partial class MainWindow : Window
         if (maximized)
         {
             double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
-            frame = (GetSystemMetrics(SM_CXSIZEFRAME) + GetSystemMetrics(SM_CXPADDEDBORDER)) / scale;
+            frame = (NativeMethods.GetSystemMetrics(NativeMethods.SM_CXSIZEFRAME)
+                + NativeMethods.GetSystemMetrics(NativeMethods.SM_CXPADDEDBORDER)) / scale;
         }
         RootGrid.Margin = new Thickness(frame);
     }
@@ -130,8 +108,8 @@ internal partial class MainWindow : Window
         };
 
         // Windows 11 rounds the corners of the window frame; Windows 10 has no such attribute and fails, the corners stay square
-        int corner = DWMWCP_ROUND;
-        _ = DwmSetWindowAttribute(handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref corner, sizeof(int));
+        int corner = NativeMethods.DWMWCP_ROUND;
+        _ = NativeMethods.DwmSetWindowAttribute(handle, NativeMethods.DWMWA_WINDOW_CORNER_PREFERENCE, ref corner, sizeof(int));
     }
 
     /// <summary>
@@ -142,26 +120,26 @@ internal partial class MainWindow : Window
     {
         switch (msg)
         {
-            case WM_NCHITTEST:
+            case NativeMethods.WM_NCHITTEST:
                 bool over = IsOverMaximizeButton(lParam);
                 SetCaptionButtonHover(over);
                 if (over)
                 {
                     handled = true;
-                    return HTMAXBUTTON;
+                    return NativeMethods.HTMAXBUTTON;
                 }
                 break;
-            case WM_NCLBUTTONDOWN when wParam == HTMAXBUTTON:
+            case NativeMethods.WM_NCLBUTTONDOWN when wParam == NativeMethods.HTMAXBUTTON:
                 handled = true;
                 break;
-            case WM_NCLBUTTONUP when wParam == HTMAXBUTTON:
+            case NativeMethods.WM_NCLBUTTONUP when wParam == NativeMethods.HTMAXBUTTON:
                 handled = true;
                 if (WindowState == WindowState.Maximized)
                     SystemCommands.RestoreWindow(this);
                 else
                     SystemCommands.MaximizeWindow(this);
                 break;
-            case WM_NCMOUSELEAVE:
+            case NativeMethods.WM_NCMOUSELEAVE:
                 SetCaptionButtonHover(false);
                 break;
         }
@@ -316,7 +294,7 @@ internal partial class MainWindow : Window
     /// </summary>
     private void RestoreLostFocus()
     {
-        if (IsActive && Keyboard.FocusedElement == null && GetFocus() == new WindowInteropHelper(this).Handle)
+        if (IsActive && Keyboard.FocusedElement == null && NativeMethods.GetFocus() == new WindowInteropHelper(this).Handle)
             SearchBox.Focus();
     }
 

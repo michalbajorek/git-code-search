@@ -20,13 +20,6 @@ internal sealed partial class SingleInstance : IDisposable
     /// </summary>
     private const string BringUpEventName = @"Local\GitCodeSearch.BringUp";
 
-    private const int ASFW_ANY = -1;
-
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [LibraryImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool AllowSetForegroundWindow(int processId);
-
     private readonly Mutex instanceMutex;
     private readonly EventWaitHandle? bringUpEvent;
     private RegisteredWaitHandle? bringUpWait;
@@ -47,7 +40,7 @@ internal sealed partial class SingleInstance : IDisposable
     public static void BringUpFirst()
     {
         // the first instance may take the foreground, which a process not started by the user may not
-        _ = AllowSetForegroundWindow(ASFW_ANY);
+        _ = NativeMethods.AllowSetForegroundWindow(NativeMethods.ASFW_ANY);
         if (EventWaitHandle.TryOpenExisting(BringUpEventName, out var bringUp))
         {
             using (bringUp)
