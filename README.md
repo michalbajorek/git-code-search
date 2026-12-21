@@ -101,13 +101,13 @@ Settings are stored in `%USERPROFILE%\.gitcodesearch`. Errors are logged in `%LO
 Building needs the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0), pinned in [global.json](global.json), for C# 15; the application itself still runs on .NET 10. The tests also need the .NET 10 Desktop Runtime.
 
 ```powershell
-dotnet build src/GitCodeSearch.slnx -c Release
+dotnet build GitCodeSearch.slnx -c Release
 ```
 
 The application is then in `src/GitCodeSearch/bin/Release/net10.0-windows/GitCodeSearch.exe`. Run the tests with:
 
 ```powershell
-dotnet test src/GitCodeSearch.slnx
+dotnet test GitCodeSearch.slnx
 ```
 
 ## Releasing

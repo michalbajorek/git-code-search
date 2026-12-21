@@ -27,6 +27,6 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Build
-        run: dotnet build src/GitCodeSearch.slnx -c Release
+        run: dotnet build GitCodeSearch.slnx -c Release
       - name: Test
-        run: dotnet test src/GitCodeSearch.slnx -c Release --no-build
+        run: dotnet test GitCodeSearch.slnx -c Release --no-build

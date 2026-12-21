@@ -34,7 +34,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Test
-        run: dotnet test src/GitCodeSearch.slnx -c Release -p:Version="$VERSION"
+        run: dotnet test GitCodeSearch.slnx -c Release -p:Version="$VERSION"
       - name: Publish
         run: dotnet publish src/GitCodeSearch/GitCodeSearch.csproj -c Release -p:Version="$VERSION" -o publish/GitCodeSearch
       - name: Pack

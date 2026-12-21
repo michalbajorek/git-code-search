@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/GitCodeSearch.Tests/GitCodeSearch.Tests.csproj" />
+  <Project Path="src/GitCodeSearch/GitCodeSearch.csproj" />
+</Solution>
