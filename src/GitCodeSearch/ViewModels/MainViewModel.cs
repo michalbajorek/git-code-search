@@ -14,29 +14,10 @@ using System.Windows.Input;
 
 namespace GitCodeSearch.ViewModels;
 
-internal sealed class MainViewModel : ViewModelBase, IPreviewHost
+internal sealed class MainViewModel(ISearchViewModelFactory searchViewModelFactory, ISettingsViewModelFactory settingsViewModelFactory) : ViewModelBase, IPreviewHost
 {
-    private readonly ISettingsViewModelFactory _settingsViewModelFactory;
-
-    public MainViewModel(ISearchViewModelFactory searchViewModelFactory, ISettingsViewModelFactory settingsViewModelFactory)
+    public void Loaded()
     {
-        _settingsViewModelFactory = settingsViewModelFactory;
-        SearchController = new SearchController(UpdateCurrentRepository, searchViewModelFactory);
-        TogglePreviewCommand = new RelayCommand(() => IsPreviewVisible = !IsPreviewVisible);
-
-        SearchCommand = new SelfCancelledCommand(SearchAsync, CanSearch);
-        SettingsCommand = new RelayCommand(() => SettingsAsync(null));
-        OpenSettingsSectionCommand = new RelayCommand<SettingsViewModel.SettingsSection>(section => SettingsAsync(section));
-        FetchAllCommand = new RelayCommand(FetchAllAsync);
-        SaveResultsCommand = new RelayCommand(SaveResultsAsync, () => SearchController.Count > 0);
-        CloseTabCommand = new RelayCommand<SearchViewModel>(CloseTab);
-        CloseOtherTabsCommand = new RelayCommand<SearchViewModel>(CloseOtherTabs, (s) => SearchController.Count > 1);
-        CloseAllTabsCommand = new RelayCommand(CloseAllTabs);
-        RepositoryStatus = new RepositoryStatusViewModel(() => !FetchAllCommand.IsRunning);
-
-        // the file names get colors readable on the background of the new theme; the main window lives as long as the application
-        ThemeManager.ThemeChanged += SearchController.RefreshResults;
-
         UpdateBranchesAsync().Forget();
         RepositoryStatus.StartAsync().Forget();
     }
@@ -119,7 +100,7 @@ internal sealed class MainViewModel : ViewModelBase, IPreviewHost
         _ => string.Empty
     };
 
-    public ICommand TogglePreviewCommand { get; }
+    public ICommand TogglePreviewCommand => field ??= new RelayCommand(() => IsPreviewVisible = !IsPreviewVisible);
 
     public void ShowPreview(ViewModelBase? preview, bool reveal)
     {
@@ -225,8 +206,20 @@ internal sealed class MainViewModel : ViewModelBase, IPreviewHost
         set => SetField(ref field, value);
     } = [with(Settings.Current.SearchHistory)];
 
-    public SearchController SearchController { get; }
-    public RepositoryStatusViewModel RepositoryStatus { get; }
+    public SearchController SearchController
+    {
+        get
+        {
+            if (field == null)
+            {
+                field = new SearchController(UpdateCurrentRepository, searchViewModelFactory);
+                ThemeManager.ThemeChanged += field.RefreshResults;
+            }
+
+            return field;
+        }
+    }
+    public RepositoryStatusViewModel RepositoryStatus => field ??= new RepositoryStatusViewModel(() => !FetchAllCommand.IsRunning);
     public ObservableCollection<Branch> Branches { get; } = [Branch.Empty];
 
     public async Task UpdateBranchesAsync()
@@ -284,13 +277,13 @@ internal sealed class MainViewModel : ViewModelBase, IPreviewHost
 
     #region Commands declaration and methods
 
-    public RelayCommand SearchCommand { get; }
-    public ICommand SettingsCommand { get; }
-    public RelayCommand FetchAllCommand { get; }
-    public ICommand SaveResultsCommand { get; }
-    public ICommand CloseTabCommand { get; }
-    public ICommand CloseOtherTabsCommand { get; }
-    public ICommand CloseAllTabsCommand { get; }
+    public RelayCommand SearchCommand => field ??= new SelfCancelledCommand(SearchAsync, CanSearch);
+    public ICommand SettingsCommand => field ??= new RelayCommand(() => SettingsAsync(null));
+    public RelayCommand FetchAllCommand => field ??= new RelayCommand(FetchAllAsync);
+    public ICommand SaveResultsCommand => field ??= new RelayCommand(SaveResultsAsync, () => SearchController.Count > 0);
+    public ICommand CloseTabCommand => field ??= new RelayCommand<SearchViewModel>(CloseTab);
+    public ICommand CloseOtherTabsCommand => field ??= new RelayCommand<SearchViewModel>(CloseOtherTabs, (s) => SearchController.Count > 1);
+    public ICommand CloseAllTabsCommand => field ??= new RelayCommand(CloseAllTabs);
 
     private async Task SearchAsync(CancellationToken cancellationToken)
     {
@@ -310,7 +303,7 @@ internal sealed class MainViewModel : ViewModelBase, IPreviewHost
 
     private async Task SettingsAsync(SettingsViewModel.SettingsSection? section)
     {
-        var viewModel = _settingsViewModelFactory.Create();
+        var viewModel = settingsViewModelFactory.Create();
         if (section is { } shown)
             viewModel.SelectedSection = shown;
         var view = new SettingsView { DataContext = viewModel };
@@ -422,7 +415,7 @@ internal sealed class MainViewModel : ViewModelBase, IPreviewHost
 
     #region Command palette
 
-    public ICommand OpenSettingsSectionCommand { get; }
+    public ICommand OpenSettingsSectionCommand => field ??= new RelayCommand<SettingsViewModel.SettingsSection>(section => SettingsAsync(section));
 
     public CommandPaletteViewModel CommandPalette => field ??= new CommandPaletteViewModel(GetPaletteCommands, Settings.Current.RecentPaletteCommands);
 

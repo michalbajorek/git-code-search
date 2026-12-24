@@ -40,6 +40,7 @@ internal partial class MainWindow : Window
         ViewModel = viewModel;
         Activated += (s, e) => ViewModel.RepositoryStatus.RefreshOnActivation();
         Closing += (s, e) => ViewModel.RepositoryStatus.CancelAutoFetch();
+        Loaded += (s, e) => ViewModel.Loaded();
 
         // after Windows gives the window back its focus, or after the focus has gone from an element of the window
         Activated += (s, e) => Dispatcher.BeginInvoke(RestoreLostFocus, DispatcherPriority.Background);

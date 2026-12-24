@@ -70,7 +70,7 @@ internal static class ErrorReporter
         }
     }
 
-    public static Exception Unwrap(Exception exception)
+    private static Exception Unwrap(Exception exception)
     {
         while (exception is AggregateException { InnerExceptions.Count: 1 } aggregate)
             exception = aggregate.InnerExceptions[0];
