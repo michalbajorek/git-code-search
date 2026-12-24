@@ -1,9 +1,9 @@
-﻿using GitCodeSearch.ViewModels;
+﻿using GitCodeSearch.Factories;
+using GitCodeSearch.Services.Implementations;
+using GitCodeSearch.Utilities;
+using GitCodeSearch.ViewModels;
 using GitCodeSearch.Views;
 using Microsoft.Extensions.DependencyInjection;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace GitCodeSearch.Services
 {
@@ -15,7 +15,12 @@ namespace GitCodeSearch.Services
             {
                 services.AddSingleton<MainWindow>();
                 services.AddSingleton<MainViewModel>();
+                services.AddSingleton<IPreviewHost>(provider => provider.GetRequiredService<MainViewModel>());
                 services.AddTransient<IUserMessages, MessageBoxes>();
+                services.AddSingleton<IShellLauncher, ShellLauncher>();
+                services.AddSingleton<IRepositoryHelper, RepositoryHelper>();
+                services.AddSingleton<ISearchViewModelFactory, SearchViewModelFactory>();
+                services.AddSingleton<ISettingsViewModelFactory, SettingViewModelFactory>();
                 return services;
             }
         }

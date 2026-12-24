@@ -1,4 +1,5 @@
 ﻿using GitCodeSearch.Model;
+using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
 using System;
 using System.Collections;
@@ -48,16 +49,18 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     private readonly string _originalAccent = Settings.Current.AccentColor;
 
     private readonly IUserMessages _messages;
+    private readonly IShellLauncher _shellLauncher;
 
-    public SettingsViewModel(IUserMessages messages)
+    public SettingsViewModel(IUserMessages messages, IShellLauncher shellLauncher)
     {
         _messages = messages;
+        _shellLauncher = shellLauncher;
         AddRepositoriesCommand = new RelayCommand(AddRepositoriesAsync);
         RemoveRepositoriesCommand = new RelayCommand<IList>(RemoveRepositories, CanRemoveRepositories);
         RefreshStatusCommand = new RelayCommand(RefreshStatusAsync);
         FetchAllCommand = new RelayCommand(FetchAllAsync);
-        OpenRepositoryFolderCommand = new RelayCommand<RepositoryViewModel>(r => ExplorerHelper.OpenFileInDefaultProgram(r.Path), r => r.Exists);
-        OpenRepositoryInTerminalCommand = new RelayCommand<RepositoryViewModel>(r => ExplorerHelper.OpenFolderInWindowsTerminal(r.Path), r => r.Exists);
+        OpenRepositoryFolderCommand = new RelayCommand<RepositoryViewModel>(r => _shellLauncher.OpenFileInDefaultProgram(r.Path), r => r.Exists);
+        OpenRepositoryInTerminalCommand = new RelayCommand<RepositoryViewModel>(r => _shellLauncher.OpenFolderInWindowsTerminal(r.Path), r => r.Exists);
 
         AddFavouriteCommand = new RelayCommand(AddFavourite, () => !string.IsNullOrWhiteSpace(NewFavourite));
         RemoveFavouriteCommand = new RelayCommand<string>(branch => FavouriteBranches.Remove(branch));
@@ -463,7 +466,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
         }
         catch (Exception e) when (GitProcess.IsGitFailure(e))
         {
-            Log.Write("Failed to read the branches", e);
+            AppLog.For<SettingsViewModel>().ReadBranchesFailed(e);
         }
     }
 

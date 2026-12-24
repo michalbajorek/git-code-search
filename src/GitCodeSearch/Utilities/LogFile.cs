@@ -1,36 +1,8 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Runtime.InteropServices;
 
 namespace GitCodeSearch.Utilities;
-
-/// <summary>
-/// The log of the errors the user is not shown in full. Nothing is written to a file before <see cref="Start"/>,
-/// so the tests do not write into the log of the user.
-/// </summary>
-internal static class Log
-{
-    private const long MaxLength = 1024 * 1024;
-
-    public static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GitCodeSearch", "log.txt");
-
-    private static volatile LogFile? _file;
-
-    public static void Start()
-    {
-        _file = new LogFile(FilePath, MaxLength);
-        Write($"Git Code Search {AppVersion.Current} started on {RuntimeInformation.OSDescription}, {RuntimeInformation.FrameworkDescription}");
-    }
-
-    public static void Write(string message, Exception? exception = null)
-    {
-        string text = exception == null ? message : $"{message}{Environment.NewLine}{exception}";
-        Debug.WriteLine(text);
-        _file?.Write(text);
-    }
-}
 
 /// <summary>
 /// A text file which never fails its caller: an entry which cannot be written is lost.

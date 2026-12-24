@@ -1,6 +1,7 @@
 ﻿using GitCodeSearch.Model;
 using GitCodeSearch.Search;
 using GitCodeSearch.Search.Result;
+using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.Views;
 using System;
@@ -31,12 +32,20 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
     private readonly IPreviewHost _previewHost;
     private readonly IUserMessages _messages;
+    private readonly IShellLauncher _shellLauncher;
+    private readonly IRepositoryHelper _repositoryHelper;
 
-    public SearchViewModel(string searchText, string author, Action<Repository?> onRepositorySearch, IPreviewHost previewHost, IUserMessages messages)
+    public SearchViewModel(string searchText, string author, Action<Repository?> onRepositorySearch,
+        IPreviewHost previewHost,
+        IUserMessages messages,
+        IShellLauncher shellLauncher,
+        IRepositoryHelper repositoryHelper)
     {
         OnRepositorySearch = onRepositorySearch;
         _previewHost = previewHost;
         _messages = messages;
+        _shellLauncher = shellLauncher;
+        _repositoryHelper = repositoryHelper;
         Initialize(searchText, author);
 
         ShowPreviewCommand = new RelayCommand<FileContentSearchResult>(ShowPreviewAsync);
@@ -362,7 +371,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
         }
         catch (Exception e) when (GitProcess.IsGitFailure(e))
         {
-            Log.Write("Failed to load the preview", e);
+            AppLog.For<SearchViewModel>().LoadPreviewFailed(e);
         }
     }
 
@@ -399,7 +408,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
                 .ConfigureAwait(true);
 
         // moving to another hit in the same file keeps the blame bar, dimmed, until the blame of the new hit comes in
-        var preview = new PreviewViewModel(searchResult, content, hits, navigate, _messages, previous?.Blame);
+        var preview = new PreviewViewModel(searchResult, content, hits, navigate, _messages, _repositoryHelper, previous?.Blame);
         // the preview is shown at once, the blame comes in when git has read it; a newer request cancels it
         preview.LoadBlameAsync(cancellationToken).Forget();
         return preview;
@@ -417,26 +426,12 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
     private void OpenFile(FileContentSearchResult searchResult)
     {
-        ExplorerHelper.OpenFileInDefaultProgram(searchResult.FullPath);
+        _shellLauncher.OpenFileInDefaultProgram(searchResult.FullPath);
     }
 
     private async Task ViewFileInRemoteAsync(FileContentSearchResult searchResult)
     {
-        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository, _messages);
-    }
-
-    /// <summary>
-    /// Opens the page in the browser, or tells why there is none.
-    /// </summary>
-    internal static void OpenRemoteUrl(string? url, Repository repository, IUserMessages messages)
-    {
-        if (url == null)
-        {
-            messages.Inform($"The remote of {repository.Name} has no web page: it is missing or it is a local path.");
-            return;
-        }
-
-        ExplorerHelper.OpenUrlInDefaultBrowser(url);
+        _repositoryHelper.OpenRemoteUrl(await searchResult.GetFileRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository);
     }
 
     /// <summary>
@@ -464,7 +459,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
         // any other error (e.g. of git, for the remote links) is reported by the command
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or SecurityException)
         {
-            Log.Write($"Failed to save the results to {fileName}", e);
+            AppLog.For<SearchViewModel>().SaveResultsFailed(fileName, e);
             _messages.Warn($"The results could not be saved to {fileName}.\n\n{e.Message}");
         }
     }
@@ -478,7 +473,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
         // the clipboard may be held by another application
         catch (Exception e) when (e is ExternalException or UriFormatException)
         {
-            Log.Write("Failed to copy the path", e);
+            AppLog.For<SearchViewModel>().CopyPathFailed(e);
         }
     }
 
@@ -494,7 +489,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
         if (Path.GetDirectoryName(filePath) is string directory && Path.GetFileName(filePath) is string fileName)
         {
-            ExplorerHelper.OpenFolderAndSelectItem(directory, fileName);
+            _shellLauncher.OpenFolderAndSelectItem(directory, fileName);
         }
     }
 
@@ -513,7 +508,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
                 var files = directory.GetFiles("*.sln?");
                 if (files.Length != 0)
                 {
-                    ExplorerHelper.OpenFileInDefaultProgram(files[0].FullName);
+                    _shellLauncher.OpenFileInDefaultProgram(files[0].FullName);
                     return;
                 }
             }
@@ -525,7 +520,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
     private async Task ShowCommitAsync(CommitMessageSearchResult searchResult)
     {
-        OpenRemoteUrl(await searchResult.GetCommitRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository, _messages);
+        _repositoryHelper.OpenRemoteUrl(await searchResult.GetCommitRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository);
     }
 
     private Task ShowDiffAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken) =>
@@ -533,7 +528,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
     private async Task ViewHistoryFileInRemoteAsync(CodeHistorySearchResult searchResult)
     {
-        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository, _messages);
+        _repositoryHelper.OpenRemoteUrl(await searchResult.GetFileRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository);
     }
 
     private void CopyHistoryPath(CodeHistorySearchResult searchResult)
@@ -545,15 +540,15 @@ internal class SearchViewModel : ViewModelBase, IDisposable
         // the clipboard may be held by another application
         catch (Exception e) when (e is ExternalException or UriFormatException)
         {
-            Log.Write("Failed to copy the path", e);
+            AppLog.For<SearchViewModel>().CopyPathFailed(e);
         }
     }
 
     private void OpenRepositoryInCursor(Repository repository) =>
-        OpenRepositoryIn(repository, ExplorerHelper.OpenFolderInCursor, "Cursor");
+        OpenRepositoryIn(repository, _shellLauncher.OpenFolderInCursor, "Cursor");
 
     private void OpenRepositoryInTerminal(Repository repository) =>
-        OpenRepositoryIn(repository, ExplorerHelper.OpenFolderInWindowsTerminal, "Windows Terminal");
+        OpenRepositoryIn(repository, _shellLauncher.OpenFolderInWindowsTerminal, "Windows Terminal");
 
     private void OpenRepositoryIn(Repository repository, Func<string, bool> open, string application)
     {

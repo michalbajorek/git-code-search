@@ -1,21 +1,24 @@
-﻿using System;
+﻿using GitCodeSearch.Utilities;
+using Microsoft.Extensions.Logging;
+using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 
-namespace GitCodeSearch.Utilities;
+namespace GitCodeSearch.Services.Implementations;
 
-internal static partial class ExplorerHelper
+internal class ShellLauncher(ILogger<ShellLauncher> logger) : IShellLauncher
 {
-    public static void OpenFolderAndSelectItem(string folderPath, string file)
+    public void OpenFolderAndSelectItem(string folderPath, string file)
     {
         NativeMethods.SHParseDisplayName(folderPath, nint.Zero, out nint nativeFolder, 0, out _);
 
         if (nativeFolder == nint.Zero)
         {
             // Log error, can't find folder
+            logger.OpenInExplorerFailed(folderPath, -1);
             return;
         }
 
@@ -34,7 +37,7 @@ internal static partial class ExplorerHelper
 
         int result = NativeMethods.SHOpenFolderAndSelectItems(nativeFolder, (uint)fileArray.Length, fileArray, 0);
         if (result < 0)
-            Log.Write($"Failed to open {folderPath} in Explorer: 0x{result:X8}");
+            logger.OpenInExplorerFailed(folderPath, result);
 
         Marshal.FreeCoTaskMem(nativeFolder);
         if (nativeFile != nint.Zero)
@@ -43,7 +46,7 @@ internal static partial class ExplorerHelper
         }
     }
 
-    public static void OpenFileInDefaultProgram(string filePath)
+    public void OpenFileInDefaultProgram(string filePath)
     {
         try
         {
@@ -54,14 +57,14 @@ internal static partial class ExplorerHelper
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException)
         {
-            Log.Write($"Failed to open {filePath}", e);
+            logger.OpenFailed(filePath, e);
         }
     }
 
     /// <summary>
     /// Opens the folder in Cursor; returns false if Cursor is not installed.
     /// </summary>
-    public static bool OpenFolderInCursor(string folderPath)
+    public bool OpenFolderInCursor(string folderPath)
     {
         try
         {
@@ -85,7 +88,7 @@ internal static partial class ExplorerHelper
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException)
         {
-            Log.Write($"Failed to open {folderPath} in Cursor", e);
+            logger.OpenInProgramFailed(folderPath, "Cursor", e);
             return false;
         }
     }
@@ -93,7 +96,7 @@ internal static partial class ExplorerHelper
     /// <summary>
     /// Opens Windows Terminal in the folder; returns false if Windows Terminal is not installed.
     /// </summary>
-    public static bool OpenFolderInWindowsTerminal(string folderPath)
+    public bool OpenFolderInWindowsTerminal(string folderPath)
     {
         string alias = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps", "wt.exe");
 
@@ -105,8 +108,20 @@ internal static partial class ExplorerHelper
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException)
         {
-            Log.Write($"Failed to open {folderPath} in Windows Terminal", e);
+            logger.OpenInProgramFailed(folderPath, "Windows Terminal", e);
             return false;
+        }
+    }
+
+    public void OpenUrlInDefaultBrowser(string url)
+    {
+        try
+        {
+            using var _ = Process.Start(new ProcessStartInfo { UseShellExecute = true, FileName = url });
+        }
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
+        {
+            logger.OpenFailed(url, e);
         }
     }
 
@@ -129,9 +144,9 @@ internal static partial class ExplorerHelper
         string[] candidates =
         [
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "cursor", "Cursor.exe"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "cursor", "Cursor.exe"),
-            .. FindCursorExecutablesInPath(),
-        ];
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "cursor", "Cursor.exe"),
+        .. FindCursorExecutablesInPath(),
+    ];
 
         return Array.Find(candidates, File.Exists);
     }
@@ -145,9 +160,9 @@ internal static partial class ExplorerHelper
             .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
         return [.. directories
-            .Where(directory => File.Exists(Path.Combine(directory, "cursor.cmd")))
-            .Select(directory => GetFullPathOrNull(Path.Combine(directory, "..", "..", "..", "Cursor.exe")))
-            .OfType<string>()];
+        .Where(directory => File.Exists(Path.Combine(directory, "cursor.cmd")))
+        .Select(directory => GetFullPathOrNull(Path.Combine(directory, "..", "..", "..", "Cursor.exe")))
+        .OfType<string>()];
     }
 
     private static string? GetFullPathOrNull(string path)
@@ -159,18 +174,6 @@ internal static partial class ExplorerHelper
         catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
         {
             return null;
-        }
-    }
-
-    public static void OpenUrlInDefaultBrowser(string url)
-    {
-        try
-        {
-            using var _ = Process.Start(new ProcessStartInfo { UseShellExecute = true, FileName = url });
-        }
-        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
-        {
-            Log.Write($"Failed to open {url}", e);
         }
     }
 }

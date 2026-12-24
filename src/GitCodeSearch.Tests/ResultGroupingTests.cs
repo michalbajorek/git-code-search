@@ -1,6 +1,7 @@
 using GitCodeSearch.Model;
 using GitCodeSearch.Search;
 using GitCodeSearch.Search.Result;
+using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using System;
 using System.Collections.Generic;
@@ -32,7 +33,8 @@ public sealed class ResultGroupingTests : IDisposable
         public void ShowPreview(ViewModelBase? preview, bool reveal) { }
     }
 
-    private static SearchViewModel Create() => new("foo", string.Empty, _ => { }, new PreviewHost(), new RecordedMessages());
+    private static SearchViewModel Create() =>
+        new("foo", string.Empty, _ => { }, new PreviewHost(), new RecordedMessages(), new RecordedLauncher(), new RepositoryHelper(new RecordedLauncher(), new RecordedMessages()));
 
     private static FileContentSearchResult Hit(FileContentSearchQuery query, string path, int line) => new("foo", path, line, 1, 3, query);
 

@@ -317,7 +317,8 @@ internal static partial class GitProcess
 
             if (!NativeMethods.AssignProcessToJobObject(job, process.SafeHandle))
             {
-                Log.Write($"Failed to put git into a job: {Marshal.GetLastPInvokeError()}");
+                int errorCode = Marshal.GetLastPInvokeError();
+                AppLog.For(typeof(GitProcess)).GitJobFailed(errorCode);
                 job.Dispose();
                 return null;
             }

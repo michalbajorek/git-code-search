@@ -21,7 +21,7 @@ internal static class ErrorReporter
         if (exception is OperationCanceledException)
             return;
 
-        Log.Write("Unhandled error", exception);
+        AppLog.For(typeof(ErrorReporter)).UnhandledError(exception);
         Show(exception);
     }
 

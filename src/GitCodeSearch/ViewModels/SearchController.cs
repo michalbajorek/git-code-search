@@ -1,4 +1,5 @@
-﻿using GitCodeSearch.Model;
+﻿using GitCodeSearch.Factories;
+using GitCodeSearch.Model;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -11,7 +12,8 @@ using System.Windows.Data;
 
 namespace GitCodeSearch.ViewModels;
 
-internal class SearchController(Action<Repository?> OnRepositorySearch, IPreviewHost PreviewHost, IUserMessages Messages) : ObservableCollection<SearchViewModel>
+internal class SearchController(Action<Repository?> OnRepositorySearch,
+    ISearchViewModelFactory searchViewModelFactory) : ObservableCollection<SearchViewModel>
 {
     public string SearchText 
     { 
@@ -180,7 +182,7 @@ internal class SearchController(Action<Repository?> OnRepositorySearch, IPreview
 
     private SearchViewModel AddSearchViewModel()
     {
-        var searchResults = new SearchViewModel(SearchText, Author, OnRepositorySearch, PreviewHost, Messages);
+        var searchResults = searchViewModelFactory.Create(SearchText, Author, OnRepositorySearch);
         Add(searchResults);
         return searchResults;
     }

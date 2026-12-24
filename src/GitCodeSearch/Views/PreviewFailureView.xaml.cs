@@ -1,4 +1,7 @@
+using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Web.WebView2.Core;
 using System;
 using System.Windows;
@@ -20,7 +23,7 @@ internal partial class PreviewFailureView : UserControl
     /// </summary>
     public void Show(Exception exception, UIElement webView)
     {
-        Log.Write("The preview cannot start", exception);
+        AppLog.For<PreviewFailureView>().PreviewStartFailed(exception);
 
         Message.Text = Describe(exception);
         DownloadLink.Visibility = exception is WebView2RuntimeNotFoundException ? Visibility.Visible : Visibility.Collapsed;
@@ -33,7 +36,9 @@ internal partial class PreviewFailureView : UserControl
         ? "The preview needs the Microsoft Edge WebView2 Runtime, which is not installed. Restart the application after installing it."
         : $"The preview cannot start: {exception.Message}";
 
-    private void Download_Click(object sender, RoutedEventArgs e) => ExplorerHelper.OpenUrlInDefaultBrowser(RuntimeUrl);
+    private void Download_Click(object sender, RoutedEventArgs e)
+        => App.Services.GetRequiredService<IShellLauncher>().OpenUrlInDefaultBrowser(RuntimeUrl);
 
-    private void OpenLog_Click(object sender, RoutedEventArgs e) => ExplorerHelper.OpenFileInDefaultProgram(Log.FilePath);
+    private void OpenLog_Click(object sender, RoutedEventArgs e)
+        => App.Services.GetRequiredService<IShellLauncher>().OpenFileInDefaultProgram(AppLog.FilePath);
 }

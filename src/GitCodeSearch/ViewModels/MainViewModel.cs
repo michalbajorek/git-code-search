@@ -1,5 +1,5 @@
-﻿using GitCodeSearch.Model;
-using GitCodeSearch.Search.Result;
+﻿using GitCodeSearch.Factories;
+using GitCodeSearch.Model;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.Views;
 using System;
@@ -14,14 +14,14 @@ using System.Windows.Input;
 
 namespace GitCodeSearch.ViewModels;
 
-internal class MainViewModel : ViewModelBase, IPreviewHost
+internal sealed class MainViewModel : ViewModelBase, IPreviewHost
 {
-    private readonly IUserMessages _messages;
+    private readonly ISettingsViewModelFactory _settingsViewModelFactory;
 
-    public MainViewModel(IUserMessages messages)
+    public MainViewModel(ISearchViewModelFactory searchViewModelFactory, ISettingsViewModelFactory settingsViewModelFactory)
     {
-        _messages = messages;
-        SearchController = new SearchController(UpdateCurrentRepository, this, messages);
+        _settingsViewModelFactory = settingsViewModelFactory;
+        SearchController = new SearchController(UpdateCurrentRepository, searchViewModelFactory);
         TogglePreviewCommand = new RelayCommand(() => IsPreviewVisible = !IsPreviewVisible);
 
         SearchCommand = new SelfCancelledCommand(SearchAsync, CanSearch);
@@ -310,7 +310,7 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
 
     private async Task SettingsAsync(SettingsViewModel.SettingsSection? section)
     {
-        var viewModel = new SettingsViewModel(_messages);
+        var viewModel = _settingsViewModelFactory.Create();
         if (section is { } shown)
             viewModel.SelectedSection = shown;
         var view = new SettingsView { DataContext = viewModel };

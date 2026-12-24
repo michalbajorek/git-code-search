@@ -1,4 +1,6 @@
+using GitCodeSearch.Factories;
 using GitCodeSearch.Model;
+using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using System;
 using System.Collections.Generic;
@@ -25,12 +27,22 @@ public sealed class SearchControllerTests : IDisposable
         public void ShowPreview(ViewModelBase? preview, bool reveal) { }
     }
 
+    private sealed class SearchFactory : ISearchViewModelFactory
+    {
+        private readonly RecordedMessages _messages = new();
+        private readonly RecordedLauncher _launcher = new();
+
+        public SearchViewModel Create(string searchText, string author, Action<Repository?> onRepositorySearch) =>
+            new(searchText, author, onRepositorySearch, new PreviewHost(), _messages, _launcher, new RepositoryHelper(_launcher, _messages));
+    }
+
     private static SearchController CreateController(int tabs)
     {
-        var controller = new SearchController(_ => { }, new PreviewHost(), new RecordedMessages());
+        var factory = new SearchFactory();
+        var controller = new SearchController(_ => { }, factory);
 
         for (int i = 0; i < tabs; i++)
-            controller.Add(new SearchViewModel($"search {i}", string.Empty, _ => { }, new PreviewHost(), new RecordedMessages()));
+            controller.Add(factory.Create($"search {i}", string.Empty, _ => { }));
 
         return controller;
     }

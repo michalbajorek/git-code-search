@@ -1,5 +1,6 @@
 using GitCodeSearch.Model;
 using GitCodeSearch.Search.Result;
+using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using System;
 using System.IO;
@@ -17,6 +18,7 @@ public sealed class UserMessagesTests : IDisposable
     private readonly Settings _originalSettings = Settings.Current;
     private readonly string _directory = Directory.CreateTempSubdirectory("GitCodeSearch.Tests").FullName;
     private readonly RecordedMessages _messages = new();
+    private readonly RecordedLauncher _launcher = new();
 
     public UserMessagesTests() => Settings.Current = new Settings();
 
@@ -35,7 +37,7 @@ public sealed class UserMessagesTests : IDisposable
 
     private SearchViewModel CreateSearch()
     {
-        var search = new SearchViewModel("foo", string.Empty, _ => { }, new PreviewHost(), _messages);
+        var search = new SearchViewModel("foo", string.Empty, _ => { }, new PreviewHost(), _messages, _launcher, new RepositoryHelper(_launcher, _messages));
         search.Results.Add(new FileContentSearchResult("foo bar", "src/a.cs", 3, 1, 3, TestData.FileContentQuery()));
         return search;
     }
@@ -98,9 +100,10 @@ public sealed class UserMessagesTests : IDisposable
     [Fact]
     public void TellsThatTheRemoteHasNoWebPage()
     {
-        SearchViewModel.OpenRemoteUrl(null, TestData.Repository, _messages);
+        new RepositoryHelper(_launcher, _messages).OpenRemoteUrl(null, TestData.Repository);
 
         Assert.Contains("has no web page", Assert.Single(_messages.Informed), StringComparison.Ordinal);
+        Assert.Empty(_launcher.Opened);
     }
 
     [Theory]
@@ -132,7 +135,7 @@ public sealed class UserMessagesTests : IDisposable
     {
         repository.Commit("a.txt", "first\n");
         var hit = new FileContentSearchResult("first", "a.txt", 1, 1, 5, TestData.FileContentQuery(repository: repository.Repository));
-        var preview = new PreviewViewModel(hit, "first\n", [], _ => { }, messages);
+        var preview = new PreviewViewModel(hit, "first\n", [], _ => { }, messages, new RepositoryHelper(new RecordedLauncher(), messages));
         await preview.LoadBlameAsync(CancellationToken.None);
         Assert.NotNull(preview.Blame);
         return (preview, preview.Blame);

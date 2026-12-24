@@ -1,5 +1,9 @@
+using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.Views;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Web.WebView2.Core;
 using System;
 using System.IO;
@@ -78,6 +82,35 @@ public sealed class LogFileTests : IDisposable
         Parallel.For(0, 200, i => log.Write($"entry {i}"));
 
         Assert.Equal(200, File.ReadAllLines(LogPath).Length);
+    }
+
+    [Fact]
+    public void LoggerWritesLevelCategoryMessageAndException()
+    {
+        using var factory = LoggerFactory.Create(logging => logging.AddProvider(new FileLoggerProvider(new LogFile(LogPath, 1000))));
+
+        factory.CreateLogger("Category").OpenFailed("file.txt", new InvalidOperationException("no access"));
+
+        var lines = File.ReadAllLines(LogPath);
+        Assert.Equal(2, lines.Length);
+        Assert.EndsWith(" [Warning] Category: Failed to open file.txt", lines[0]);
+        Assert.Equal("System.InvalidOperationException: no access", lines[1]);
+    }
+
+    [Fact]
+    public void HostLogsIntoTheFileAndTheDebuggerOnly()
+    {
+        // nothing is logged here, it would go into the log of the user
+        var builder = Host.CreateApplicationBuilder();
+        builder.Logging.AddGitCodeSearchLogging();
+        using var host = builder.Build();
+
+        Assert.Equal(["DebugLoggerProvider", "FileLoggerProvider"],
+            host.Services.GetServices<ILoggerProvider>().Select(provider => provider.GetType().Name).Order());
+
+        var factory = host.Services.GetRequiredService<ILoggerFactory>();
+        Assert.True(factory.CreateLogger<LogFileTests>().IsEnabled(LogLevel.Information));
+        Assert.False(factory.CreateLogger("Microsoft.Hosting.Lifetime").IsEnabled(LogLevel.Information));
     }
 
     [Fact]

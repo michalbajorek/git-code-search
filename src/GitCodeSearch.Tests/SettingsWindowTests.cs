@@ -117,7 +117,7 @@ public sealed class SettingsWindowTests : IDisposable
         Assert.NotEqual(Json(value), expected[name]);
         expected[name] = Json(value);
 
-        var window = new SettingsViewModel(new RecordedMessages());
+        var window = new SettingsViewModel(new RecordedMessages(), new RecordedLauncher());
         change(window);
         var saved = SaveAndLoad(window);
 
@@ -126,6 +126,6 @@ public sealed class SettingsWindowTests : IDisposable
 
         // opened again and confirmed without a change
         Settings.Current = saved;
-        Assert.Equal(expected, Values(SaveAndLoad(new SettingsViewModel(new RecordedMessages()))));
+        Assert.Equal(expected, Values(SaveAndLoad(new SettingsViewModel(new RecordedMessages(), new RecordedLauncher()))));
     }
 }

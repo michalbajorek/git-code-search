@@ -154,7 +154,7 @@ public sealed class FileColorsTests : IDisposable
     public void PickingASchemeFillsTheColorsAndEditingMakesThemCustom()
     {
         Settings.Current = new Settings();
-        var viewModel = new SettingsViewModel(new RecordedMessages());
+        var viewModel = new SettingsViewModel(new RecordedMessages(), new RecordedLauncher());
         Assert.Same(FileColorScheme.Default, viewModel.SelectedScheme);
 
         var vivid = FileColorScheme.All.Single(s => s.Name == "Vivid");
@@ -177,7 +177,7 @@ public sealed class FileColorsTests : IDisposable
     public void InvalidColorDisablesApply()
     {
         Settings.Current = new Settings();
-        var viewModel = new SettingsViewModel(new RecordedMessages());
+        var viewModel = new SettingsViewModel(new RecordedMessages(), new RecordedLauncher());
 
         viewModel.FileColors[0].Color = "#12";
         Assert.False(viewModel.CanApply);
@@ -193,7 +193,7 @@ public sealed class FileColorsTests : IDisposable
     public void AddsRemovesAndResetsFileColors()
     {
         Settings.Current = new Settings { FileColors = [new(".cs", "#000000")] };
-        var viewModel = new SettingsViewModel(new RecordedMessages());
+        var viewModel = new SettingsViewModel(new RecordedMessages(), new RecordedLauncher());
 
         viewModel.AddFileColorCommand.Execute(null);
         Assert.Equal(2, viewModel.FileColors.Count);

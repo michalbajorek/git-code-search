@@ -1,9 +1,9 @@
-using GitCodeSearch.Utilities;
+using GitCodeSearch.Services.Implementations;
 using System.Diagnostics;
 
 namespace GitCodeSearch.Tests;
 
-public class ExplorerHelperTests
+public class ShellLauncherTests
 {
     /// <summary>
     /// Runs cmd as "Open in Cursor" does, with echo in place of cursor, and returns what it printed.
@@ -30,7 +30,7 @@ public class ExplorerHelperTests
     [InlineData(@"C:\repos\with space&echo injected")]
     public void FolderReachesTheCommandAsOneArgument(string folder)
     {
-        string? arguments = ExplorerHelper.GetCmdArguments("echo", folder);
+        string? arguments = ShellLauncher.GetCmdArguments("echo", folder);
 
         Assert.NotNull(arguments);
         Assert.Equal($"\"{folder}\"", RunCmd(arguments));
@@ -41,6 +41,6 @@ public class ExplorerHelperTests
     [InlineData("C:\\repos\\a\"&echo injected")]
     public void FolderCmdWouldChangeIsNotPassed(string folder)
     {
-        Assert.Null(ExplorerHelper.GetCmdArguments("echo", folder));
+        Assert.Null(ShellLauncher.GetCmdArguments("echo", folder));
     }
 }

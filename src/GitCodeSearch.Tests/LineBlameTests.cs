@@ -1,5 +1,6 @@
 ﻿using GitCodeSearch.Model;
 using GitCodeSearch.Search.Result;
+using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using System;
 using System.Threading;
@@ -138,6 +139,7 @@ public class LineBlameTests
         var before = new LineBlame("4bf983dede363319e83ef3a5e6fd3fe1a41eec5e", "Someone", "s@example.com", DateTimeOffset.Now, "Before");
         var preview = new PreviewViewModel(
             new FileContentSearchResult("first", "a.txt", 1, 1, 5, TestData.FileContentQuery(repository: repository.Repository)), "first\n", [], _ => { }, new RecordedMessages(),
+            new RepositoryHelper(new RecordedLauncher(), new RecordedMessages()),
             before);
 
         Assert.Same(before, preview.Blame);
@@ -173,7 +175,8 @@ public class LineBlameTests
         // the folder of the repository is gone, git cannot start in it
         var gone = new Repository(System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N")), true);
         var preview = new PreviewViewModel(
-            new FileContentSearchResult("first", "a.txt", 1, 1, 5, TestData.FileContentQuery(repository: gone)), "first\n", [], _ => { }, new RecordedMessages());
+            new FileContentSearchResult("first", "a.txt", 1, 1, 5, TestData.FileContentQuery(repository: gone)), "first\n", [], _ => { }, new RecordedMessages(),
+            new RepositoryHelper(new RecordedLauncher(), new RecordedMessages()));
 
         await preview.LoadBlameAsync(CancellationToken.None);
 

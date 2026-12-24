@@ -3,8 +3,10 @@ using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 
@@ -16,6 +18,7 @@ namespace GitCodeSearch;
 internal partial class App : Application, IDisposable
 {
     private readonly IHost _host;
+    private readonly ILogger _logger;
     private SingleInstance? _singleInstance;
 
     /// <summary>
@@ -26,15 +29,13 @@ internal partial class App : Application, IDisposable
     public App()
     {
         _host = CreateHost();
+        _logger = _host.Services.GetRequiredService<ILogger<App>>();
+        AppLog.Use(_host.Services.GetRequiredService<ILoggerFactory>());
         SetupExceptionHandling();
     }
 
-    private static IHost CreateHost()
-    {
-        var builder = Host.CreateApplicationBuilder();
-        builder.Services.AddGitCodeSearchServices();
-        return builder.Build();
-    }
+    internal static IServiceProvider Services
+        => Current is App app ? app._host.Services : throw new InvalidOperationException("The application is not running.");
 
     override protected async void OnStartup(StartupEventArgs e)
     {
@@ -48,7 +49,7 @@ internal partial class App : Application, IDisposable
             return;
         }
 
-        Log.Start();
+        _logger.Started(AppVersion.Current, RuntimeInformation.OSDescription, RuntimeInformation.FrameworkDescription);
         SettingsManager.LoadSettings();
         ThemeManager.Initialize();
 
@@ -66,6 +67,7 @@ internal partial class App : Application, IDisposable
             .GetAwaiter()
             .GetResult();
 
+        AppLog.Stop();
         _host.Dispose();
 
         base.OnExit(e);
@@ -76,6 +78,14 @@ internal partial class App : Application, IDisposable
         }
 
         _singleInstance?.Dispose();
+    }
+
+    private static IHost CreateHost()
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Logging.AddGitCodeSearchLogging();
+        builder.Services.AddGitCodeSearchServices();
+        return builder.Build();
     }
 
     private void SetupExceptionHandling()
@@ -89,14 +99,14 @@ internal partial class App : Application, IDisposable
         // found late by the garbage collector, long after the action failed, so only logged; Forget reports the tasks started without waiting
         TaskScheduler.UnobservedTaskException += (o, e) =>
         {
-            Log.Write("Unobserved error of a task", e.Exception);
+            _logger.UnobservedTaskError(e.Exception);
             e.SetObserved();
         };
 
         // an error on another thread ends the application, the settings changed since the start are kept at least
         AppDomain.CurrentDomain.UnhandledException += (o, e) =>
         {
-            Log.Write("The application ends with an error", e.ExceptionObject as Exception);
+            _logger.ApplicationCrashed(e.ExceptionObject as Exception);
 
             if (IsFirstInstance)
                 SettingsManager.SaveSettings();
@@ -119,6 +129,7 @@ internal partial class App : Application, IDisposable
     public void Dispose()
     {
         _singleInstance?.Dispose();
+        AppLog.Stop();
         _host.Dispose();
     }
 }

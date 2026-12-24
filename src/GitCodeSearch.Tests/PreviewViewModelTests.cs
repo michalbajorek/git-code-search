@@ -1,11 +1,13 @@
 using GitCodeSearch.Search.Result;
+using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 
 namespace GitCodeSearch.Tests;
 
 public class PreviewViewModelTests
 {
-    private static PreviewViewModel CreatePreview(FileContentSearchResult result) => new(result, "content", [result], _ => { }, new RecordedMessages());
+    private static PreviewViewModel CreatePreview(FileContentSearchResult result) =>
+        new(result, "content", [result], _ => { }, new RecordedMessages(), new RepositoryHelper(new RecordedLauncher(), new RecordedMessages()));
 
     [Fact]
     public void ResultOfTheSameSearchInTheSameFileSharesTheContent()

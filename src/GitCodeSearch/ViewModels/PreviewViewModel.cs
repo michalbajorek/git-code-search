@@ -13,6 +13,7 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
     IReadOnlyList<FileContentSearchResult> hits,
     Action<int> navigate,
     IUserMessages messages,
+    IRepositoryHelper repositoryHelper,
     LineBlame? previousBlame = null) : ViewModelBase
 {
     public FileContentSearchResult SearchResult { get; } = searchResult;
@@ -108,7 +109,7 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
         if (remote != null && !await ConfirmCommitPageAsync(blame).ConfigureAwait(true))
             return;
 
-        SearchViewModel.OpenRemoteUrl(remote?.GetCommitUrl(blame.Hash), repository, messages);
+        repositoryHelper.OpenRemoteUrl(remote?.GetCommitUrl(blame.Hash), repository);
     });
 
     /// <summary>
@@ -138,7 +139,7 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
         // like the preview itself: git which cannot run, e.g. in a repository folder which is gone, leaves no blame, not an error box
         catch (Exception e) when (GitProcess.IsGitFailure(e))
         {
-            Log.Write("Failed to read the blame", e);
+            AppLog.For<PreviewViewModel>().ReadBlameFailed(e);
             blame = null;
         }
 
