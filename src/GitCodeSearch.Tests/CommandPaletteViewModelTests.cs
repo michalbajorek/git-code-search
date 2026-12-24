@@ -60,6 +60,22 @@ public class CommandPaletteViewModelTests
     }
 
     [Fact]
+    public void DoesNotRememberExit()
+    {
+        // it would be selected when the palette opens the next time, and Enter would end the application
+        int runs = 0;
+        List<string> recent = ["View: Toggle preview"];
+        var palette = new CommandPaletteViewModel(
+            () => [new PaletteCommand("Application", "Exit", new RelayCommand(() => runs++), IsRemembered: false)], recent);
+
+        palette.Open();
+        palette.Execute();
+
+        Assert.Equal(1, runs);
+        Assert.Equal(["View: Toggle preview"], recent);
+    }
+
+    [Fact]
     public void DoesNotRunACommandWhichCannotRun()
     {
         int runs = 0;

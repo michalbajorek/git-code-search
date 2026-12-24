@@ -64,6 +64,7 @@ internal partial class MainWindow : Window
     private void MaximizeWindow_Executed(object sender, ExecutedRoutedEventArgs e) => SystemCommands.MaximizeWindow(this);
     private void RestoreWindow_Executed(object sender, ExecutedRoutedEventArgs e) => SystemCommands.RestoreWindow(this);
     private void CloseWindow_Executed(object sender, ExecutedRoutedEventArgs e) => SystemCommands.CloseWindow(this);
+    private void HideMenuItem_Click(object sender, RoutedEventArgs e) => Close();
 
     /// <summary>
     /// A maximized window with a custom chrome reaches past the screen by the width of its resize frame,
@@ -100,6 +101,7 @@ internal partial class MainWindow : Window
             UpdateGlobalHotKey();
             UpdateBackground();
         };
+        ViewModel.ExitRequested += Exit;
         Closed += (s, e) =>
         {
             _globalHotKey.Unregister();
@@ -375,7 +377,7 @@ internal partial class MainWindow : Window
     private TrayIcon? _trayIcon;
 
     /// <summary>
-    /// Set by Exit of the menu of the icon: closing the window then ends the application instead of hiding it.
+    /// Set by <see cref="Exit"/>: closing the window then ends the application instead of hiding it.
     /// </summary>
     private bool _exitRequested;
 
@@ -392,6 +394,8 @@ internal partial class MainWindow : Window
             _trayIcon = null;
         }
 
+        UpdateCloseButton();
+
         if (StartupRegistration.Update(Settings.Current.RunInBackground && Settings.Current.StartWithWindows) is { } error)
             MessageBox.Show(this, error, "Git Code Search", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
@@ -401,6 +405,20 @@ internal partial class MainWindow : Window
     /// </summary>
     internal void StartInBackground() => new WindowInteropHelper(this).EnsureHandle();
 
+    /// <summary>
+    /// The close button hides the window while the application runs in the background, and tells so.
+    /// </summary>
+    private void UpdateCloseButton()
+    {
+        bool hides = Settings.Current.RunInBackground;
+        CloseButton.ToolTip = hides ? "Hide to notification area (Ctrl+Q exits)" : "Close";
+        HideMenuItem.Visibility = hides ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>
+    /// Ends the application also when it runs in the background: from the menu of the icon or of the close button,
+    /// Ctrl+Q or the command palette.
+    /// </summary>
     private void Exit()
     {
         _exitRequested = true;

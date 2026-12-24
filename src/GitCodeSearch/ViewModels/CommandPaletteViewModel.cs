@@ -12,7 +12,8 @@ namespace GitCodeSearch.ViewModels;
 /// </summary>
 /// <param name="Category">Groups the entries, shown before the title and matched with it.</param>
 /// <param name="Shortcut">The key of the command in the main window, empty when it has none.</param>
-internal sealed record PaletteCommand(string Category, string Title, ICommand Command, object? Parameter = null, string Shortcut = "")
+/// <param name="IsRemembered">Whether it moves to the recently used ones, whose first is selected when the palette opens; not for Exit.</param>
+internal sealed record PaletteCommand(string Category, string Title, ICommand Command, object? Parameter = null, string Shortcut = "", bool IsRemembered = true)
 {
     /// <summary>
     /// What the query is matched against and how the entry is remembered among the recently used ones.
@@ -96,7 +97,8 @@ internal sealed class CommandPaletteViewModel(Func<IEnumerable<PaletteCommand>> 
             return;
 
         Close();
-        Remember(recent, command.Text);
+        if (command.IsRemembered)
+            Remember(recent, command.Text);
         command.Command.Execute(command.Parameter);
     }
 

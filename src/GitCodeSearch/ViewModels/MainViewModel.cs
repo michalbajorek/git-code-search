@@ -397,6 +397,13 @@ internal sealed class MainViewModel : ViewModelBase, IPreviewHost
     public event Action? SettingsApplied;
 
     /// <summary>
+    /// The user ends the application: the window closes, instead of hiding in the notification area.
+    /// </summary>
+    public event Action? ExitRequested;
+
+    public ICommand ExitCommand => field ??= new RelayCommand(() => ExitRequested?.Invoke());
+
+    /// <summary>
     /// The global shortcut brought up the window: the text of the clipboard (if the settings want it) becomes the searched text,
     /// and is searched at once if they want that too.
     /// </summary>
@@ -479,6 +486,8 @@ internal sealed class MainViewModel : ViewModelBase, IPreviewHost
         yield return new("Settings", "Open settings", SettingsCommand, Shortcut: "Ctrl+,");
         foreach (var section in SettingsViewModel.Sections)
             yield return new("Settings", section.Title, OpenSettingsSectionCommand, section.Section);
+
+        yield return new("Application", "Exit", ExitCommand, Shortcut: "Ctrl+Q", IsRemembered: false);
 
         foreach (var theme in Enum.GetValues<AppTheme>().Where(theme => theme != Settings.Current.Theme))
             yield return new("Theme", theme.ToString(), SetThemeCommand, theme);

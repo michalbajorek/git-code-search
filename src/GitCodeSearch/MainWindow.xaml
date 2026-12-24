@@ -32,6 +32,7 @@
         <KeyBinding Key="Escape" Command="{Binding SearchCommand.CancelCommand}" />
         <KeyBinding Key="W" Modifiers="Ctrl" Command="{Binding CloseTabCommand}" CommandParameter="{Binding SearchController.Current}" />
         <KeyBinding Key="S" Modifiers="Ctrl" Command="{Binding SaveResultsCommand}" />
+        <KeyBinding Key="Q" Modifiers="Ctrl" Command="{Binding ExitCommand}" />
         <KeyBinding Key="OemComma" Modifiers="Ctrl" Command="{Binding SettingsCommand}" />
         <KeyBinding Key="F4" Command="{Binding TogglePreviewCommand}" />
         <KeyBinding Key="P" Modifiers="Ctrl+Shift" Command="{Binding OpenCommandPaletteCommand}" />
@@ -84,8 +85,16 @@
                         Command="{x:Static SystemCommands.MaximizeWindowCommand}" />
                 <Button x:Name="RestoreButton" Style="{StaticResource CaptionButton}" Content="&#xE923;" ToolTip="Restore"
                         Command="{x:Static SystemCommands.RestoreWindowCommand}" Visibility="Collapsed" />
-                <Button Style="{StaticResource CloseCaptionButton}" Content="&#xE8BB;" ToolTip="Close"
-                        Command="{x:Static SystemCommands.CloseWindowCommand}" />
+                <!-- Its tool tip and menu tell whether it hides the window or ends the application (UpdateCloseButton) -->
+                <Button x:Name="CloseButton" Style="{StaticResource CloseCaptionButton}" Content="&#xE8BB;" ToolTip="Close"
+                        Command="{x:Static SystemCommands.CloseWindowCommand}">
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem x:Name="HideMenuItem" Header="Hide to notification area" FontWeight="SemiBold" Click="HideMenuItem_Click" />
+                            <MenuItem Header="Exit" InputGestureText="Ctrl+Q" Command="{Binding ExitCommand}" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
             </StackPanel>
 
             <Border DockPanel.Dock="Left" Style="{StaticResource SegmentPanelBorder}" Margin="0,0,6,0" VerticalAlignment="Center">

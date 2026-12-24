@@ -51,7 +51,7 @@ Open the file, reveal it in Explorer, open the solution that contains it, view t
 
 ### Running in the background
 
-Closing the window hides Git Code Search in the notification area, where the global shortcut still works; a click on its icon opens the window again, and **Exit** in the menu of the icon ends it. It runs once: starting it again brings up the running one. It can also start with Windows, hidden in the notification area. Both are set in **Settings** > **Search**.
+Closing the window hides Git Code Search in the notification area, where the global shortcut still works; a click on its icon opens the window again, and **Exit** in the menu of the icon ends it. In the window, **Ctrl+Q**, **Exit** in the command palette or in the menu of the close button (right click) ends it too. It runs once: starting it again brings up the running one. It can also start with Windows, hidden in the notification area. Both are set in **Settings** > **Search**.
 
 ### Repository status
 
@@ -85,6 +85,7 @@ Settings are stored in `%USERPROFILE%\.gitcodesearch`. Errors are logged in `%LO
 | **Esc** | Cancel the search |
 | **Ctrl+S** | Save the results |
 | **Ctrl+W** | Close the tab |
+| **Ctrl+Q** | Exit, also when it runs in the background |
 | **Ctrl+,** | Settings |
 | **Ctrl+Shift+P**, **F1** | Command palette |
 | **Ctrl+Alt+F** | Bring up the window from any application, with the clipboard in the search box (configurable) |

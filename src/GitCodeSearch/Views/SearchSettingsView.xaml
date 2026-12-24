@@ -97,7 +97,7 @@
                         <StackPanel>
                             <TextBlock Text="Keep running in the notification area" Style="{StaticResource SettingTitle}" />
                             <TextBlock Style="{StaticResource SettingDescription}"
-                                       Text="Closing the window hides it, so the global shortcut still works; the icon in the notification area opens it again or exits." />
+                                       Text="Closing the window hides it, so the global shortcut still works; the icon in the notification area opens it again. Ctrl+Q or the menu of the icon exits." />
                         </StackPanel>
                     </DockPanel>
                     <CheckBox Margin="0,10,0,0" Content="Start with Windows, in the notification area"
