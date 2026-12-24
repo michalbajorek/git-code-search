@@ -25,6 +25,7 @@ dotnet test GitCodeSearch.slnx -v q -nologo
 - `Utilities/GitProcess.cs`: the only place which starts git. `Model/Repository.cs`: git operations on a repository.
 - `ViewModels/MainViewModel.cs`: the main window; `SearchController`: the tabs; `SearchViewModel`: one search and its results; `PreviewViewModel` and `DiffPreviewViewModel`: the preview; `SettingsViewModel`: the settings window.
 - `Model/Settings.cs` with the static `Settings.Current`, read and written by `Utilities/SettingsManager.cs`.
+- `ViewModels/UserMessages.cs`: shows a message in the bar of the main window (`MessageBarViewModel`) or, for a question and over the settings, in `Views/MessageDialog.xaml`. `Utilities/ErrorReporter.cs` reports the unhandled errors there.
 - `Views`, `Styles`, `Themes`: XAML. `Utilities/ThemeManager.cs` switches the theme and the accent.
 - `Monaco/index.html` and `Monaco/diff.html`: the pages of the preview in WebView2. `Monaco/min` is the bundled editor, 12 MB of minified code: never read, search or edit it.
 

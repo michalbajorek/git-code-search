@@ -53,6 +53,10 @@ Open the file, reveal it in Explorer, open the solution that contains it, view t
 
 Closing the window hides Git Code Search in the notification area, where the global shortcut still works; a click on its icon opens the window again, and **Exit** in the menu of the icon ends it. In the window, **Ctrl+Q**, **Exit** in the command palette or in the menu of the close button (right click) ends it too. It runs once: starting it again brings up the running one. It can also start with Windows, hidden in the notification area. Both are set in **Settings** > **Search**.
 
+### Messages
+
+An error or a warning shows in a bar above the results and does not interrupt the work; it stays until it is closed, while a plain information closes by itself after a few seconds. An unexpected error also has **Details**, with its type and stack trace, which can be copied, and **Open log**. While the settings are open, a message shows in a dialog instead.
+
 ### Repository status
 
 The status bar shows when repositories have commits to pull or push or uncommitted changes, with a summary of all repositories. **Fetch all** updates every repository, and an automatic fetch can run in the background.

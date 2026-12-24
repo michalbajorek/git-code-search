@@ -696,7 +696,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
         ThemeManager.Apply(Settings.Current.Theme);
         ThemeManager.ApplyAccent(Settings.Current.AccentColor);
         Utilities.FileColors.Update(Settings.Current.FileColors, Settings.Current.OtherFilesColor);
-        SettingsManager.SaveSettings();
+        SettingsManager.SaveSettings(_messages);
     }
 
     /// <summary>

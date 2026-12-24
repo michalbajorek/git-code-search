@@ -585,7 +585,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
                 repository.Active = true;
         }
 
-        SettingsManager.SaveSettings();
+        SettingsManager.SaveSettings(_messages);
 
         await SearchRepositoryAsync(searchResult, cancellationToken)
             .ConfigureAwait(true);

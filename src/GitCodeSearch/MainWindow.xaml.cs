@@ -34,9 +34,12 @@ internal partial class MainWindow : Window
         }
     }
 
-    public MainWindow(MainViewModel viewModel)
+    private readonly IUserMessages _messages;
+
+    public MainWindow(MainViewModel viewModel, IUserMessages messages)
     {
         InitializeComponent();
+        _messages = messages;
         ViewModel = viewModel;
         Activated += (s, e) => ViewModel.RepositoryStatus.RefreshOnActivation();
         Closing += (s, e) => ViewModel.RepositoryStatus.CancelAutoFetch();
@@ -398,7 +401,7 @@ internal partial class MainWindow : Window
         UpdateCloseButton();
 
         if (StartupRegistration.Update(Settings.Current.RunInBackground && Settings.Current.StartWithWindows) is { } error)
-            MessageBox.Show(this, error, "Git Code Search", MessageBoxButton.OK, MessageBoxImage.Warning);
+            _messages.Warn(error);
     }
 
     /// <summary>
@@ -452,7 +455,7 @@ internal partial class MainWindow : Window
         }
 
         // the application may run for days, until Windows ends it
-        SettingsManager.SaveSettings();
+        SettingsManager.SaveSettings(_messages);
     }
 
     #endregion

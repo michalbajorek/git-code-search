@@ -1,8 +1,12 @@
+using GitCodeSearch.ViewModels;
 using GitCodeSearch.Views;
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Threading;
 
 namespace GitCodeSearch.Utilities;
 
@@ -11,8 +15,7 @@ namespace GitCodeSearch.Utilities;
 /// </summary>
 internal static class ErrorReporter
 {
-    private static bool _isShowing;
-    private static readonly MessageBoxes _userMessages = new();
+    private static bool _isMessageBoxOpen;
 
     public static void Report(Exception exception)
     {
@@ -30,24 +33,36 @@ internal static class ErrorReporter
         if (Application.Current?.Dispatcher is not { } dispatcher || dispatcher.HasShutdownStarted)
             return;
 
-        if (!dispatcher.CheckAccess())
+        // after the input: an error repeated by every layout pass must not keep the user from closing the window
+        dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
         {
-            dispatcher.BeginInvoke(() => Show(exception));
-            return;
-        }
+            if (HasMainWindow())
+                App.Services.GetRequiredService<UserMessages>().Error(exception);
+            else
+                ShowMessageBox(exception);
+        });
+    }
 
-        // an error repeated by every layout pass must not open a pile of message boxes
-        if (_isShowing)
+    /// <summary>
+    /// False when the main window could not be created or is already closed: nobody would see its message bar.
+    /// </summary>
+    private static bool HasMainWindow()
+        => Application.Current?.MainWindow is MainWindow window && new WindowInteropHelper(window).Handle != IntPtr.Zero;
+
+    private static void ShowMessageBox(Exception exception)
+    {
+        // an error which repeats must not open a pile of message boxes
+        if (_isMessageBoxOpen)
             return;
 
-        _isShowing = true;
+        _isMessageBoxOpen = true;
         try
         {
-            _userMessages.Error(exception.Message);
+            new MessageBoxes().Error(exception.Message);
         }
         finally
         {
-            _isShowing = false;
+            _isMessageBoxOpen = false;
         }
     }
 
@@ -60,9 +75,9 @@ internal static class ErrorReporter
     {
         try
         {
-            // Report shows a message box
+            // Report shows the error by the dispatcher, whatever the thread
             await task
-                .ConfigureAwait(true);
+                .ConfigureAwait(false);
         }
         catch (Exception exception)
         {

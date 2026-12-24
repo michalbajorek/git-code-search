@@ -65,6 +65,7 @@
         <Grid.RowDefinitions>
             <RowDefinition  Height="Auto" />
             <RowDefinition  Height="Auto" />
+            <RowDefinition  Height="Auto" />
             <RowDefinition />
             <RowDefinition  Height="Auto" />
         </Grid.RowDefinitions>
@@ -239,8 +240,11 @@
             </DockPanel>
         </Border>
 
+        <!-- Errors and other messages. A row of its own: the web view of the preview would cover an overlay -->
+        <views:MessageBarView Grid.Row="2" DataContext="{Binding MessageBar}" />
+
         <!-- Search results and the preview pane -->
-        <Grid Grid.Row="2">
+        <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MinWidth="250" />
                 <ColumnDefinition x:Name="SplitterColumn" Width="Auto" />
@@ -401,7 +405,7 @@
         </Grid>
 
         <!-- Status bar -->
-        <StatusBar Grid.Row="3" Background="{DynamicResource StatusBarBackgroundBrush}" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource StatusBarBorderBrush}">
+        <StatusBar Grid.Row="4" Background="{DynamicResource StatusBarBackgroundBrush}" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource StatusBarBorderBrush}">
             <!-- Repository status, docked first so it stays on the right -->
             <StatusBarItem DockPanel.Dock="Right" Margin="5,0"
                            Visibility="{Binding RepositoryStatus.HasStatus, Converter={StaticResource BooleanToVisibilityConverter}}">

@@ -1,6 +1,8 @@
 ﻿using GitCodeSearch.Model;
 using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
+using GitCodeSearch.ViewModels;
+using GitCodeSearch.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -50,7 +52,8 @@ internal partial class App : Application, IDisposable
         }
 
         _logger.Started(AppVersion.Current, RuntimeInformation.OSDescription, RuntimeInformation.FrameworkDescription);
-        SettingsManager.LoadSettings();
+        // an error waits in the message bar until the window is shown
+        SettingsManager.LoadSettings(_host.Services.GetRequiredService<IUserMessages>());
         ThemeManager.Initialize();
 
         // the main window must be created on the UI thread
@@ -74,7 +77,8 @@ internal partial class App : Application, IDisposable
 
         if (IsFirstInstance)
         {
-            SettingsManager.SaveSettings();
+            // the window with the message bar is closed
+            SettingsManager.SaveSettings(new MessageBoxes());
         }
 
         _singleInstance?.Dispose();
@@ -109,7 +113,7 @@ internal partial class App : Application, IDisposable
             _logger.ApplicationCrashed(e.ExceptionObject as Exception);
 
             if (IsFirstInstance)
-                SettingsManager.SaveSettings();
+                SettingsManager.SaveSettings(new MessageBoxes());
         };
     }
 

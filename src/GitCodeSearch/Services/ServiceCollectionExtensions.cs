@@ -16,7 +16,10 @@ namespace GitCodeSearch.Services
                 services.AddSingleton<MainWindow>();
                 services.AddSingleton<MainViewModel>();
                 services.AddSingleton<IPreviewHost>(provider => provider.GetRequiredService<MainViewModel>());
-                services.AddTransient<IUserMessages, MessageBoxes>();
+                services.AddSingleton<IMessageDialogs, MessageDialogs>();
+                services.AddSingleton<MessageBarViewModel>();
+                services.AddSingleton<UserMessages>();
+                services.AddSingleton<IUserMessages>(provider => provider.GetRequiredService<UserMessages>());
                 services.AddSingleton<IShellLauncher, ShellLauncher>();
                 services.AddSingleton<IRepositoryHelper, RepositoryHelper>();
                 services.AddSingleton<ISearchViewModelFactory, SearchViewModelFactory>();

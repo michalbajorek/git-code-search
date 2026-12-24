@@ -50,6 +50,9 @@ internal static partial class LogMessages
     [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to copy the path")]
     public static partial void CopyPathFailed(this ILogger logger, Exception exception);
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to copy the message")]
+    public static partial void CopyMessageFailed(this ILogger logger, Exception exception);
+
     [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to read the branches")]
     public static partial void ReadBranchesFailed(this ILogger logger, Exception exception);
 

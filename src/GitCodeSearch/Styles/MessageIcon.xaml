@@ -1,0 +1,29 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ModernToggle.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- The icon of a message, its DataContext is a UserMessage; in the message bar and in the dialog -->
+    <Style x:Key="MessageIcon" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding Kind}" />
+        <Setter Property="Text" Value="&#xE946;" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Kind}" Value="Question">
+                <Setter Property="Text" Value="&#xE9CE;" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Kind}" Value="Warning">
+                <Setter Property="Text" Value="&#xE7BA;" />
+                <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Kind}" Value="Error">
+                <Setter Property="Text" Value="&#xEA39;" />
+                <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+</ResourceDictionary>

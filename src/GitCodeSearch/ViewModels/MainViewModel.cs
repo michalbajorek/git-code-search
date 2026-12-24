@@ -14,8 +14,13 @@ using System.Windows.Input;
 
 namespace GitCodeSearch.ViewModels;
 
-internal sealed class MainViewModel(ISearchViewModelFactory searchViewModelFactory, ISettingsViewModelFactory settingsViewModelFactory) : ViewModelBase, IPreviewHost
+internal sealed class MainViewModel(
+    ISearchViewModelFactory searchViewModelFactory,
+    ISettingsViewModelFactory settingsViewModelFactory,
+    MessageBarViewModel messageBar) : ViewModelBase, IPreviewHost
 {
+    public MessageBarViewModel MessageBar { get; } = messageBar;
+
     public void Loaded()
     {
         UpdateBranchesAsync().Forget();

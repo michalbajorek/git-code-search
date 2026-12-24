@@ -4,7 +4,8 @@ using System.Windows;
 namespace GitCodeSearch.Views;
 
 /// <summary>
-/// Message boxes over the active window, all with the same title.
+/// Message boxes of Windows, for the errors which come when there is no main window: before it is created or after it is closed.
+/// All the others are shown by <see cref="UserMessages"/>.
 /// </summary>
 internal sealed class MessageBoxes : IUserMessages
 {
