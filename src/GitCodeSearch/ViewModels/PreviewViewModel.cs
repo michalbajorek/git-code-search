@@ -1,4 +1,5 @@
-﻿using GitCodeSearch.Search.Result;
+﻿using GitCodeSearch.Converters;
+using GitCodeSearch.Search.Result;
 using GitCodeSearch.Utilities;
 using System;
 using System.Collections.Generic;
@@ -14,10 +15,14 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
     Action<int> navigate,
     IUserMessages messages,
     IRepositoryHelper repositoryHelper,
-    LineBlame? previousBlame = null) : ViewModelBase
+    LineBlame? previousBlame = null) : PreviewViewModelBase
 {
     public FileContentSearchResult SearchResult { get; } = searchResult;
     public string Content { get; } = content;
+
+    public override string FileName => SearchResult.ShortPath;
+    public override string Details => $"{SearchResult.Query.Repository.Name}  {DirectoryNameConverter.GetDirectory(SearchResult.Path)}";
+    public override string Title => $"{SearchResult.Query.Repository.Name}  {SearchResult.Path}";
 
     /// <summary>
     /// Results of the same search in the same file, sorted by line.

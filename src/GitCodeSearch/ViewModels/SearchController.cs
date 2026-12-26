@@ -65,7 +65,17 @@ internal class SearchController(Action<Repository?> OnRepositorySearch,
         Justification = "Bound in XAML and raised by PropertyChanged, a binding finds neither on a static property.")]
     public bool AreTabsShown => Settings.Current.UseTabs;
 
-    public void UpdateTabsVisibility()
+    /// <summary>
+    /// Brings the open tabs in line with the accepted settings.
+    /// </summary>
+    public void ApplySettings()
+    {
+        UpdateTabsVisibility();
+        UpdateGrouping();
+        RefreshResults();
+    }
+
+    private void UpdateTabsVisibility()
     {
         foreach (var searchViewModel in this)
         {
@@ -86,7 +96,7 @@ internal class SearchController(Action<Repository?> OnRepositorySearch,
         }
     }
 
-    public void UpdateGrouping()
+    private void UpdateGrouping()
     {
         foreach (var searchViewModel in this)
         {

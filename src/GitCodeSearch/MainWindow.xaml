@@ -384,9 +384,9 @@
                         <TextBlock Text="Preview" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"
                                    Visibility="{Binding IsPreviewEmpty, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <!-- The file name first: a long path trims the directory after it -->
-                        <TextBlock DockPanel.Dock="Left" Text="{Binding PreviewFileName}" ToolTip="{Binding PreviewTitle}"
+                        <TextBlock DockPanel.Dock="Left" Text="{Binding Preview.FileName}" ToolTip="{Binding Preview.Title}"
                                    FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding PreviewDetails}" ToolTip="{Binding PreviewTitle}" TextTrimming="CharacterEllipsis"
+                        <TextBlock Text="{Binding Preview.Details}" ToolTip="{Binding Preview.Title}" TextTrimming="CharacterEllipsis"
                                    Foreground="{DynamicResource MutedForegroundBrush}" VerticalAlignment="Center" />
                     </DockPanel>
                     <Grid>

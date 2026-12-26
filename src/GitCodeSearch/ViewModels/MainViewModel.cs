@@ -5,7 +5,6 @@ using GitCodeSearch.Views;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -54,7 +53,7 @@ internal sealed class MainViewModel(
     public bool IsDiffPreviewShown => Preview is DiffPreviewViewModel;
     public bool IsPreviewEmpty => Preview == null;
 
-    public ViewModelBase? Preview
+    public PreviewViewModelBase? Preview
     {
         get;
         private set
@@ -63,51 +62,12 @@ internal sealed class MainViewModel(
             RaisePropertyChanged(nameof(IsFilePreviewShown));
             RaisePropertyChanged(nameof(IsDiffPreviewShown));
             RaisePropertyChanged(nameof(IsPreviewEmpty));
-            RaisePropertyChanged(nameof(PreviewTitle));
-            RaisePropertyChanged(nameof(PreviewFileName));
-            RaisePropertyChanged(nameof(PreviewDetails));
         }
     }
 
-    /// <summary>
-    /// First in the header of the preview, so a long path trims its directory rather than the name of the file.
-    /// </summary>
-    public string PreviewFileName => Preview switch
-    {
-        PreviewViewModel file => SplitPath(file.SearchResult.Path).Name,
-        DiffPreviewViewModel diff => SplitPath(diff.SearchResult.Path).Name,
-        _ => string.Empty
-    };
-
-    /// <summary>
-    /// Where the previewed file is, after its name; the commit of a change comes first, its directory last.
-    /// </summary>
-    public string PreviewDetails => Preview switch
-    {
-        PreviewViewModel file => $"{file.SearchResult.Query.Repository.Name}  {SplitPath(file.SearchResult.Path).Directory}",
-        DiffPreviewViewModel diff => $"{diff.SearchResult.Hash}  {diff.SearchResult.Message}  {SplitPath(diff.SearchResult.Path).Directory}",
-        _ => string.Empty
-    };
-
-    /// <summary>
-    /// Keeps the slashes of git paths, which <see cref="Path.GetDirectoryName(string)"/> would turn into backslashes.
-    /// </summary>
-    internal static (string Name, string Directory) SplitPath(string path)
-    {
-        int slash = path.LastIndexOfAny(['/', '\\']);
-        return slash < 0 ? (path, string.Empty) : (path[(slash + 1)..], path[..slash]);
-    }
-
-    public string PreviewTitle => Preview switch
-    {
-        PreviewViewModel file => $"{file.SearchResult.Query.Repository.Name}  {file.SearchResult.Path}",
-        DiffPreviewViewModel diff => $"{diff.SearchResult.Hash}  {diff.SearchResult.Path}  {diff.SearchResult.Message}",
-        _ => string.Empty
-    };
-
     public ICommand TogglePreviewCommand => field ??= new RelayCommand(() => IsPreviewVisible = !IsPreviewVisible);
 
-    public void ShowPreview(ViewModelBase? preview, bool reveal)
+    public void ShowPreview(PreviewViewModelBase? preview, bool reveal)
     {
         switch (preview)
         {
@@ -202,13 +162,13 @@ internal sealed class MainViewModel(
     public Repository? CurrentRepository
     {
         get;
-        set => SetField(ref field, value);
+        private set => SetField(ref field, value);
     }
 
     public ObservableCollection<string> SearchHistory
     {
         get;
-        set => SetField(ref field, value);
+        private set => SetField(ref field, value);
     } = [with(Settings.Current.SearchHistory)];
 
     public SearchController SearchController
@@ -287,8 +247,8 @@ internal sealed class MainViewModel(
     public RelayCommand FetchAllCommand => field ??= new RelayCommand(FetchAllAsync);
     public ICommand SaveResultsCommand => field ??= new RelayCommand(SaveResultsAsync, () => SearchController.Count > 0);
     public ICommand CloseTabCommand => field ??= new RelayCommand<SearchViewModel>(CloseTab);
-    public ICommand CloseOtherTabsCommand => field ??= new RelayCommand<SearchViewModel>(CloseOtherTabs, (s) => SearchController.Count > 1);
-    public ICommand CloseAllTabsCommand => field ??= new RelayCommand(CloseAllTabs);
+    public ICommand CloseOtherTabsCommand => field ??= new RelayCommand<SearchViewModel>(SearchController.RemoveAllExcept, _ => SearchController.Count > 1);
+    public ICommand CloseAllTabsCommand => field ??= new RelayCommand(SearchController.Clear);
 
     private async Task SearchAsync(CancellationToken cancellationToken)
     {
@@ -320,21 +280,21 @@ internal sealed class MainViewModel(
                 : new WindowPlacement(0, 0, window.RestoreBounds.Width, window.RestoreBounds.Height, true));
         viewModel.CancelStatus();
 
-        if (!accepted)
-        {
-            viewModel.RevertPreview();
-        }
-        else
+        if (accepted)
         {
             viewModel.ApplySettings();
             RaisePropertyChanged(nameof(SearchPlaceholder));
-            await UpdateBranchesAsync()
-                .ConfigureAwait(true);
-            SearchController.UpdateTabsVisibility();
-            SearchController.UpdateGrouping();
-            SearchController.RefreshResults();
+            SearchController.ApplySettings();
             RepositoryStatus.UpdateAutoFetch();
             SettingsApplied?.Invoke();
+
+            // last, as it waits for git
+            await UpdateBranchesAsync()
+                .ConfigureAwait(true);
+        }
+        else
+        {
+            viewModel.RevertPreview();
         }
 
         // a fetch in the settings changes the status even when they are cancelled
@@ -376,15 +336,6 @@ internal sealed class MainViewModel(
         SearchController.Remove(searchResultViewModel);
     }
 
-    private void CloseOtherTabs(SearchViewModel searchViewModel)
-    {
-        SearchController.RemoveAllExcept(searchViewModel);
-    }
-
-    private void CloseAllTabs()
-    {
-        SearchController.Clear();
-    }
     #endregion
 
     #region Global shortcut
@@ -412,7 +363,13 @@ internal sealed class MainViewModel(
             return;
 
         SearchController.SearchText = text;
-        if (Settings.Current.SearchOnHotKey && SearchCommand.CanExecute(null))
+        if (Settings.Current.SearchOnHotKey)
+            StartSearch();
+    }
+
+    private void StartSearch()
+    {
+        if (SearchCommand.CanExecute(null))
             SearchCommand.Execute(null);
     }
 
@@ -440,8 +397,7 @@ internal sealed class MainViewModel(
     private ICommand SearchAgainCommand => field ??= new RelayCommand<string>(text =>
     {
         SearchController.SearchText = text;
-        if (SearchCommand.CanExecute(null))
-            SearchCommand.Execute(null);
+        StartSearch();
     });
 
     private ICommand ToggleRepositoryCommand => field ??= new RelayCommand<Repository>(repository =>

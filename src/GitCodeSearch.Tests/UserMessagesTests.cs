@@ -32,7 +32,7 @@ public sealed class UserMessagesTests : IDisposable
     {
         public PreviewViewModel? FilePreview => null;
         public bool IsPreviewVisible => false;
-        public void ShowPreview(ViewModelBase? preview, bool reveal) { }
+        public void ShowPreview(PreviewViewModelBase? preview, bool reveal) { }
     }
 
     private SearchViewModel CreateSearch()

@@ -16,5 +16,5 @@ internal interface IPreviewHost
     /// Shows a <see cref="PreviewViewModel"/>, a <see cref="DiffPreviewViewModel"/> or, for null, the empty pane.
     /// <paramref name="reveal"/> opens the pane when it is hidden.
     /// </summary>
-    void ShowPreview(ViewModelBase? preview, bool reveal);
+    void ShowPreview(PreviewViewModelBase? preview, bool reveal);
 }

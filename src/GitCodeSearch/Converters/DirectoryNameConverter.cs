@@ -11,9 +11,11 @@ internal class DirectoryNameConverter : IValueConverter
 {
     public object? Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        if (value is not string path)
-            return value;
+        return value is string path ? GetDirectory(path) : value;
+    }
 
+    public static string GetDirectory(string path)
+    {
         int separator = path.LastIndexOf('/');
         return separator > 0 ? path[..separator] : string.Empty;
     }

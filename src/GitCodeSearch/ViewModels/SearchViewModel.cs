@@ -380,7 +380,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
         // a quick selection change stops the git show of the result left behind
         var request = _previewRequests.Start(cancellationToken);
 
-        ViewModelBase? preview = result switch
+        PreviewViewModelBase? preview = result switch
         {
             FileContentSearchResult fileResult => await CreateFilePreviewAsync(fileResult, request).ConfigureAwait(true),
             CodeHistorySearchResult historyResult => await CreateDiffPreviewAsync(historyResult, request).ConfigureAwait(true),

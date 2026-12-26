@@ -24,7 +24,7 @@ public sealed class SearchControllerTests : IDisposable
     {
         public PreviewViewModel? FilePreview => null;
         public bool IsPreviewVisible => false;
-        public void ShowPreview(ViewModelBase? preview, bool reveal) { }
+        public void ShowPreview(PreviewViewModelBase? preview, bool reveal) { }
     }
 
     private sealed class SearchFactory : ISearchViewModelFactory
