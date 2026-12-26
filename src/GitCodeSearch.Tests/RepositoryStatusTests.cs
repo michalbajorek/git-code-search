@@ -43,4 +43,33 @@ public class RepositoryStatusTests
     {
         Assert.Null(RepositoryStatus.Parse(["? new.txt"], null));
     }
+
+    [Fact]
+    public void DescribesUpstreamAndLocalChanges()
+    {
+        var status = new RepositoryStatus("main", "origin/main", Ahead: 2, Behind: 3, Changes: 1, Untracked: 1, LastFetch: null);
+
+        Assert.Equal(
+            [
+                "Branch: main → origin/main",
+                "3 commit(s) to pull, 2 to push",
+                "1 changed file(s), 1 untracked",
+                "Never fetched"
+            ],
+            status.Description.Split(Environment.NewLine));
+    }
+
+    [Fact]
+    public void DescribesBranchWithoutUpstream()
+    {
+        var status = new RepositoryStatus("feature", null, Ahead: 0, Behind: 0, Changes: 0, Untracked: 0, LastFetch: null);
+
+        Assert.Equal(
+            [
+                "Branch: feature (no upstream)",
+                "No uncommitted changes",
+                "Never fetched"
+            ],
+            status.Description.Split(Environment.NewLine));
+    }
 }
