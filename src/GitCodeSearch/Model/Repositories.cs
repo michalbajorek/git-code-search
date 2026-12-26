@@ -10,6 +10,8 @@ namespace GitCodeSearch.Model;
 
 internal class Repositories : List<Repository>
 {
+    private const int MaxParallelBranchQueries = 4;
+
     public async Task<HashSet<string>> GetAllBranchesAsync()
     {
         TryCreateInvalidBranchRegex(Settings.Current.InvalidBranchRegex, out var invalidBranchNameRegex, out _);
@@ -27,19 +29,25 @@ internal class Repositories : List<Repository>
     /// </summary>
     public async Task<HashSet<string>> GetAllBranchNamesAsync()
     {
-        HashSet<string> branches = [];
+        // the settings may replace the list while the branches are read
+        var repositories = this.ToList();
+        var branches = new List<string>[repositories.Count];
 
-        foreach (var repository in this)
-        {
-            if (!repository.IsActiveRepository())
-                continue;
+        await Parallel.ForAsync(0, repositories.Count, new ParallelOptions { MaxDegreeOfParallelism = MaxParallelBranchQueries },
+            async (i, _) =>
+            {
+                // a list for each repository, as a set shared by them is not safe to fill in parallel
+                branches[i] = [];
+                if (!repositories[i].IsActiveRepository())
+                    return;
 
-            await foreach (var branch in repository.GetBranchesAsync()
-                .ConfigureAwait(false))
-                branches.Add(branch);
-        }
+                await foreach (var branch in repositories[i].GetBranchesAsync()
+                    .ConfigureAwait(false))
+                    branches[i].Add(branch);
+            })
+            .ConfigureAwait(false);
 
-        return branches;
+        return [.. branches.SelectMany(names => names)];
     }
 
     /// <summary>
