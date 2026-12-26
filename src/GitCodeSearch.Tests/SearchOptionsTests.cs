@@ -40,7 +40,7 @@ public class SearchOptionsTests
             new SearchOptions
             {
                 SearchType = SearchType.CodeHistory,
-                Pattern = "*.cs",
+                Pattern = new FilePatterns("*.cs"),
                 Branch = branch,
                 IsCaseSensitive = true,
                 IsRegex = true,

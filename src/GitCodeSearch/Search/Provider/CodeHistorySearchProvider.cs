@@ -61,7 +61,7 @@ internal class CodeHistorySearchProvider(CodeHistorySearchQuery Query) : Abstrac
 
         yield return "--";
 
-        foreach (var pattern in FilePatterns.Split(Query.Pattern))
+        foreach (var pattern in Query.Pattern)
         {
             yield return pattern;
         }

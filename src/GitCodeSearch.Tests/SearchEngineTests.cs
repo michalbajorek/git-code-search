@@ -207,7 +207,7 @@ public sealed class SearchEngineTests : IDisposable
     {
         AddRepository("foo\n");
         _temporaries[0].Commit("b.cs", "foo\n");
-        _options = _options with { Pattern = "*.cs" };
+        _options = _options with { Pattern = new FilePatterns("*.cs") };
 
         await SearchAsync(CreateEngine());
 

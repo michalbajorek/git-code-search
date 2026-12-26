@@ -9,7 +9,7 @@ namespace GitCodeSearch.Search;
 internal sealed record SearchOptions
 {
     public SearchType SearchType { get; init; }
-    public string Pattern { get; init; } = "*";
+    public FilePatterns Pattern { get; init; } = new("*");
     public Branch Branch { get; init; } = Branch.Empty;
     public bool IsCaseSensitive { get; init; }
     public bool IsRegex { get; init; }
@@ -28,7 +28,7 @@ internal sealed record SearchOptions
     public static SearchOptions From(Settings settings) => new()
     {
         SearchType = settings.SearchType,
-        Pattern = settings.Pattern,
+        Pattern = new FilePatterns(settings.Pattern),
         Branch = settings.Branch,
         IsCaseSensitive = settings.IsCaseSensitive,
         IsRegex = settings.IsRegex,
