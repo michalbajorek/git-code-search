@@ -1,6 +1,7 @@
 ﻿using GitCodeSearch.Utilities;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using System.Text.Json.Serialization;
 using System.Windows.Forms;
 
@@ -53,9 +54,9 @@ internal class Settings
     /// <summary>
     /// Colors of the file names in the search results by extension.
     /// </summary>
-    public List<FileColor> FileColors { get; set; } = FileColor.Defaults();
+    public List<FileColor> FileColors { get; set; } = [.. FileColorSchemes.Default.Colors];
 
-    public string OtherFilesColor { get; set; } = FileColor.DefaultOtherFilesColor;
+    public string OtherFilesColor { get; set; } = FileColorSchemes.Default.OtherFilesColor;
 
     [JsonInclude]
     public bool IsCaseSensitive;

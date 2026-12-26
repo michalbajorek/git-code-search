@@ -65,7 +65,7 @@ public sealed class FileColorsTests : IDisposable
     [Fact]
     public void DefaultsKeepTheFormerColors()
     {
-        FileColors.Update(FileColor.Defaults(), FileColor.DefaultOtherFilesColor);
+        FileColors.Update([.. FileColorSchemes.Default.Colors], FileColorSchemes.Default.OtherFilesColor);
 
         Assert.Equal(Colors.DodgerBlue, ((SolidColorBrush)FileColors.GetBrush("a.cs")).Color);
         Assert.Equal(Colors.LightCoral, ((SolidColorBrush)FileColors.GetBrush("a.props")).Color);
@@ -122,7 +122,7 @@ public sealed class FileColorsTests : IDisposable
     [Fact]
     public void EveryColorOfTheSchemesIsReadableInBothThemes()
     {
-        var colors = FileColorScheme.All.SelectMany(s => s.Colors.Select(c => c.Color).Append(s.OtherFilesColor));
+        var colors = FileColorSchemes.All.SelectMany(s => s.Colors.Select(c => c.Color).Append(s.OtherFilesColor));
 
         Assert.All(colors, text =>
         {
@@ -141,9 +141,9 @@ public sealed class FileColorsTests : IDisposable
     [Fact]
     public void SchemesHaveValidColorsAndDistinctNames()
     {
-        Assert.True(FileColorScheme.All.Count >= 5);
-        Assert.Equal(FileColorScheme.All.Count, FileColorScheme.All.Select(s => s.Name).Distinct().Count());
-        Assert.All(FileColorScheme.All, scheme =>
+        Assert.True(FileColorSchemes.All.Count >= 5);
+        Assert.Equal(FileColorSchemes.All.Count, FileColorSchemes.All.Select(s => s.Name).Distinct().Count());
+        Assert.All(FileColorSchemes.All, scheme =>
         {
             Assert.True(FileColors.TryParseColor(scheme.OtherFilesColor, out _), scheme.Name);
             Assert.All(scheme.Colors, c => Assert.True(FileColors.TryParseColor(c.Color, out _), scheme.Name + " " + c.Color));
@@ -155,9 +155,9 @@ public sealed class FileColorsTests : IDisposable
     {
         Settings.Current = new Settings();
         var viewModel = new SettingsViewModel(new RecordedMessages(), new RecordedLauncher());
-        Assert.Same(FileColorScheme.Default, viewModel.SelectedScheme);
+        Assert.Same(FileColorSchemes.Default, viewModel.SelectedScheme);
 
-        var vivid = FileColorScheme.All.Single(s => s.Name == "Vivid");
+        var vivid = FileColorSchemes.All.Single(s => s.Name == "Vivid");
         viewModel.SelectedScheme = vivid;
         Assert.Same(vivid, viewModel.SelectedScheme);
         Assert.Equal(vivid.Colors.Count, viewModel.FileColors.Count);
@@ -201,7 +201,7 @@ public sealed class FileColorsTests : IDisposable
         viewModel.RemoveFileColorCommand.Execute(viewModel.FileColors[0]);
         Assert.Single(viewModel.FileColors);
 
-        viewModel.SelectedScheme = FileColorScheme.Default;
-        Assert.Equal(FileColor.Defaults().Select(c => c.Extensions), viewModel.FileColors.Select(c => c.Extensions));
+        viewModel.SelectedScheme = FileColorSchemes.Default;
+        Assert.Equal(FileColorSchemes.Default.Colors.Select(c => c.Extensions), viewModel.FileColors.Select(c => c.Extensions));
     }
 }

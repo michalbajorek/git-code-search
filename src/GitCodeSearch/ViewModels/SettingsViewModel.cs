@@ -72,7 +72,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
         SetFileColors(Settings.Current.FileColors);
         SetAccentCommand = new RelayCommand<string>(accent => AccentColor = accent);
         UpdateAccentChoices();
-        AddFileColorCommand = new RelayCommand(() => FileColors.Add(new FileColorViewModel(string.Empty, FileColor.DefaultOtherFilesColor, RaiseFileColorsChanged)));
+        AddFileColorCommand = new RelayCommand(() => FileColors.Add(new FileColorViewModel(string.Empty, Model.FileColorSchemes.Default.OtherFilesColor, RaiseFileColorsChanged)));
         RemoveFileColorCommand = new RelayCommand<FileColorViewModel>(fileColor => { FileColors.Remove(fileColor); RaiseFileColorsChanged(); });
 
         int interval = Settings.Current.AutoFetchInterval;
@@ -633,7 +633,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     public ICommand AddFileColorCommand { get; }
     public ICommand RemoveFileColorCommand { get; }
 
-    public static IReadOnlyList<FileColorScheme> FileColorSchemes => FileColorScheme.All;
+    public static IReadOnlyList<FileColorScheme> FileColorSchemes => Model.FileColorSchemes.All;
 
     /// <summary>
     /// The scheme the file colors match, null for own colors; setting a scheme replaces the file colors with it.
