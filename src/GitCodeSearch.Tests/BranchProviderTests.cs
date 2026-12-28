@@ -64,7 +64,7 @@ public sealed class BranchProviderTests : IDisposable
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
         {
-            await foreach (var branch in _repositories[0].Repository.GetBranchesAsync(cts.Token))
+            await foreach (var branch in BranchProvider.GetBranchesAsync(_repositories[0].Repository, cts.Token))
             {
                 branches.Add(branch);
                 cts.Cancel();

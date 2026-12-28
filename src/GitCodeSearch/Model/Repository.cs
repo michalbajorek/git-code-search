@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
-using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
@@ -130,20 +129,5 @@ internal class Repository(string path, bool active) : INotifyPropertyChanged
         }
 
         return false;
-    }
-
-    public async IAsyncEnumerable<string> GetBranchesAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
-    {
-        await foreach (string line in GitProcess.RunLinesAsync(this, ["branch", "-r"], cancellationToken: cancellationToken)
-            .ConfigureAwait(false))
-        {
-            if (line.Contains(" -> ", StringComparison.Ordinal))
-                continue;
-
-            yield return line.Trim();
-        }
-
-        // the lines of a cancelled git just end, the branches read so far are not all of them
-        cancellationToken.ThrowIfCancellationRequested();
     }
 }

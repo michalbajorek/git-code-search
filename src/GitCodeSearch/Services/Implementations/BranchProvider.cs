@@ -1,6 +1,9 @@
 ﻿using GitCodeSearch.Model;
+using GitCodeSearch.Utilities;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -26,9 +29,11 @@ internal class BranchProvider(IRegexProvider regexProvider) : IBranchProvider
                 if (!repositories[i].IsActiveRepository())
                     return;
 
-                await foreach (var branch in repositories[i].GetBranchesAsync(token)
+                await foreach (var branch in GetBranchesAsync(repositories[i], token)
                     .ConfigureAwait(false))
+                {
                     branches[i].Add(branch);
+                }
             })
             .ConfigureAwait(false);
 
@@ -46,8 +51,30 @@ internal class BranchProvider(IRegexProvider regexProvider) : IBranchProvider
             .ConfigureAwait(false);
 
         if (invalidBranchNameRegex != null)
+        {
             branches.RemoveWhere(invalidBranchNameRegex.IsMatch);
+        }
 
         return branches;
+    }
+
+    /// <summary>
+    /// The remote branches of one repository, also of an inactive one.
+    /// </summary>
+    internal static async IAsyncEnumerable<string> GetBranchesAsync(Repository repository, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        await foreach (string line in GitProcess.RunLinesAsync(repository, ["branch", "-r"], cancellationToken: cancellationToken)
+            .ConfigureAwait(false))
+        {
+            if (line.Contains(" -> ", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            yield return line.Trim();
+        }
+
+        // the lines of a cancelled git just end, the branches read so far are not all of them
+        cancellationToken.ThrowIfCancellationRequested();
     }
 }

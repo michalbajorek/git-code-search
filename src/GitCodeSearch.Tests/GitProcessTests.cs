@@ -1,4 +1,5 @@
 using GitCodeSearch.Model;
+using GitCodeSearch.Services.Implementations;
 using GitCodeSearch.Utilities;
 using System;
 using System.Collections.Generic;
@@ -168,7 +169,7 @@ public sealed class GitProcessTests : IDisposable
         Environment.SetEnvironmentVariable("GIT_CEILING_DIRECTORIES", _temporary.RootDirectory);
         try
         {
-            var branches = await CollectAsync(new Repository(notRepository, true).GetBranchesAsync()).WaitAsync(_timeout);
+            var branches = await CollectAsync(BranchProvider.GetBranchesAsync(new Repository(notRepository, true))).WaitAsync(_timeout);
 
             Assert.Empty(branches);
         }
