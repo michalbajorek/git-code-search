@@ -36,23 +36,27 @@ internal record RepositoryStatus(string Branch, string? Upstream, int Ahead, int
     /// </summary>
     public static RepositoryStatus? Parse(IEnumerable<string> lines, DateTime? lastFetch)
     {
+        const string BranchHead = "# branch.head ";
+        const string BranchUpstream = "# branch.upstream ";
+        const string BranchAb = "# branch.ab ";
+
         string? branch = null;
         string? upstream = null;
         int ahead = 0, behind = 0, changes = 0, untracked = 0;
 
         foreach (var line in lines)
         {
-            if (line.StartsWith("# branch.head ", StringComparison.Ordinal))
+            if (line.StartsWith(BranchHead, StringComparison.Ordinal))
             {
-                branch = line["# branch.head ".Length..];
+                branch = line[BranchHead.Length..];
             }
-            else if (line.StartsWith("# branch.upstream ", StringComparison.Ordinal))
+            else if (line.StartsWith(BranchUpstream, StringComparison.Ordinal))
             {
-                upstream = line["# branch.upstream ".Length..];
+                upstream = line[BranchUpstream.Length..];
             }
-            else if (line.StartsWith("# branch.ab ", StringComparison.Ordinal))
+            else if (line.StartsWith(BranchAb, StringComparison.Ordinal))
             {
-                var parts = line["# branch.ab ".Length..].Split(' ');
+                var parts = line[BranchAb.Length..].Split(' ');
                 if (parts.Length == 2)
                 {
                     // a count which is not a number is taken as none

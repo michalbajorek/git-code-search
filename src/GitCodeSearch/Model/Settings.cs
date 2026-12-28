@@ -1,32 +1,16 @@
 ﻿using GitCodeSearch.Utilities;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.Linq;
 using System.Text.Json.Serialization;
-using System.Windows.Forms;
 
 namespace GitCodeSearch.Model;
-
-internal enum SearchType
-{
-    FileContent = 0,
-    CommitMessage = 1,
-    CodeHistory = 2
-}
-
-internal enum AppTheme
-{
-    Light = 0,
-    Dark = 1,
-    System = 2
-}
 
 internal record WindowPlacement(double Left, double Top, double Width, double Height, bool IsMaximized);
 
 internal class Settings
 {
     [JsonPropertyName("GitRepositores")]
-    public Repositories Repositories { get; set; } = [];
+    public List<Repository> Repositories { get; set; } = [];
 
     [JsonInclude]
     public Branch Branch = Branch.Empty;
@@ -43,13 +27,7 @@ internal class Settings
     /// <summary>
     /// Gets or sets the regular expression for invalid branch names, which are left out of the branch list.
     /// </summary>
-    [StringSyntax("Regex")]
     public string InvalidBranchRegex { get; set; } = DefaultInvalidBranchRegex;
-
-    /// <summary>
-    /// Size of the settings window, null before it is first resized.
-    /// </summary>
-    public WindowPlacement? SettingsWindow { get; set; }
 
     /// <summary>
     /// Colors of the file names in the search results by extension.
@@ -142,6 +120,11 @@ internal class Settings
     /// Bounds of the main window when it was closed, null before the first run.
     /// </summary>
     public WindowPlacement? MainWindow { get; set; }
+
+    /// <summary>
+    /// Size of the settings window, null before it is first resized.
+    /// </summary>
+    public WindowPlacement? SettingsWindow { get; set; }
 
     /// <summary>
     /// Interval of the automatic fetch of all repositories in minutes, 0 disables it.

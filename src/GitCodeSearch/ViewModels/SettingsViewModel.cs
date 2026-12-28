@@ -50,11 +50,18 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     private readonly IUserMessages _messages;
     private readonly IShellLauncher _shellLauncher;
+    private readonly IRegexProvider _regexProvider;
+    private readonly IBranchProvider _branchProvider;
+    private readonly IRepositoryFetcher _repositoryFetcher;
 
-    public SettingsViewModel(IUserMessages messages, IShellLauncher shellLauncher)
+    public SettingsViewModel(IUserMessages messages, IShellLauncher shellLauncher, IBranchProvider branchProvider,
+        IRepositoryFetcher repositoryFetcher, IRegexProvider regexProvider)
     {
         _messages = messages;
         _shellLauncher = shellLauncher;
+        _branchProvider = branchProvider;
+        _repositoryFetcher = repositoryFetcher;
+        _regexProvider = regexProvider;
         AddRepositoriesCommand = new RelayCommand(AddRepositoriesAsync);
         RemoveRepositoriesCommand = new RelayCommand<IList>(RemoveRepositories, CanRemoveRepositories);
         RefreshStatusCommand = new RelayCommand(RefreshStatusAsync);
@@ -248,7 +255,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>
-    /// Stops the status queries and the fetch when the settings window is closed.
+    /// Stops the status queries, the reading of the branches and the fetch when the settings window is closed.
     /// </summary>
     public void CancelStatus() => _statusCts.Cancel();
 
@@ -293,7 +300,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
             for (int i = 0; i < repositories.Count; i++)
             {
                 FetchProgress = $"Fetching {i + 1} of {repositories.Count}: {repositories[i].Name}";
-                await repositories[i].FetchAsync(_statusCts.Token)
+                await repositories[i].FetchAsync(_repositoryFetcher, _statusCts.Token)
                     .ConfigureAwait(true);
             }
         }
@@ -460,9 +467,13 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     {
         try
         {
-            var branches = await Settings.Current.Repositories.GetAllBranchNamesAsync()
+            var branches = await _branchProvider.GetAllBranchesAsync(Settings.Current.Repositories.ToList(), _statusCts.Token)
                 .ConfigureAwait(true);
             AvailableBranches = [.. branches.Order(StringComparer.OrdinalIgnoreCase)];
+        }
+        catch (OperationCanceledException)
+        {
+            // the settings window was closed
         }
         catch (Exception e) when (GitProcess.IsGitFailure(e))
         {
@@ -488,7 +499,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     private void UpdateInvalidBranchRegex()
     {
-        if (!GitCodeSearch.Model.Repositories.TryCreateInvalidBranchRegex(InvalidBranchRegex, out var regex, out var error))
+        if (!_regexProvider.TryCreate(InvalidBranchRegex, out var regex, out var error))
         {
             InvalidBranchRegexError = error;
             HiddenBranchesSummary = string.Empty;

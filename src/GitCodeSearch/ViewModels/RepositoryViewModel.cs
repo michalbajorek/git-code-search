@@ -1,4 +1,5 @@
 ﻿using GitCodeSearch.Model;
+using GitCodeSearch.Services;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -130,12 +131,12 @@ internal class RepositoryViewModel : ViewModelBase
         return IsRepository() ? await RepositoryStatusViewModel.GetStatusAsync(new Repository(Path, Active), token).ConfigureAwait(true) : null;
     }
 
-    public async Task FetchAsync(CancellationToken token)
+    public async Task FetchAsync(IRepositoryFetcher fetcher, CancellationToken token)
     {
         if (!IsRepository())
             return;
 
-        FetchError = await new Repository(Path, Active).FetchAsync(token)
+        FetchError = await fetcher.FetchAsync(new Repository(Path, Active), cancellationToken: token)
             .ConfigureAwait(true);
     }
 
@@ -152,9 +153,9 @@ internal class RepositoriesViewModel : ObservableCollection<RepositoryViewModel>
         }
     }
 
-    public static implicit operator Repositories(RepositoriesViewModel viewModel)
+    public static implicit operator List<Repository>(RepositoriesViewModel viewModel)
     {
-        var repositories = new Repositories();
+        var repositories = new List<Repository>();
         foreach (var repository in viewModel)
         {
             repositories.Add(new Repository(repository.Path, repository.Active));

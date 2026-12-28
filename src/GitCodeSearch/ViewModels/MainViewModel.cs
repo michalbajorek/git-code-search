@@ -1,5 +1,6 @@
 ﻿using GitCodeSearch.Factories;
 using GitCodeSearch.Model;
+using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.Views;
 using System;
@@ -14,8 +15,10 @@ using System.Windows.Input;
 namespace GitCodeSearch.ViewModels;
 
 internal sealed class MainViewModel(
-    ISearchViewModelFactory searchViewModelFactory,
+    ISearchControllerFactory searchControllerFactory,
     ISettingsViewModelFactory settingsViewModelFactory,
+    IBranchProvider branchProvider,
+    IRepositoryFetcher repositoryFetcher,
     MessageBarViewModel messageBar) : ViewModelBase, IPreviewHost
 {
     public MessageBarViewModel MessageBar { get; } = messageBar;
@@ -138,14 +141,8 @@ internal sealed class MainViewModel(
     {
         get
         {
-            string what = SearchType switch
-            {
-                SearchType.CommitMessage => "Search commit messages",
-                SearchType.CodeHistory => "Find commits which changed the text",
-                _ => "Search file content",
-            };
-            int active = Settings.Current.Repositories.Count(r => r.Active);
-            return $"{what} in {TextFormat.Plural(active, "repository", "repositories")}";
+            int activeCount = Settings.Current.Repositories.Count(r => r.Active);
+            return $"{SearchType.GetDescription()} in {TextFormat.Plural(activeCount, "repository", "repositories")}";
         }
     }
 
@@ -171,26 +168,16 @@ internal sealed class MainViewModel(
         private set => SetField(ref field, value);
     } = [with(Settings.Current.SearchHistory)];
 
-    public SearchController SearchController
-    {
-        get
-        {
-            if (field == null)
-            {
-                field = new SearchController(UpdateCurrentRepository, searchViewModelFactory);
-                ThemeManager.ThemeChanged += field.RefreshResults;
-            }
+    public SearchController SearchController => field ??= searchControllerFactory.Create(UpdateCurrentRepository);
 
-            return field;
-        }
-    }
-    public RepositoryStatusViewModel RepositoryStatus => field ??= new RepositoryStatusViewModel(() => !FetchAllCommand.IsRunning);
+    public RepositoryStatusViewModel RepositoryStatus => field ??= new RepositoryStatusViewModel(repositoryFetcher, () => !FetchAllCommand.IsRunning);
+
     public ObservableCollection<Branch> Branches { get; } = [Branch.Empty];
 
     public async Task UpdateBranchesAsync()
     {
         var currentBranch = Branch;
-        var branches = await Settings.Current.Repositories.GetAllBranchesAsync()
+        var branches = await branchProvider.GetVisibleBranchesAsync(Settings.Current.Repositories.ToList())
             .ConfigureAwait(true);
 
         Branches.Clear();
@@ -306,7 +293,7 @@ internal sealed class MainViewModel(
     {
         RepositoryStatus.CancelAutoFetch();
         StartRepositoryProgress();
-        await Settings.Current.Repositories.FetchAllAsync(UpdateCurrentRepository, cancellationToken)
+        await repositoryFetcher.FetchAllAsync(Settings.Current.Repositories.ToList(), UpdateCurrentRepository, cancellationToken: cancellationToken)
             .ConfigureAwait(true);
         await RepositoryStatus.RefreshAsync()
             .ConfigureAwait(true);

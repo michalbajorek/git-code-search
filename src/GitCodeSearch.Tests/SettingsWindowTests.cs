@@ -35,7 +35,7 @@ public sealed class SettingsWindowTests : IDisposable
     private static readonly Dictionary<string, (Action<SettingsViewModel> Change, object Expected)> _options = new()
     {
         [nameof(Settings.Repositories)] = (w => w.Repositories.Add(new RepositoryViewModel(@"C:\none\a", active: false)),
-            new Repositories { new Repository(@"C:\none\a", false) }),
+            new List<Repository> { new Repository(@"C:\none\a", false) }),
         [nameof(Settings.AutoFetchInterval)] = (w => { w.IsAutoFetchEnabled = true; w.AutoFetchMinutes = 30; }, 30),
 
         [nameof(Settings.ShowInactiveRepositoriesInSearchResult)] = (w => w.ShowInactiveRepositoriesInSearchResult = false, false),
@@ -117,7 +117,7 @@ public sealed class SettingsWindowTests : IDisposable
         Assert.NotEqual(Json(value), expected[name]);
         expected[name] = Json(value);
 
-        var window = new SettingsViewModel(new RecordedMessages(), new RecordedLauncher());
+        var window = TestSettingsViewModel.Create();
         change(window);
         var saved = SaveAndLoad(window);
 
@@ -126,6 +126,6 @@ public sealed class SettingsWindowTests : IDisposable
 
         // opened again and confirmed without a change
         Settings.Current = saved;
-        Assert.Equal(expected, Values(SaveAndLoad(new SettingsViewModel(new RecordedMessages(), new RecordedLauncher()))));
+        Assert.Equal(expected, Values(SaveAndLoad(TestSettingsViewModel.Create())));
     }
 }

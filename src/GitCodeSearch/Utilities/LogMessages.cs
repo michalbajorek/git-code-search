@@ -58,4 +58,7 @@ internal static partial class LogMessages
 
     [LoggerMessage(Level = LogLevel.Error, Message = "The preview cannot start")]
     public static partial void PreviewStartFailed(this ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Invalid regex pattern: {Pattern}")]
+    public static partial void InvalidRegexPattern(this ILogger logger, Exception exception,string pattern);
 }

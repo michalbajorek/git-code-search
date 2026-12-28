@@ -1,4 +1,5 @@
 ﻿using GitCodeSearch.Model;
+using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
 using System;
 using System.Collections.Generic;
@@ -19,10 +20,11 @@ internal class RepositoryStatusViewModel : ViewModelBase
     internal const int MaxParallelStatusQueries = 4;
 
     /// <summary>
-    /// A fetch in the background which takes longer most likely waits for an answer, see <see cref="Repository.NonInteractiveEnvironment"/>.
+    /// A fetch in the background which takes longer most likely waits for an answer, see <see cref="Services.Implementations.RepositoryFetcher.NonInteractiveEnvironment"/>.
     /// </summary>
     private static readonly TimeSpan _autoFetchTimeout = TimeSpan.FromMinutes(5);
 
+    private readonly IRepositoryFetcher _repositoryFetcher;
     private readonly Func<bool> _canAutoFetch;
     private readonly DispatcherTimer _autoFetchTimer = new();
     private CancellationTokenSource? _autoFetchCts;
@@ -31,8 +33,9 @@ internal class RepositoryStatusViewModel : ViewModelBase
     private DateTime _lastRefresh = DateTime.MinValue;
 
     /// <param name="canAutoFetch">Returns false while another fetch is running.</param>
-    public RepositoryStatusViewModel(Func<bool> canAutoFetch)
+    public RepositoryStatusViewModel(IRepositoryFetcher repositoryFetcher, Func<bool> canAutoFetch)
     {
+        _repositoryFetcher = repositoryFetcher;
         _canAutoFetch = canAutoFetch;
         _autoFetchTimer.Tick += AutoFetchTimer_Tick;
         RefreshCommand = new RelayCommand(RefreshAsync);
@@ -206,7 +209,8 @@ internal class RepositoryStatusViewModel : ViewModelBase
         IsAutoFetching = true;
         try
         {
-            await Settings.Current.Repositories.FetchAllAsync(r => CurrentRepository = r, cts.Token, interactive: false, _autoFetchTimeout)
+            await _repositoryFetcher.FetchAllAsync(Settings.Current.Repositories.ToList(), r => CurrentRepository = r,
+                interactive: false, _autoFetchTimeout, cts.Token)
                 .ConfigureAwait(true);
         }
         catch (OperationCanceledException)

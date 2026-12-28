@@ -23,7 +23,11 @@ namespace GitCodeSearch.Services
                 services.AddSingleton<IShellLauncher, ShellLauncher>();
                 services.AddSingleton<IRepositoryHelper, RepositoryHelper>();
                 services.AddSingleton<ISearchViewModelFactory, SearchViewModelFactory>();
-                services.AddSingleton<ISettingsViewModelFactory, SettingViewModelFactory>();
+                services.AddSingleton<ISettingsViewModelFactory, SettingsViewModelFactory>();
+                services.AddSingleton<ISearchControllerFactory, SearchControllerFactory>();
+                services.AddSingleton<IRegexProvider, RegexProvider>();
+                services.AddSingleton<IBranchProvider, BranchProvider>();
+                services.AddSingleton<IRepositoryFetcher, RepositoryFetcher>();
                 return services;
             }
         }

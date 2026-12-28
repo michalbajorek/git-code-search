@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
@@ -32,7 +33,7 @@ internal class Repository(string path, bool active) : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// Why the last fetch of <see cref="Repositories.FetchAllAsync"/> failed, null when it succeeded or there was none.
+    /// Why the last fetch of <see cref="Services.IRepositoryFetcher.FetchAllAsync"/> failed, null when it succeeded or there was none.
     /// </summary>
     [JsonIgnore]
     public string? FetchError
@@ -101,31 +102,6 @@ internal class Repository(string path, bool active) : INotifyPropertyChanged
         }
     }
 
-    /// <param name="interactive">When false, git fails instead of asking for credentials.</param>
-    /// <returns>Why the fetch failed (the error output of git), null when it succeeded.</returns>
-    public async Task<string?> FetchAsync(CancellationToken token, bool interactive = true)
-    {
-        string[] arguments = interactive
-            ? ["fetch", "--all"]
-            : ["-c", "credential.interactive=never", "fetch", "--all"];
-
-        string error = await GitProcess.RunVoidAsync(this, arguments, interactive ? null : NonInteractiveEnvironment, token)
-            .ConfigureAwait(false);
-        return string.IsNullOrWhiteSpace(error) ? null : error.Trim();
-    }
-
-    /// <summary>
-    /// Makes git fail instead of asking, nobody would answer a question of a fetch in the background:
-    /// git itself (a user name), the Git Credential Manager (its sign-in window) and OpenSSH (the passphrase of a key,
-    /// or an unknown host key, through the askpass window of Git for Windows). A question asked anyway ends with the fetch timeout.
-    /// </summary>
-    internal static readonly IReadOnlyDictionary<string, string> NonInteractiveEnvironment = new Dictionary<string, string>
-    {
-        ["GIT_TERMINAL_PROMPT"] = "0",
-        ["GCM_INTERACTIVE"] = "never",
-        ["SSH_ASKPASS_REQUIRE"] = "never",
-    };
-
     public async Task<RepositoryStatus?> GetStatusAsync(CancellationToken token)
     {
         List<string> lines = [];
@@ -156,9 +132,9 @@ internal class Repository(string path, bool active) : INotifyPropertyChanged
         return false;
     }
 
-    public async IAsyncEnumerable<string> GetBranchesAsync()
+    public async IAsyncEnumerable<string> GetBranchesAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        await foreach (string line in GitProcess.RunLinesAsync(this, ["branch", "-r"])
+        await foreach (string line in GitProcess.RunLinesAsync(this, ["branch", "-r"], cancellationToken: cancellationToken)
             .ConfigureAwait(false))
         {
             if (line.Contains(" -> ", StringComparison.Ordinal))
@@ -166,5 +142,8 @@ internal class Repository(string path, bool active) : INotifyPropertyChanged
 
             yield return line.Trim();
         }
+
+        // the lines of a cancelled git just end, the branches read so far are not all of them
+        cancellationToken.ThrowIfCancellationRequested();
     }
 }

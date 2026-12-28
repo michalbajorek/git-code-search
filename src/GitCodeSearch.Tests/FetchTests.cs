@@ -1,4 +1,5 @@
 using GitCodeSearch.Model;
+using GitCodeSearch.Services.Implementations;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using System;
@@ -17,6 +18,7 @@ public sealed class FetchTests : IDisposable
 {
     private static readonly TimeSpan _timeout = TestData.GitTimeout;
 
+    private readonly RepositoryFetcher _fetcher = new();
     private readonly TemporaryGitRepository _origin = new();
     private readonly TemporaryGitRepository _failing = new();
     private readonly TemporaryGitRepository _working = new();
@@ -38,12 +40,23 @@ public sealed class FetchTests : IDisposable
     [Fact]
     public async Task FailedFetchIsKeptAndTheNextRepositoryIsFetched()
     {
-        var repositories = new Repositories { _failing.Repository, _working.Repository };
+        Repository[] repositories = [_failing.Repository, _working.Repository];
 
-        await repositories.FetchAllAsync(_ => { }, CancellationToken.None).WaitAsync(_timeout);
+        await _fetcher.FetchAllAsync(repositories, _ => { }).WaitAsync(_timeout);
 
         Assert.NotNull(_failing.Repository.FetchError);
         Assert.Null(_working.Repository.FetchError);
+    }
+
+    [Fact]
+    public async Task GitWhichCannotBeStartedIsAnErrorOfTheFetch()
+    {
+        // git does not start in a folder which is gone
+        var gone = new Repository(Path.Combine(_origin.RootDirectory, "gone"), true);
+
+        string? error = await _fetcher.FetchAsync(gone).WaitAsync(_timeout);
+
+        Assert.False(string.IsNullOrWhiteSpace(error));
     }
 
     [Fact]
@@ -51,7 +64,7 @@ public sealed class FetchTests : IDisposable
     {
         _working.Repository.FetchError = "an earlier failure";
 
-        await new Repositories { _working.Repository }.FetchAllAsync(_ => { }, CancellationToken.None).WaitAsync(_timeout);
+        await _fetcher.FetchAllAsync([_working.Repository], _ => { }).WaitAsync(_timeout);
 
         Assert.Null(_working.Repository.FetchError);
     }
@@ -62,10 +75,10 @@ public sealed class FetchTests : IDisposable
         // ssh which waits as for a passphrase nobody types; the arguments git adds end in the comment
         _failing.RunGit("remote", "set-url", "origin", "ssh://example.invalid/repo.git");
         _failing.RunGit("config", "core.sshCommand", "sleep 20 #");
-        var repositories = new Repositories { _failing.Repository, _working.Repository };
+        Repository[] repositories = [_failing.Repository, _working.Repository];
 
         var stopwatch = Stopwatch.StartNew();
-        await repositories.FetchAllAsync(_ => { }, CancellationToken.None, interactive: false, TimeSpan.FromSeconds(1)).WaitAsync(_timeout);
+        await _fetcher.FetchAllAsync(repositories, _ => { }, interactive: false, TimeSpan.FromSeconds(1)).WaitAsync(_timeout);
 
         Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(15), $"took {stopwatch.Elapsed}");
         Assert.Contains("took longer than 1 s", _failing.Repository.FetchError);
@@ -80,7 +93,7 @@ public sealed class FetchTests : IDisposable
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(1));
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => new Repositories { _failing.Repository }.FetchAllAsync(_ => { }, cts.Token, interactive: false, TimeSpan.FromMinutes(5)).WaitAsync(_timeout));
+            () => _fetcher.FetchAllAsync([_failing.Repository], _ => { }, interactive: false, TimeSpan.FromMinutes(5), cts.Token).WaitAsync(_timeout));
 
         Assert.Null(_failing.Repository.FetchError);
     }
@@ -90,7 +103,7 @@ public sealed class FetchTests : IDisposable
     {
         var (output, _) = await GitProcess.RunWithErrorAsync(_working.Repository,
             ["-c", "alias.env=!echo $GIT_TERMINAL_PROMPT $GCM_INTERACTIVE $SSH_ASKPASS_REQUIRE", "env"],
-            environment: Repository.NonInteractiveEnvironment).WaitAsync(_timeout);
+            environment: RepositoryFetcher.NonInteractiveEnvironment).WaitAsync(_timeout);
 
         Assert.Equal("0 never never", output.Trim());
     }
