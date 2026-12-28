@@ -38,6 +38,25 @@ public class BatchingExtensionsTests
     }
 
     [Fact]
+    public async Task BothBufferStagesPreserveOneHundredThousandItemsInOrder()
+    {
+        const int PerRepository = 5_000;
+        static async IAsyncEnumerable<int> Repository(int number)
+        {
+            await Task.Yield();
+            for (int i = 0; i < PerRepository; i++)
+                yield return number * PerRepository + i;
+        }
+
+        int next = 0;
+        await Enumerable.Range(0, 20).Select(Repository).ConcatAsync(4)
+            .ForEachInTimeSlicesAsync(value => Assert.Equal(next++, value), _timeSlice)
+            .WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Equal(100_000, next);
+    }
+
+    [Fact]
     public async Task EmptySourcePassesNoItem()
     {
         int items = 0;
@@ -45,6 +64,55 @@ public class BatchingExtensionsTests
         await Range(0).ForEachInTimeSlicesAsync(_ => items++, _timeSlice);
 
         Assert.Equal(0, items);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FullBufferReleasesProducerWhenConsumerStops(bool cancel)
+    {
+        using var cts = new CancellationTokenSource();
+        using var full = new ManualResetEventSlim();
+        int produced = 0;
+        bool disposed = false;
+
+        async IAsyncEnumerable<int> Many()
+        {
+            await Task.Yield();
+            try
+            {
+                for (int i = 0; i < 10_000; i++)
+                {
+                    // One delivered item, one waiting writer and a full channel.
+                    if (++produced == BatchingExtensions.BufferCapacity + 2)
+                        full.Set();
+                    yield return i;
+                }
+            }
+            finally
+            {
+                disposed = true;
+            }
+        }
+
+        void Stop(int item)
+        {
+            Assert.Equal(0, item);
+            Assert.True(full.Wait(TimeSpan.FromSeconds(30)));
+            if (cancel)
+                cts.Cancel();
+            else
+                throw new InvalidOperationException("consumer failed");
+        }
+
+        var task = Many().ForEachInTimeSlicesAsync(Stop, _timeSlice, cts.Token).WaitAsync(TimeSpan.FromSeconds(30));
+        if (cancel)
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => task);
+        else
+            Assert.Equal("consumer failed", (await Assert.ThrowsAsync<InvalidOperationException>(() => task)).Message);
+
+        Assert.True(disposed);
+        Assert.Equal(BatchingExtensions.BufferCapacity + 2, produced);
     }
 
     [Fact]

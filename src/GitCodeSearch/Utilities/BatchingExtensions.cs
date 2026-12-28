@@ -10,6 +10,8 @@ namespace GitCodeSearch.Utilities;
 
 internal static class BatchingExtensions
 {
+    internal const int BufferCapacity = 512;
+
     /// <summary>
     /// Enumerates <paramref name="source"/> on the thread pool and passes its items in order to <paramref name="onItem"/>
     /// in the context of the caller. After every <paramref name="timeSlice"/> of work the caller's thread is yielded
@@ -19,16 +21,21 @@ internal static class BatchingExtensions
     public static async Task ForEachInTimeSlicesAsync<T>(this IAsyncEnumerable<T> source, Action<T> onItem, TimeSpan timeSlice,
         CancellationToken cancellationToken = default)
     {
-        var channel = Channel.CreateUnbounded<T>(new UnboundedChannelOptions { SingleReader = true, SingleWriter = true });
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var channel = Channel.CreateBounded<T>(new BoundedChannelOptions(BufferCapacity) { SingleReader = true, SingleWriter = true });
 
         var producer = Task.Run(async () =>
         {
             try
             {
-                await foreach (var item in source.WithCancellation(cancellationToken).ConfigureAwait(false))
+                await foreach (var item in source.WithCancellation(stop.Token).ConfigureAwait(false))
                 {
-                    channel.Writer.TryWrite(item);
+                    await channel.Writer.WriteAsync(item, stop.Token).ConfigureAwait(false);
                 }
+            }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested)
+            {
+                // The consumer reports its own error or cancellation after the producer exits.
             }
             finally
             {
@@ -36,7 +43,23 @@ internal static class BatchingExtensions
             }
         }, CancellationToken.None);
 
-        var reader = channel.Reader;
+        try
+        {
+            await DeliverAsync(channel.Reader, onItem, timeSlice, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            // If onItem throws, a writer blocked on a full channel must still be released.
+            if (!producer.IsCompleted)
+                await stop.CancelAsync().ConfigureAwait(false);
+            await producer.ConfigureAwait(false);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+    }
+
+    private static async Task DeliverAsync<T>(ChannelReader<T> reader, Action<T> onItem, TimeSpan timeSlice, CancellationToken cancellationToken)
+    {
         var slice = new Stopwatch();
 
         // onItem runs in the context of the caller
@@ -57,10 +80,6 @@ internal static class BatchingExtensions
                 }
             }
         }
-
-        await producer
-            .ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
     }
 
     private static async Task YieldAsync()

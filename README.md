@@ -25,7 +25,8 @@ It is built for people who work with dozens of repositories side by side and wan
 ### Results
 
 - Grouped by repository and file, with the match highlighted in every line, including the first line of UTF-8 files with a byte order mark.
-- A summary of results, files, repositories and search time, and a filter that narrows the results without running git again.
+- A summary of results, files, repositories and search time, and a filter that narrows the results without running git again. While a search runs, new matches update the filtered count as they arrive.
+- Searches buffer a limited number of pending results. All displayed results remain available for navigation and export.
 - With tabs enabled, changing the branch, search type, file filter or other search options keeps the previous results in a separate tab. Hover over a tab to see its options. Repeating the same search refreshes its tab. Starting a new search cancels the previous one, and the timer follows the new search.
 - When you expand several inactive repositories, their results replace the counts one repository at a time. If the last match has disappeared, the old count is removed.
 - File names colored by type; the colors are configurable (see [Settings](#settings)).

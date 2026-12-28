@@ -7,6 +7,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Data;
 
 namespace GitCodeSearch.Tests;
@@ -114,6 +116,42 @@ public sealed class ResultGroupingTests : IDisposable
         search.Results.Add(Hit(_third, "c", 9));
 
         Assert.Equal(["first/a: 8", "third/c: 9"], Groups(search));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FilterEditsAndReplacementsKeepTheViewAndSummaryInSync(bool grouped)
+    {
+        using var search = Create();
+        search.IsGrouped = grouped;
+        search.ResultFilter = "alpha";
+        await search.RunSearchAsync(_ =>
+        {
+            search.Results.Add(Hit(_first, "alpha", 1));
+            search.Results.Add(Hit(_second, "beta", 2));
+            return Task.CompletedTask;
+        }, CancellationToken.None);
+        Assert.StartsWith("1 of 2 results", search.Summary);
+        Assert.Equal("1", Line(Assert.Single(View(search).Cast<object>())));
+        search.ResultFilter = "beta";
+        Assert.Equal("2", Line(Assert.Single(View(search).Cast<object>())));
+        await search.RunSearchAsync(_ =>
+        {
+            search.Results[1] = Hit(_second, "gamma", 3);
+            return Task.CompletedTask;
+        }, CancellationToken.None);
+        Assert.StartsWith("0 of 2 results", search.Summary);
+        Assert.True(search.IsEmptyStateVisible);
+        Assert.Empty(View(search).Cast<object>());
+        search.Results.Insert(0, Hit(_third, "beta", 4));
+        Assert.Equal("4", Line(Assert.Single(View(search).Cast<object>())));
+        search.Results.RemoveAt(0);
+        Assert.Empty(View(search).Cast<object>());
+        search.ResultFilter = "";
+        Assert.StartsWith("2 results", search.Summary);
+        Assert.False(search.IsEmptyStateVisible);
+        Assert.Equal(2, View(search).Count);
     }
 
     [Fact]

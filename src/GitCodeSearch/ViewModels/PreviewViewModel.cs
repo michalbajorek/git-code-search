@@ -173,7 +173,18 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
 
     private static int IndexOf(IReadOnlyList<FileContentSearchResult> hits, FileContentSearchResult searchResult)
     {
-        for (int i = 0; i < hits.Count; i++)
+        int low = 0;
+        int high = hits.Count;
+        while (low < high)
+        {
+            int middle = low + (high - low) / 2;
+            if (hits[middle].Line < searchResult.Line)
+                low = middle + 1;
+            else
+                high = middle;
+        }
+
+        for (int i = low; i < hits.Count && hits[i].Line == searchResult.Line; i++)
         {
             if (ReferenceEquals(hits[i], searchResult))
                 return i;

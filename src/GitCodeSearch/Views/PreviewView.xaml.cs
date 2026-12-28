@@ -116,7 +116,7 @@ internal partial class PreviewView : UserControl
         if (WebView.CoreWebView2 != null && DataContext is PreviewViewModel viewModel)
         {
             string javaScript = viewModel.SharesContentWith(_loadedViewModel)
-                ? CreateJavascriptToShowHit(viewModel)
+                ? CreateJavascriptToShowHit(viewModel, _loadedViewModel!)
                 : CreateJavascriptToLoadContent(viewModel);
             _loadedViewModel = viewModel;
             await WebView.ExecuteScriptAsync(javaScript)
@@ -139,10 +139,11 @@ internal partial class PreviewView : UserControl
                                            '{expression}', {matchCase}, {isRegex}, {SerializeHits(viewModel)})";
     }
 
-    private static string CreateJavascriptToShowHit(PreviewViewModel viewModel)
+    internal static string CreateJavascriptToShowHit(PreviewViewModel viewModel, PreviewViewModel previous)
     {
         FileContentSearchResult searchResult = viewModel.SearchResult;
-        return $"showHit({searchResult.Line}, {searchResult.Column}, {searchResult.Length}, {SerializeHits(viewModel)})";
+        string hits = ReferenceEquals(previous.Hits, viewModel.Hits) ? "null" : SerializeHits(viewModel);
+        return $"showHit({searchResult.Line}, {searchResult.Column}, {searchResult.Length}, {hits})";
     }
 
     private static string SerializeHits(PreviewViewModel viewModel)

@@ -11,6 +11,8 @@ namespace GitCodeSearch.Utilities;
 
 internal static class OrderedParallel
 {
+    internal const int BufferCapacity = 256;
+
     /// <summary>
     /// Returns the items of the sources one source after another, as if they were read one by one, while up to
     /// <paramref name="maxParallel"/> of them are read on the thread pool. The items of the source whose turn it is come
@@ -20,17 +22,36 @@ internal static class OrderedParallel
     public static async IAsyncEnumerable<T> ConcatAsync<T>(this IEnumerable<IAsyncEnumerable<T>> sources, int maxParallel,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxParallel);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         using var slots = new SemaphoreSlim(maxParallel);
-        List<(ChannelReader<T> Items, Task Reading)> started = [.. sources.Select(source => Start(source, slots, stop.Token))];
+        using var remaining = sources.GetEnumerator();
+        Queue<(ChannelReader<T> Items, Task Reading)> started = new();
 
         try
         {
-            foreach (var (items, _) in started)
+            // Let short searches free slots behind a slow first repository, but also bound
+            // the number of completed channels waiting for their turn.
+            bool exhausted = false;
+            while (true)
             {
-                await foreach (var item in items.ReadAllAsync(cancellationToken)
-                    .ConfigureAwait(false))
+                while (!exhausted && started.Count < 2L * maxParallel)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (remaining.MoveNext())
+                        started.Enqueue(Start(remaining.Current, slots, stop.Token));
+                    else
+                        exhausted = true;
+                }
+
+                if (!started.TryPeek(out var current))
+                    yield break;
+
+                await foreach (var item in current.Items.ReadAllAsync(cancellationToken).ConfigureAwait(false))
                     yield return item;
+
+                await current.Reading.ConfigureAwait(false);
+                started.Dequeue();
             }
         }
         finally
@@ -45,7 +66,7 @@ internal static class OrderedParallel
 
     private static (ChannelReader<T> Items, Task Reading) Start<T>(IAsyncEnumerable<T> source, SemaphoreSlim slots, CancellationToken cancellationToken)
     {
-        var channel = Channel.CreateUnbounded<T>(new UnboundedChannelOptions { SingleReader = true, SingleWriter = true });
+        var channel = Channel.CreateBounded<T>(new BoundedChannelOptions(BufferCapacity) { SingleReader = true, SingleWriter = true });
 
         // queued here rather than on the thread pool, so the sources begin in their order
         var slot = slots.WaitAsync(cancellationToken);
@@ -70,7 +91,7 @@ internal static class OrderedParallel
 
                 await foreach (var item in source.WithCancellation(cancellationToken)
                     .ConfigureAwait(false))
-                    writer.TryWrite(item);
+                    await writer.WriteAsync(item, cancellationToken).ConfigureAwait(false);
             }
             finally
             {

@@ -67,6 +67,8 @@ internal class SearchViewModel : ViewModelBase, IDisposable
         Results.CollectionChanged += (s, e) =>
         {
             _counts.Apply(e, Results);
+            _fileHits.Apply(e, Results);
+            _filterIndex?.Apply(e, Results);
             // before the view, which gets the list in UpdateGrouping and so handles its changes after this
             _order.Apply(e, Results);
             ScheduleSummaryUpdate();
@@ -172,14 +174,21 @@ internal class SearchViewModel : ViewModelBase, IDisposable
         get;
         set
         {
+            if (field == value)
+                return;
+
             SetField(ref field, value);
-            CollectionViewSource.GetDefaultView(Results).Filter = string.IsNullOrEmpty(value) ? null : item => MatchesFilter(item, value);
+            if (string.IsNullOrEmpty(value))
+                _filterIndex = null;
+            else
+                (_filterIndex ??= new ResultFilterIndex()).SetFilter(value, Results);
+
+            CollectionViewSource.GetDefaultView(Results).Filter = _filterIndex == null ? null : _filterIndex.Includes;
             UpdateSummary();
         }
     } = string.Empty;
 
-    private static bool MatchesFilter(object item, string filter) =>
-        item.ToString()?.Contains(filter, StringComparison.OrdinalIgnoreCase) == true;
+    private ResultFilterIndex? _filterIndex;
 
     /// <summary>
     /// Results arrive one by one, the summary is counted once per batch.
@@ -201,13 +210,13 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     /// Kept up to date by every change of <see cref="Results"/>, see <see cref="ResultCounts"/>.
     /// </summary>
     private readonly ResultCounts _counts = new();
+    private readonly FileHitIndex _fileHits = new();
 
     private void UpdateSummary()
     {
         int hits = _counts.Hits;
         HitCount = hits;
-        // only a filter needs to look at every result, it is used on the results of a search rather than while it runs
-        int shown = string.IsNullOrEmpty(ResultFilter) ? hits : Results.Count(r => ResultCounts.IsHit(r) && MatchesFilter(r, ResultFilter));
+        int shown = _filterIndex?.Hits ?? hits;
         int files = _counts.Files;
         int repositories = _counts.Repositories;
 
@@ -423,10 +432,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
     private async Task<PreviewViewModel> CreateFilePreviewAsync(FileContentSearchResult searchResult, CancellationToken cancellationToken)
     {
-        var hits = Results.OfType<FileContentSearchResult>()
-            .Where(r => r.Query == searchResult.Query && r.Path == searchResult.Path)
-            .OrderBy(r => r.Line)
-            .ToList();
+        var hits = _fileHits.GetHits(searchResult);
 
         void navigate(int direction) => AdjacentResultRequested?.Invoke(searchResult, direction);
 

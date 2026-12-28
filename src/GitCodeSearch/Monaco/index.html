@@ -74,6 +74,7 @@
         monaco.editor.defineTheme('pastels-on-dark', PastelsOnDark);
 
         var hitDecorations = editor.createDecorationsCollection();
+        var currentHit = editor.createDecorationsCollection();
         var flashDecorations = editor.createDecorationsCollection();
         var flashTimer = null;
         var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -111,28 +112,41 @@
         }
 
         function showHit(line, column, searchLength, hits) {
-        hitDecorations.set(hits.map(function (hit) {
-            var isCurrent = hit.line === line;
-            return {
-                range: new monaco.Range(hit.line, 1, hit.line, 1),
+            // Moving within an unchanged file only moves the current line.
+            if (hits !== null) {
+                hitDecorations.set(hits.map(function (hit) {
+                    return {
+                        range: new monaco.Range(hit.line, 1, hit.line, 1),
+                        options: {
+                            isWholeLine: true,
+                            className: 'search-hit-line',
+                            overviewRuler: {
+                                color: 'rgba(255, 190, 0, 0.8)',
+                                position: monaco.editor.OverviewRulerLane.Full
+                            }
+                        }
+                    };
+                }).concat(hits.map(function (hit) {
+                    return {
+                        range: new monaco.Range(hit.line, hit.column, hit.line, hit.column + hit.length),
+                        options: { inlineClassName: 'search-hit-text' }
+                    };
+                })));
+            }
+            currentHit.set([{
+                range: new monaco.Range(line, 1, line, 1),
                 options: {
                     isWholeLine: true,
-                    className: isCurrent ? 'search-hit-current-line' : 'search-hit-line',
+                    className: 'search-hit-current-line',
                     overviewRuler: {
-                        color: isCurrent ? 'rgba(255, 140, 0, 1)' : 'rgba(255, 190, 0, 0.8)',
+                        color: 'rgba(255, 140, 0, 1)',
                         position: monaco.editor.OverviewRulerLane.Full
                     }
                 }
-            };
-        }).concat(hits.map(function (hit) {
-            return {
-                range: new monaco.Range(hit.line, hit.column, hit.line, hit.column + hit.length),
-                options: { inlineClassName: 'search-hit-text' }
-            };
-        })));
-        editor.revealLineInCenter(line);
-        editor.setSelection(new monaco.Range(line, column, line, column + searchLength));
-        flashLine(line);
+            }]);
+            editor.revealLineInCenter(line);
+            editor.setSelection(new monaco.Range(line, column, line, column + searchLength));
+            flashLine(line);
         }
     </script>
 </body>

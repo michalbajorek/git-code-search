@@ -145,6 +145,60 @@ public class OrderedParallelTests
     }
 
     [Fact]
+    public async Task LaterSourceBlocksAtCapacityAndStopsWhenTheReaderLeaves()
+    {
+        int produced = 0;
+        bool disposed = false;
+        var full = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        async IAsyncEnumerable<int> Many()
+        {
+            await Task.Yield();
+            try
+            {
+                for (int i = 0; i < 10_000; i++)
+                {
+                    if (++produced == OrderedParallel.BufferCapacity + 1)
+                        full.SetResult();
+                    yield return i;
+                }
+            }
+            finally
+            {
+                disposed = true;
+            }
+        }
+
+        var sources = new Sources(1);
+        var reader = sources.All.Append(Many()).ConcatAsync(2).GetAsyncEnumerator();
+        Assert.True(await reader.MoveNextAsync().AsTask().WaitAsync(_timeout));
+        await full.Task.WaitAsync(_timeout);
+        await reader.DisposeAsync().AsTask().WaitAsync(_timeout);
+
+        Assert.True(disposed);
+        Assert.Equal(OrderedParallel.BufferCapacity + 1, produced);
+    }
+
+    [Fact]
+    public async Task SlowFirstSourceBoundsTheNumberOfWaitingRepositories()
+    {
+        var sources = new Sources(100);
+        for (int i = 1; i < 100; i++)
+            sources.Finish(i);
+
+        await using var reader = sources.All.ConcatAsync(2).GetAsyncEnumerator();
+        Assert.True(await reader.MoveNextAsync().AsTask().WaitAsync(_timeout));
+        await sources.StartOf(3);
+        Assert.False(sources.HasStarted(4));
+
+        sources.Finish(0);
+        List<int> remaining = [];
+        while (await reader.MoveNextAsync().AsTask().WaitAsync(_timeout))
+            remaining.Add(reader.Current);
+        Assert.Equal(Enumerable.Range(0, 200).Skip(1).Select(i => i / 2), remaining);
+    }
+
+    [Fact]
     public async Task LeavingEarlyStopsTheSources()
     {
         var sources = new Sources(2);

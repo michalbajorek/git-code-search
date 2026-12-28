@@ -73,6 +73,8 @@ internal record FileContentSearchResult(string Text, string Path, int Line, int 
             ? ["blame", "--porcelain", "-L", $"{line},{line}", "--", path]
             : ["blame", "--porcelain", "-L", $"{line},{line}", revision, "--", path];
 
+    internal string Location => $"\"{FullPath}\":{Line}:{Column}";
+
     public override string ToString() => $"\"{FullPath}\":{Line}:{Column} {Text}";
 }
 

@@ -4,6 +4,7 @@ using GitCodeSearch.ViewModels;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Collections.Specialized;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows;
@@ -33,9 +34,12 @@ internal partial class SearchView : UserControl
     /// </summary>
     private readonly DispatcherTimer _previewTimer = new() { Interval = TimeSpan.FromMilliseconds(150) };
 
+    private readonly ResultNavigation _navigation = new();
+
     public SearchView()
     {
         InitializeComponent();
+        ((INotifyCollectionChanged)ResultsListBox.Items).CollectionChanged += (_, _) => _navigation.Invalidate();
         DataContextChanged += SearchView_DataContextChanged;
         _previewTimer.Tick += PreviewTimer_Tick;
     }
@@ -63,6 +67,7 @@ internal partial class SearchView : UserControl
     /// </summary>
     private void SearchView_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
+        _navigation.Invalidate();
         if (e.OldValue is SearchViewModel oldViewModel)
             oldViewModel.AdjacentResultRequested -= SelectAdjacentFileContentResult;
         if (e.NewValue is SearchViewModel newViewModel)
@@ -102,6 +107,7 @@ internal partial class SearchView : UserControl
         if (CollectionViewSource.GetDefaultView(ResultsListBox.ItemsSource)?.Groups is not { } groups)
             return;
 
+        _navigation.Invalidate();
         foreach (var group in AllGroups(groups))
             _collapsedGroups.AddOrUpdate(group, new StrongBox<bool>(!isExpanded(group)));
 
@@ -175,6 +181,7 @@ internal partial class SearchView : UserControl
         if (e.OriginalSource != sender || sender is not Expander { DataContext: CollectionViewGroup group } expander)
             return;
 
+        _navigation.Invalidate();
         _collapsedGroups.AddOrUpdate(group, new StrongBox<bool>(!expander.IsExpanded));
     }
 
@@ -185,18 +192,11 @@ internal partial class SearchView : UserControl
     public void SelectAdjacentResult(int direction, object? current = null, bool fileContentOnly = false, bool focus = true)
     {
         current ??= ResultsListBox.SelectedItem;
-        var items = GetDisplayedItems(CollectionViewSource.GetDefaultView(ResultsListBox.ItemsSource))
-            .Where(item => !fileContentOnly || item is FileContentSearchResult || item == current)
-            .ToList();
-        if (items.Count == 0)
+        var view = CollectionViewSource.GetDefaultView(ResultsListBox.ItemsSource);
+        var item = _navigation.Adjacent(GetDisplayedItems(view), current, direction, fileContentOnly);
+        if (item == null)
             return;
 
-        int index = items.IndexOf(current);
-        index = index < 0
-            ? (direction > 0 ? 0 : items.Count - 1)
-            : (index + direction + items.Count) % items.Count;
-
-        var item = items[index];
         ResultsListBox.SelectedItem = item;
         ResultsListBox.ScrollIntoView(item);
         if (focus)
