@@ -11,6 +11,13 @@ internal sealed class LatestRequest
 {
     private CancellationTokenSource? _current;
 
+    // Closing a background tab must not cancel a newer preview in the selected tab.
+    public void Cancel(CancellationToken request)
+    {
+        if (_current?.Token == request)
+            _current.Cancel();
+    }
+
     /// <summary>
     /// Cancels the previous request and returns the token of the new one, cancelled also with <paramref name="cancellationToken"/>:
     /// a request whose token is not cancelled is the latest.

@@ -19,7 +19,7 @@ internal sealed class MainViewModel(
     ISettingsViewModelFactory settingsViewModelFactory,
     IBranchProvider branchProvider,
     IRepositoryFetcher repositoryFetcher,
-    MessageBarViewModel messageBar) : ViewModelBase, IPreviewHost
+    MessageBarViewModel messageBar, Settings settings) : ViewModelBase, IPreviewHost
 {
     public MessageBarViewModel MessageBar { get; } = messageBar;
 
@@ -33,8 +33,8 @@ internal sealed class MainViewModel(
 
     public bool IsPreviewVisible
     {
-        get => Settings.Current.ShowPreview;
-        set => SetField(ref Settings.Current.ShowPreview, value);
+        get => settings.ShowPreview;
+        set => SetField(ref settings.ShowPreview, value);
     }
 
     public PreviewViewModel? FilePreview
@@ -92,20 +92,20 @@ internal sealed class MainViewModel(
 
     public bool IsCaseSensitive
     {
-        get => Settings.Current.IsCaseSensitive;
-        set => SetField(ref Settings.Current.IsCaseSensitive, value);
+        get => settings.IsCaseSensitive;
+        set => SetField(ref settings.IsCaseSensitive, value);
     }
 
     public bool IsRegex
     {
-        get => Settings.Current.IsRegex;
-        set => SetField(ref Settings.Current.IsRegex, value);
+        get => settings.IsRegex;
+        set => SetField(ref settings.IsRegex, value);
     }
 
     public bool IsWholeWord
     {
-        get => Settings.Current.IsWholeWord;
-        set => SetField(ref Settings.Current.IsWholeWord, value);
+        get => settings.IsWholeWord;
+        set => SetField(ref settings.IsWholeWord, value);
     }
 
     public bool IsWholeWordAvailable => SearchType == SearchType.FileContent;
@@ -117,16 +117,16 @@ internal sealed class MainViewModel(
 
     public Branch Branch
     {
-        get => Settings.Current.Branch;
-        set => SetField(ref Settings.Current.Branch, value);
+        get => settings.Branch;
+        set => SetField(ref settings.Branch, value);
     }
 
     public SearchType SearchType
     {
-        get => Settings.Current.SearchType;
+        get => settings.SearchType;
         set
         {
-            SetField(ref Settings.Current.SearchType, value);
+            SetField(ref settings.SearchType, value);
             RaisePropertyChanged(nameof(IsAuthorVisible));
             RaisePropertyChanged(nameof(IsWholeWordAvailable));
             RaisePropertyChanged(nameof(IsFileFilterVisible));
@@ -141,15 +141,15 @@ internal sealed class MainViewModel(
     {
         get
         {
-            int activeCount = Settings.Current.Repositories.Count(r => r.Active);
+            int activeCount = settings.Repositories.Count(r => r.Active);
             return $"{SearchType.GetDescription()} in {TextFormat.Plural(activeCount, "repository", "repositories")}";
         }
     }
 
     public string Pattern
     {
-        get => Settings.Current.Pattern;
-        set => SetField(ref Settings.Current.Pattern, value);
+        get => settings.Pattern;
+        set => SetField(ref settings.Pattern, value);
     }
 
     public bool IsFileFilterVisible => SearchType is SearchType.FileContent or SearchType.CodeHistory;
@@ -166,25 +166,25 @@ internal sealed class MainViewModel(
     {
         get;
         private set => SetField(ref field, value);
-    } = [with(Settings.Current.SearchHistory)];
+    } = [with(settings.SearchHistory)];
 
     public SearchController SearchController => field ??= searchControllerFactory.Create(UpdateCurrentRepository);
 
-    public RepositoryStatusViewModel RepositoryStatus => field ??= new RepositoryStatusViewModel(repositoryFetcher, () => !FetchAllCommand.IsRunning);
+    public RepositoryStatusViewModel RepositoryStatus => field ??= new RepositoryStatusViewModel(settings, repositoryFetcher, () => !FetchAllCommand.IsRunning);
 
     public ObservableCollection<Branch> Branches { get; } = [Branch.Empty];
 
     public async Task UpdateBranchesAsync()
     {
         var currentBranch = Branch;
-        var branches = await branchProvider.GetVisibleBranchesAsync(Settings.Current.Repositories.ToList())
+        var branches = await branchProvider.GetVisibleBranchesAsync(settings.Repositories.ToList())
             .ConfigureAwait(true);
 
         Branches.Clear();
         Branches.Add(Branch.Empty);
 
         var selected = currentBranch.Resolve(branches);
-        var favourites = Settings.Current.FavouriteBranches.Select(b => b.Resolve(branches)).Distinct().ToList();
+        var favourites = settings.FavouriteBranches.Select(b => b.Resolve(branches)).Distinct().ToList();
         foreach (var branch in favourites)
         {
             branch.IsFavourite = true;
@@ -225,7 +225,7 @@ internal sealed class MainViewModel(
 
     private void StartRepositoryProgress()
     {
-        RepositoryCount = Settings.Current.Repositories.Count;
+        RepositoryCount = settings.Repositories.Count;
         ProcessedRepositories = 0;
     }
 
@@ -262,9 +262,9 @@ internal sealed class MainViewModel(
             viewModel.SelectedSection = shown;
         var view = new SettingsView { DataContext = viewModel };
 
-        var size = Settings.Current.SettingsWindow;
+        var size = settings.SettingsWindow;
         bool accepted = DialogHelper.ShowDialog(view, "Settings", size?.Width ?? 1000, size?.Height ?? 640, 760, 480,
-            window => Settings.Current.SettingsWindow = window.WindowState == WindowState.Normal
+            window => settings.SettingsWindow = window.WindowState == WindowState.Normal
                 ? new WindowPlacement(0, 0, window.ActualWidth, window.ActualHeight, false)
                 : new WindowPlacement(0, 0, window.RestoreBounds.Width, window.RestoreBounds.Height, true));
         viewModel.CancelStatus();
@@ -295,7 +295,7 @@ internal sealed class MainViewModel(
     {
         RepositoryStatus.CancelAutoFetch();
         StartRepositoryProgress();
-        await repositoryFetcher.FetchAllAsync(Settings.Current.Repositories.ToList(), UpdateCurrentRepository, cancellationToken: cancellationToken)
+        await repositoryFetcher.FetchAllAsync(settings.Repositories.ToList(), UpdateCurrentRepository, cancellationToken: cancellationToken)
             .ConfigureAwait(true);
         await RepositoryStatus.RefreshAsync()
             .ConfigureAwait(true);
@@ -313,8 +313,8 @@ internal sealed class MainViewModel(
 
     private void UpdateSearchHistory()
     {
-        Settings.Current.SearchHistory.Add(SearchController.SearchText);
-        SearchHistory = [with(Settings.Current.SearchHistory)];
+        settings.SearchHistory.Add(SearchController.SearchText);
+        SearchHistory = [with(settings.SearchHistory)];
     }
 
     /// <summary>
@@ -348,11 +348,11 @@ internal sealed class MainViewModel(
     /// <param name="clipboard">The text of the clipboard, null when it holds none.</param>
     public void OnGlobalHotKey(string? clipboard)
     {
-        if (!Settings.Current.PasteClipboardOnHotKey || ClipboardSearchText.Prepare(clipboard, IsRegex) is not { } text)
+        if (!settings.PasteClipboardOnHotKey || ClipboardSearchText.Prepare(clipboard, IsRegex) is not { } text)
             return;
 
         SearchController.SearchText = text;
-        if (Settings.Current.SearchOnHotKey)
+        if (settings.SearchOnHotKey)
             StartSearch();
     }
 
@@ -368,7 +368,7 @@ internal sealed class MainViewModel(
 
     public ICommand OpenSettingsSectionCommand => field ??= new RelayCommand<SettingsViewModel.SettingsSection>(section => SettingsAsync(section));
 
-    public CommandPaletteViewModel CommandPalette => field ??= new CommandPaletteViewModel(GetPaletteCommands, Settings.Current.RecentPaletteCommands);
+    public CommandPaletteViewModel CommandPalette => field ??= new CommandPaletteViewModel(GetPaletteCommands, settings.RecentPaletteCommands);
 
     /// <summary>
     /// Opens the palette; the window places it and moves the focus into it when <see cref="CommandPaletteViewModel.IsOpen"/> changes.
@@ -377,7 +377,7 @@ internal sealed class MainViewModel(
 
     private ICommand SetThemeCommand => field ??= new RelayCommand<AppTheme>(theme =>
     {
-        Settings.Current.Theme = theme;
+        settings.Theme = theme;
         ThemeManager.Apply(theme);
     });
 
@@ -423,7 +423,7 @@ internal sealed class MainViewModel(
         yield return new("Results", "Close all tabs", CloseAllTabsCommand);
 
         yield return new("Repositories", "Fetch all", FetchAllCommand);
-        foreach (var repository in Settings.Current.Repositories)
+        foreach (var repository in settings.Repositories)
             yield return new("Repositories", $"{(repository.Active ? "Deactivate" : "Activate")} {repository.Name}", ToggleRepositoryCommand, repository);
 
         yield return new("Settings", "Open settings", SettingsCommand, Shortcut: "Ctrl+,");
@@ -432,7 +432,7 @@ internal sealed class MainViewModel(
 
         yield return new("Application", "Exit", ExitCommand, Shortcut: "Ctrl+Q", IsRemembered: false);
 
-        foreach (var theme in Enum.GetValues<AppTheme>().Where(theme => theme != Settings.Current.Theme))
+        foreach (var theme in Enum.GetValues<AppTheme>().Where(theme => theme != settings.Theme))
             yield return new("Theme", theme.ToString(), SetThemeCommand, theme);
 
         foreach (var branch in Branches)

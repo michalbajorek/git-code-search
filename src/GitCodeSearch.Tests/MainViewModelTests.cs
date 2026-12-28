@@ -1,3 +1,4 @@
+using GitCodeSearch.Factories;
 using GitCodeSearch.Model;
 using GitCodeSearch.Services;
 using GitCodeSearch.ViewModels;
@@ -8,12 +9,31 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Tests;
 
-[Collection(nameof(SettingsCollection))]
-public sealed class MainViewModelTests : IDisposable
+public sealed class MainViewModelTests
 {
-    private readonly Settings _originalSettings = Settings.Current;
+    [Fact]
+    public void EachHostSharesSettingsOnlyWithItsOwnTabsAndSettingsWindow()
+    {
+        static ServiceProvider CreateHost() => new ServiceCollection().AddLogging().AddGitCodeSearchServices()
+            .AddSingleton<ISettingsService>(new TestSettingsService()).BuildServiceProvider();
 
-    public void Dispose() => Settings.Current = _originalSettings;
+        using var first = CreateHost();
+        using var second = CreateHost();
+        var main = first.GetRequiredService<MainViewModel>();
+        main.IsRegex = true;
+        first.GetRequiredService<Settings>().GroupResults = false;
+
+        using var tab = first.GetRequiredService<ISearchViewModelFactory>().Create("foo", "", _ => { });
+        using var other = second.GetRequiredService<ISearchViewModelFactory>().Create("foo", "", _ => { });
+        using var dialog = first.GetRequiredService<ISettingsViewModelFactory>().Create();
+
+        Assert.True(tab.Options.IsRegex);
+        Assert.False(other.Options.IsRegex);
+        Assert.False(tab.Presentation.IsGrouped);
+        Assert.False(dialog.GroupResults);
+        Assert.True(other.Presentation.IsGrouped);
+        Assert.Same(first.GetRequiredService<ISettingsService>().Current, first.GetRequiredService<Settings>());
+    }
 
     [Fact]
     public async Task RefreshResolvesOldFavouritesAndKeepsTheSelectedLocalBranch()
@@ -23,14 +43,15 @@ public sealed class MainViewModelTests : IDisposable
         repo.RunGit("branch", "-M", "feature/topic");
         repo.RunGit("branch", "hidden");
         repo.RunGit("update-ref", "refs/remotes/origin/main", "HEAD");
-        Settings.Current = new Settings
+        var settings = new Settings
         {
             Repositories = [repo.Repository],
             FavouriteBranches = [new Branch("origin/main")],
             Branch = new Branch("feature/topic"),
             InvalidBranchRegex = "^hidden$"
         };
-        using var services = new ServiceCollection().AddLogging().AddGitCodeSearchServices().BuildServiceProvider();
+        using var services = new ServiceCollection().AddLogging().AddGitCodeSearchServices()
+            .AddSingleton<ISettingsService>(new TestSettingsService(settings)).BuildServiceProvider();
         var model = services.GetRequiredService<MainViewModel>();
 
         await model.UpdateBranchesAsync().WaitAsync(TestData.GitTimeout);

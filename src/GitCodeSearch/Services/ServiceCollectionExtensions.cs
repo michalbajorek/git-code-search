@@ -4,6 +4,7 @@ using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using GitCodeSearch.Views;
 using Microsoft.Extensions.DependencyInjection;
+using System;
 
 namespace GitCodeSearch.Services
 {
@@ -13,9 +14,13 @@ namespace GitCodeSearch.Services
         {
             public IServiceCollection AddGitCodeSearchServices()
             {
+                services.AddSingleton<ISettingsService, SettingsManager>();
+                services.AddSingleton(provider => provider.GetRequiredService<ISettingsService>().Current);
                 services.AddSingleton<MainWindow>();
                 services.AddSingleton<MainViewModel>();
                 services.AddSingleton<IPreviewHost>(provider => provider.GetRequiredService<MainViewModel>());
+                // The main view model hosts previews and also needs the search factory during construction.
+                services.AddSingleton<Func<IPreviewHost>>(provider => provider.GetRequiredService<IPreviewHost>);
                 services.AddSingleton<IMessageDialogs, MessageDialogs>();
                 services.AddSingleton<MessageBarViewModel>();
                 services.AddSingleton<UserMessages>();

@@ -7,18 +7,12 @@ using System.Windows.Media;
 
 namespace GitCodeSearch.Tests;
 
-/// <summary>
-/// The file colors are read from the static <see cref="Settings.Current"/>, which these tests replace.
-/// </summary>
 [Collection(nameof(SettingsCollection))]
 public sealed class FileColorsTests : IDisposable
 {
-    private readonly Settings _originalSettings = Settings.Current;
-
     public void Dispose()
     {
-        Settings.Current = _originalSettings;
-        FileColors.Update(Settings.Current.FileColors, Settings.Current.OtherFilesColor);
+        FileColors.Update(FileColorSchemes.Default.Colors, FileColorSchemes.Default.OtherFilesColor);
     }
 
     [Theory]
@@ -153,7 +147,6 @@ public sealed class FileColorsTests : IDisposable
     [Fact]
     public void PickingASchemeFillsTheColorsAndEditingMakesThemCustom()
     {
-        Settings.Current = new Settings();
         var viewModel = TestSettingsViewModel.Create();
         Assert.Same(FileColorSchemes.Default, viewModel.SelectedScheme);
 
@@ -176,7 +169,6 @@ public sealed class FileColorsTests : IDisposable
     [Fact]
     public void InvalidColorDisablesApply()
     {
-        Settings.Current = new Settings();
         var viewModel = TestSettingsViewModel.Create();
 
         viewModel.FileColors[0].Color = "#12";
@@ -192,8 +184,7 @@ public sealed class FileColorsTests : IDisposable
     [Fact]
     public void AddsRemovesAndResetsFileColors()
     {
-        Settings.Current = new Settings { FileColors = [new(".cs", "#000000")] };
-        var viewModel = TestSettingsViewModel.Create();
+        var viewModel = TestSettingsViewModel.Create(new Settings { FileColors = [new(".cs", "#000000")] });
 
         viewModel.AddFileColorCommand.Execute(null);
         Assert.Equal(2, viewModel.FileColors.Count);

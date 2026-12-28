@@ -21,6 +21,7 @@ internal partial class App : Application, IDisposable
 {
     private readonly IHost _host;
     private readonly ILogger _logger;
+    private ISettingsService? _settings;
     private SingleInstance? _singleInstance;
 
     /// <summary>
@@ -53,14 +54,14 @@ internal partial class App : Application, IDisposable
 
         _logger.Started(AppVersion.Current, RuntimeInformation.OSDescription, RuntimeInformation.FrameworkDescription);
         // an error waits in the message bar until the window is shown
-        SettingsManager.LoadSettings(_host.Services.GetRequiredService<IUserMessages>());
-        ThemeManager.Initialize();
+        _settings = _host.Services.GetRequiredService<ISettingsService>();
+        ThemeManager.Initialize(_settings.Current);
 
         // the main window must be created on the UI thread
         await _host.StartAsync()
             .ConfigureAwait(true);
 
-        ShowMainWindow(background: e.Args.Contains(StartupRegistration.BackgroundArgument) && Settings.Current.RunInBackground);
+        ShowMainWindow(background: e.Args.Contains(StartupRegistration.BackgroundArgument) && _settings.Current.RunInBackground);
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -78,7 +79,7 @@ internal partial class App : Application, IDisposable
         if (IsFirstInstance)
         {
             // the window with the message bar is closed
-            SettingsManager.SaveSettings(new MessageBoxes());
+            _settings?.Save(new MessageBoxes());
         }
 
         _singleInstance?.Dispose();
@@ -113,7 +114,7 @@ internal partial class App : Application, IDisposable
             _logger.ApplicationCrashed(e.ExceptionObject as Exception);
 
             if (IsFirstInstance)
-                SettingsManager.SaveSettings(new MessageBoxes());
+                _settings?.Save(new MessageBoxes());
         };
     }
 

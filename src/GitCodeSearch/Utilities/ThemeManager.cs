@@ -25,6 +25,7 @@ internal static class ThemeManager
     private const string PaletteSuffix = "Palette.xaml";
 
     private static bool _isApplied;
+    private static AppTheme _theme;
     private static ResourceDictionary? _compactFluentResources;
     private static ResourceDictionary? _accentResources;
     private static ResourceDictionary? _listSelectionResources;
@@ -45,11 +46,21 @@ internal static class ThemeManager
     /// <summary>
     /// Monaco theme for previews; "auto" follows the application theme.
     /// </summary>
-    public static string PreviewTheme => Settings.Current.PreviewTheme == AutoPreviewTheme
+    public static string PreviewTheme => _previewTheme == AutoPreviewTheme
         ? (IsDark ? "vs-dark" : "vs")
-        : Settings.Current.PreviewTheme;
+        : _previewTheme;
 
-    public static void Initialize()
+    private static string _previewTheme = AutoPreviewTheme;
+
+    public static void ApplyAppearance(Settings settings)
+    {
+        _previewTheme = settings.PreviewTheme;
+        FileColors.Update(settings.FileColors, settings.OtherFilesColor);
+        Apply(settings.Theme);
+        ApplyAccent(settings.AccentColor);
+    }
+
+    public static void Initialize(Settings settings)
     {
         EventManager.RegisterClassHandler(typeof(TextBox), FrameworkElement.LoadedEvent, new RoutedEventHandler(CompactFluentTemplatePart));
         EventManager.RegisterClassHandler(typeof(TabItem), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(CompactFluentTemplatePart));
@@ -58,8 +69,7 @@ internal static class ThemeManager
         EventManager.RegisterClassHandler(typeof(Grid), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(CompactFluentTemplatePart));
         FocusUnderline.Register();
 
-        Apply(Settings.Current.Theme);
-        ApplyAccent(Settings.Current.AccentColor);
+        ApplyAppearance(settings);
 
         SystemEvents.UserPreferenceChanged += (s, e) =>
         {
@@ -68,7 +78,7 @@ internal static class ThemeManager
 
             Application.Current?.Dispatcher.BeginInvoke(() =>
             {
-                if (Settings.Current.Theme == AppTheme.System)
+                if (_theme == AppTheme.System)
                     Apply(AppTheme.System);
 
                 // the Windows accent color was perhaps changed
@@ -87,6 +97,7 @@ internal static class ThemeManager
         if (Application.Current == null)
             return;
 
+        _theme = theme;
         bool dark = theme == AppTheme.Dark || (theme == AppTheme.System && IsSystemDark());
         if (_isApplied && dark == IsDark)
             return;

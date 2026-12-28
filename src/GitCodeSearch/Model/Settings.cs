@@ -132,6 +132,4 @@ internal class Settings
     public int AutoFetchInterval { get; set; }
 
     public List<Branch> FavouriteBranches { get; set; } = [];
-
-    public static Settings Current { get; set; } = new Settings();
 }

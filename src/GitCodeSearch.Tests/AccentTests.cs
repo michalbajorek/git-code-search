@@ -112,20 +112,11 @@ public class AccentSettingTests
     }
 }
 
-/// <summary>
-/// The view model reads the static <see cref="Settings.Current"/>, which these tests replace.
-/// </summary>
-[Collection(nameof(SettingsCollection))]
-public sealed class AccentSettingsViewModelTests : IDisposable
+public sealed class AccentSettingsViewModelTests
 {
-    private readonly Settings _originalSettings = Settings.Current;
-
-    public void Dispose() => Settings.Current = _originalSettings;
-
     private static SettingsViewModel Create(string accent)
     {
-        Settings.Current = new Settings { AccentColor = accent };
-        return TestSettingsViewModel.Create();
+        return TestSettingsViewModel.Create(new Settings { AccentColor = accent });
     }
 
     private static string[] Selected(SettingsViewModel viewModel) =>

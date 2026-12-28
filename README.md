@@ -20,7 +20,7 @@ It is built for people who work with dozens of repositories side by side and wan
 - **File filter** with patterns such as `*.cs;*.csproj`.
 - **Branch** selection shows the working tree, local branches such as `feature/topic (local)`, and remote branches such as `origin/main`. Favourite branches come first.
 - A commit search skips repositories without the selected branch, even if a file has the same name as the branch.
-- Searches run in all **active** repositories; inactive ones can still report how many matches they have, and a double click searches them too.
+- Searches use the repository paths, active selections and options in effect when the search starts. Inactive repositories can still report how many matches they have, and a double click searches them with the same options.
 
 ### Results
 

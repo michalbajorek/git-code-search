@@ -1,3 +1,4 @@
+using GitCodeSearch.Model;
 using GitCodeSearch.Services.Implementations;
 using GitCodeSearch.ViewModels;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -9,10 +10,11 @@ namespace GitCodeSearch.Tests;
 /// </summary>
 internal static class TestSettingsViewModel
 {
-    public static SettingsViewModel Create()
+    public static SettingsViewModel Create(Settings? settings = null)
     {
+        var service = new TestSettingsService(settings);
         var regexProvider = new RegexProvider(NullLogger<RegexProvider>.Instance);
-        return new SettingsViewModel(new RecordedMessages(), new RecordedLauncher(), new BranchProvider(regexProvider),
-            new RepositoryFetcher(), regexProvider);
+        return new SettingsViewModel(new RecordedMessages(), new RecordedLauncher(), new BranchProvider(regexProvider, service.Current),
+            new RepositoryFetcher(), regexProvider, service);
     }
 }

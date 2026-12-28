@@ -5,11 +5,11 @@ using System;
 
 namespace GitCodeSearch.Factories;
 
-internal class SearchControllerFactory(ISearchViewModelFactory searchViewModelFactory) : ISearchControllerFactory
+internal class SearchControllerFactory(ISearchViewModelFactory searchViewModelFactory, Settings settings) : ISearchControllerFactory
 {
     public SearchController Create(Action<Repository?> OnRepositorySearch)
     {
-        var searchController = new SearchController(OnRepositorySearch, searchViewModelFactory);
+        var searchController = new SearchController(OnRepositorySearch, searchViewModelFactory, settings);
         ThemeManager.ThemeChanged += searchController.RefreshResults;
         return searchController;
     }

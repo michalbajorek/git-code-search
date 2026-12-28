@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Services.Implementations;
 
-internal class BranchProvider(IRegexProvider regexProvider) : IBranchProvider
+internal class BranchProvider(IRegexProvider regexProvider, Settings settings) : IBranchProvider
 {
     private const int MaxParallelBranchQueries = 4;
 
@@ -38,7 +38,7 @@ internal class BranchProvider(IRegexProvider regexProvider) : IBranchProvider
 
     public async Task<HashSet<string>> GetVisibleBranchesAsync(IReadOnlyList<Repository> repositories, CancellationToken cancellationToken = default)
     {
-        regexProvider.TryCreate(Settings.Current.InvalidBranchRegex, out var invalidBranchNameRegex, out _);
+        regexProvider.TryCreate(settings.InvalidBranchRegex, out var invalidBranchNameRegex, out _);
 
         var branches = await GetAllBranchesAsync(repositories, cancellationToken)
             .ConfigureAwait(false);

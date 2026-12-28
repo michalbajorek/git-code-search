@@ -1,19 +1,24 @@
 ﻿using GitCodeSearch.Model;
+using GitCodeSearch.Services;
 using GitCodeSearch.ViewModels;
 using System;
 using System.IO;
 using System.Text.Json;
-using System.Windows;
 
 namespace GitCodeSearch.Utilities;
 
-internal static class SettingsManager
+internal sealed class SettingsManager : ISettingsService
 {
     public static readonly string SettingsFilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".gitcodesearch");
 
-    public static void LoadSettings(IUserMessages messages)
+    private readonly string _path;
+
+    public SettingsManager(IUserMessages messages) : this(SettingsFilePath, messages) { }
+
+    internal SettingsManager(string path, IUserMessages messages)
     {
-        Settings.Current = Load(SettingsFilePath, out string? error);
+        _path = path;
+        Current = Load(path, out string? error);
 
         if (error != null)
             messages.Error(error);
@@ -60,11 +65,13 @@ internal static class SettingsManager
         }
     }
 
-    public static void SaveSettings(IUserMessages messages)
+    public Settings Current { get; }
+
+    public void Save(IUserMessages messages)
     {
         try
         {
-            Save(SettingsFilePath, Settings.Current);
+            Save(_path, Current);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
         {

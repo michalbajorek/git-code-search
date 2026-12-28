@@ -14,6 +14,26 @@ public sealed class SettingsManagerTests : IDisposable
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 
     [Fact]
+    public void ServicesLoadAndSaveOnlyTheirOwnFile()
+    {
+        var messages = new RecordedMessages();
+        var first = new SettingsManager(SettingsPath, messages);
+        var secondPath = Path.Combine(_directory, "other.json");
+        var second = new SettingsManager(secondPath, messages);
+        first.Current.Pattern = "*.cs";
+        first.Current.AutoFetchInterval = 17;
+        second.Current.AutoFetchInterval = 42;
+
+        second.Save(messages);
+        first.Save(messages);
+
+        Assert.Equal(17, new SettingsManager(SettingsPath, messages).Current.AutoFetchInterval);
+        Assert.Equal(42, new SettingsManager(secondPath, messages).Current.AutoFetchInterval);
+        Assert.Equal("*", second.Current.Pattern);
+        Assert.Empty(messages.Errored);
+    }
+
+    [Fact]
     public void MissingFileGivesDefaultsWithoutError()
     {
         var settings = SettingsManager.Load(SettingsPath, out string? error);

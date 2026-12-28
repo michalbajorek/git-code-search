@@ -4,7 +4,6 @@ using GitCodeSearch.Search;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,7 +13,7 @@ using System.Windows.Data;
 namespace GitCodeSearch.ViewModels;
 
 internal class SearchController(Action<Repository?> OnRepositorySearch,
-    ISearchViewModelFactory searchViewModelFactory) : ObservableCollection<SearchViewModel>
+    ISearchViewModelFactory searchViewModelFactory, Settings settings) : ObservableCollection<SearchViewModel>
 {
     public string SearchText 
     { 
@@ -62,9 +61,7 @@ internal class SearchController(Action<Repository?> OnRepositorySearch,
     /// <summary>
     /// Whether the headers of the tabs are shown: each search has a tab of its own (a setting).
     /// </summary>
-    [SuppressMessage("Performance", "CA1822:Mark members as static",
-        Justification = "Bound in XAML and raised by PropertyChanged, a binding finds neither on a static property.")]
-    public bool AreTabsShown => Settings.Current.UseTabs;
+    public bool AreTabsShown => settings.UseTabs;
 
     /// <summary>
     /// Brings the open tabs in line with the accepted settings.
@@ -80,7 +77,7 @@ internal class SearchController(Action<Repository?> OnRepositorySearch,
     {
         foreach (var searchViewModel in this)
         {
-            searchViewModel.TabVisibility = Settings.Current.UseTabs ? Visibility.Visible : Visibility.Collapsed;
+            searchViewModel.TabVisibility = settings.UseTabs ? Visibility.Visible : Visibility.Collapsed;
         }
 
         OnPropertyChanged(new PropertyChangedEventArgs(nameof(AreTabsShown)));
@@ -101,7 +98,7 @@ internal class SearchController(Action<Repository?> OnRepositorySearch,
     {
         foreach (var searchViewModel in this)
         {
-            searchViewModel.UpdateGrouping();
+            searchViewModel.Presentation.UpdateGrouping();
         }
     }
 
@@ -110,9 +107,9 @@ internal class SearchController(Action<Repository?> OnRepositorySearch,
         SearchViewModel searchViewModel;
         int index;
 
-        if (Settings.Current.UseTabs)
+        if (settings.UseTabs)
         {
-            var options = SearchOptions.From(Settings.Current);
+            var options = SearchOptions.From(settings);
             index = FindIndex(r => r.Search == SearchText && r.Author == Author && r.Options == options);
             if (index != -1)
             {

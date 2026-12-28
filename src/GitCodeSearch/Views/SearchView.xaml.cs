@@ -54,7 +54,7 @@ internal partial class SearchView : UserControl
     {
         _previewTimer.Stop();
         if (DataContext is SearchViewModel viewModel)
-            viewModel.UpdatePreview(ResultsListBox.SelectedItem as ISearchResult);
+            viewModel.Preview.UpdatePreviewAsync(ResultsListBox.SelectedItem as ISearchResult).Forget();
     }
 
     /// <summary>
@@ -69,11 +69,11 @@ internal partial class SearchView : UserControl
     {
         _navigation.Invalidate();
         if (e.OldValue is SearchViewModel oldViewModel)
-            oldViewModel.AdjacentResultRequested -= SelectAdjacentFileContentResult;
+            oldViewModel.Preview.AdjacentResultRequested -= SelectAdjacentFileContentResult;
         if (e.NewValue is SearchViewModel newViewModel)
         {
-            newViewModel.AdjacentResultRequested += SelectAdjacentFileContentResult;
-            newViewModel.UpdateGrouping();
+            newViewModel.Preview.AdjacentResultRequested += SelectAdjacentFileContentResult;
+            newViewModel.Presentation.UpdateGrouping();
         }
     }
 

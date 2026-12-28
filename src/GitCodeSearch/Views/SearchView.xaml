@@ -430,7 +430,7 @@
                 <!-- One menu with words instead of two look-alike +/- icons, which did not tell what they collapse -->
                 <Button x:Name="ExpandMenuButton" Click="ExpandMenuButton_Click" Style="{StaticResource IconButton}" Width="Auto" Padding="5,0"
                         Margin="0,0,4,0" ToolTip="Expand or collapse the groups"
-                        Visibility="{Binding IsGrouped, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        Visibility="{Binding Presentation.IsGrouped, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xF164;" VerticalAlignment="Center" />
                         <TextBlock Text="&#xE70D;" FontSize="8" Margin="4,1,0,0" VerticalAlignment="Center" />
@@ -449,10 +449,10 @@
                     </Button.ContextMenu>
                 </Button>
                 <ToggleButton Content="&#xE71D;" Style="{StaticResource IconToggleButton}" Width="26" Height="24" Margin="0,0,6,0"
-                              IsChecked="{Binding IsGrouped}" ToolTip="Group results by repository and file" />
+                              IsChecked="{Binding Presentation.IsGrouped}" ToolTip="Group results by repository and file" />
                 <Grid Width="160">
                     <TextBox x:Name="FilterBox" VerticalContentAlignment="Center" Padding="4,1" AutomationProperties.Name="Filter results"
-                             Text="{Binding ResultFilter, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                             Text="{Binding Presentation.ResultFilter, UpdateSourceTrigger=PropertyChanged, Delay=200}"
                              ToolTip="Show only the results containing this text (path, line, hash, author or message)" />
                     <TextBlock Text="Filter results" Margin="8,0" VerticalAlignment="Center" IsHitTestVisible="False"
                                Foreground="{DynamicResource MutedForegroundBrush}">
@@ -469,14 +469,14 @@
                     </TextBlock>
                 </Grid>
             </StackPanel>
-            <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+            <TextBlock Text="{Binding Presentation.Summary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                        Foreground="{DynamicResource MutedForegroundBrush}" />
         </DockPanel>
 
         <TextBlock Grid.Row="1" Panel.ZIndex="1" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
                    TextWrapping="Wrap" Margin="24" IsHitTestVisible="False" Foreground="{DynamicResource MutedForegroundBrush}"
-                   Text="{Binding EmptyStateText}"
-                   Visibility="Collapsed" utilities:FadeVisibility.IsShown="{Binding IsEmptyStateVisible}"
+                   Text="{Binding Presentation.EmptyStateText}"
+                   Visibility="Collapsed" utilities:FadeVisibility.IsShown="{Binding Presentation.IsEmptyStateVisible}"
                    utilities:FadeVisibility.Rise="6" />
 
         <ListBox Grid.Row="1" 
@@ -493,7 +493,7 @@
                  ScrollViewer.CanContentScroll="True"
                  ItemsSource="{Binding Results}" 
                  ScrollViewer.VerticalScrollBarVisibility="Visible" 
-                 ItemTemplateSelector="{Binding IsGrouped, Converter={StaticResource TemplateSelectorConverter}}"
+                 ItemTemplateSelector="{Binding Presentation.IsGrouped, Converter={StaticResource TemplateSelectorConverter}}"
                  FontFamily="Cascadia Mono, Consolas">
             <ListBox.Resources>
                 <!-- A little more space than the compact padding of the theme, for long lists of lines of code to read;

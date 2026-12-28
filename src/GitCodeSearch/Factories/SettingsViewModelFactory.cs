@@ -8,11 +8,12 @@ internal sealed class SettingsViewModelFactory(
     IShellLauncher shellLauncher,
     IBranchProvider branchProvider,
     IRepositoryFetcher repositoryFetcher,
+    ISettingsService settings,
     IRegexProvider regexProvider
     ) : ISettingsViewModelFactory
 {
     public SettingsViewModel Create()
     {
-        return new SettingsViewModel(messages, shellLauncher, branchProvider, repositoryFetcher, regexProvider);
+        return new SettingsViewModel(messages, shellLauncher, branchProvider, repositoryFetcher, regexProvider, settings);
     }
 }

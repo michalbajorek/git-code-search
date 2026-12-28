@@ -1,7 +1,5 @@
-using GitCodeSearch.Factories;
 using GitCodeSearch.Model;
 using GitCodeSearch.Search.Result;
-using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using System;
 using System.Collections.Generic;
@@ -12,38 +10,14 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Tests;
 
-/// <summary>
-/// The tabs read the static <see cref="Settings.Current"/>, which these tests replace.
-/// </summary>
-[Collection(nameof(SettingsCollection))]
-public sealed class SearchControllerTests : IDisposable
+public sealed class SearchControllerTests
 {
-    private readonly Settings _originalSettings = Settings.Current;
+    private readonly TestSettingsService _settings = new();
 
-    public SearchControllerTests() => Settings.Current = new Settings { UseTabs = true };
-
-    public void Dispose() => Settings.Current = _originalSettings;
-
-    private sealed class PreviewHost : IPreviewHost
+    private SearchController CreateController(int tabs)
     {
-        public PreviewViewModel? FilePreview => null;
-        public bool IsPreviewVisible => false;
-        public void ShowPreview(PreviewViewModelBase? preview, bool reveal) { }
-    }
-
-    private sealed class SearchFactory : ISearchViewModelFactory
-    {
-        private readonly RecordedMessages _messages = new();
-        private readonly RecordedLauncher _launcher = new();
-
-        public SearchViewModel Create(string searchText, string author, Action<Repository?> onRepositorySearch) =>
-            new(searchText, author, onRepositorySearch, new PreviewHost(), _messages, _launcher, new RepositoryHelper(_launcher, _messages));
-    }
-
-    private static SearchController CreateController(int tabs)
-    {
-        var factory = new SearchFactory();
-        var controller = new SearchController(_ => { }, factory);
+        var factory = TestSearchFactory.Create(_settings);
+        var controller = new SearchController(_ => { }, factory, _settings.Current);
 
         for (int i = 0; i < tabs; i++)
             controller.Add(factory.Create($"search {i}", string.Empty, _ => { }));
@@ -56,6 +30,35 @@ public sealed class SearchControllerTests : IDisposable
         List<string?> changes = [];
         ((INotifyPropertyChanged)controller).PropertyChanged += (_, e) => changes.Add(e.PropertyName);
         return changes;
+    }
+
+    [Fact]
+    public void ActivatingASnapshotUpdatesOnlyTheMatchingRepositoryAndSavesOnce()
+    {
+        using var repo = new TemporaryGitRepository();
+        repo.Commit("a.txt", "foo");
+        repo.Repository.Active = false;
+        _settings.Current.Repositories = [repo.Repository];
+
+        DispatcherTest.Run(async () =>
+        {
+            using var tab = TestSearchFactory.Create(_settings).Create("foo", "", _ => { });
+            await tab.SearchAsync(CancellationToken.None);
+            var row = Assert.IsType<InactiveRepositorySearchResult>(Assert.Single(tab.Results));
+            Assert.NotSame(repo.Repository, row.Repository);
+
+            var replacement = new Repository(repo.Path, false);
+            var unrelated = new Repository(repo.RootDirectory, false);
+            _settings.Current.Repositories = [replacement, unrelated];
+            var activate = Assert.IsType<RelayCommand<InactiveRepositorySearchResult>>(tab.ActivateRepositoryCommand);
+            await activate.ExecuteAsync(row);
+
+            Assert.True(replacement.Active);
+            Assert.False(unrelated.Active);
+            Assert.False(repo.Repository.Active);
+            Assert.Equal(1, _settings.Saves);
+            Assert.IsType<FileContentSearchResult>(Assert.Single(tab.Results));
+        });
     }
 
     [Fact]
@@ -146,7 +149,7 @@ public sealed class SearchControllerTests : IDisposable
         {
             var controller = CreateController(0);
             controller.SearchText = "foo";
-            var settings = Settings.Current;
+            var settings = _settings.Current;
             settings.Branch = new Branch("origin/main");
             await controller.SearchAsync(CancellationToken.None);
             var first = Assert.Single(controller);
@@ -193,11 +196,11 @@ public sealed class SearchControllerTests : IDisposable
         first.SetCanceled(oldToken);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => oldSearch);
 
-        Assert.True(tab.IsSearching);
-        Assert.Contains("searching", tab.Summary);
+        Assert.True(tab.Presentation.IsSearching);
+        Assert.Contains("searching", tab.Presentation.Summary);
         second.SetResult();
         await newSearch;
-        Assert.False(tab.IsSearching);
+        Assert.False(tab.Presentation.IsSearching);
     }
 
     [Fact]
@@ -208,11 +211,11 @@ public sealed class SearchControllerTests : IDisposable
         a.Commit("a.txt", "foo\nfoo\n");
         b.Commit("b.txt", "foo\n");
         a.Repository.Active = b.Repository.Active = false;
-        Settings.Current.Repositories = [a.Repository, b.Repository];
+        _settings.Current.Repositories = [a.Repository, b.Repository];
 
         DispatcherTest.Run(async () =>
         {
-            using var tab = new SearchFactory().Create("foo", "", _ => { });
+            using var tab = TestSearchFactory.Create(_settings).Create("foo", "", _ => { });
             await tab.SearchAsync(CancellationToken.None);
             var first = Assert.IsType<InactiveRepositorySearchResult>(tab.Results[0]);
             var second = Assert.IsType<InactiveRepositorySearchResult>(tab.Results[1]);

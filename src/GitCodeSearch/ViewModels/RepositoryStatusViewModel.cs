@@ -4,7 +4,6 @@ using GitCodeSearch.Utilities;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,6 +23,7 @@ internal class RepositoryStatusViewModel : ViewModelBase
     /// </summary>
     private static readonly TimeSpan _autoFetchTimeout = TimeSpan.FromMinutes(5);
 
+    private readonly Settings _settings;
     private readonly IRepositoryFetcher _repositoryFetcher;
     private readonly Func<bool> _canAutoFetch;
     private readonly DispatcherTimer _autoFetchTimer = new();
@@ -33,8 +33,9 @@ internal class RepositoryStatusViewModel : ViewModelBase
     private DateTime _lastRefresh = DateTime.MinValue;
 
     /// <param name="canAutoFetch">Returns false while another fetch is running.</param>
-    public RepositoryStatusViewModel(IRepositoryFetcher repositoryFetcher, Func<bool> canAutoFetch)
+    public RepositoryStatusViewModel(Settings settings, IRepositoryFetcher repositoryFetcher, Func<bool> canAutoFetch)
     {
+        _settings = settings;
         _repositoryFetcher = repositoryFetcher;
         _canAutoFetch = canAutoFetch;
         _autoFetchTimer.Tick += AutoFetchTimer_Tick;
@@ -54,10 +55,8 @@ internal class RepositoryStatusViewModel : ViewModelBase
     public bool IsAutoFetching { get; private set => SetField(ref field, value); }
     public Repository? CurrentRepository { get; private set => SetField(ref field, value); }
 
-    [SuppressMessage("Performance", "CA1822:Mark members as static",
-        Justification = "Bound in XAML and raised by PropertyChanged, a binding finds neither on a static property.")]
-    public string AutoFetchDescription => Settings.Current.AutoFetchInterval > 0
-        ? $"Auto fetch every {Settings.Current.AutoFetchInterval} min"
+    public string AutoFetchDescription => _settings.AutoFetchInterval > 0
+        ? $"Auto fetch every {_settings.AutoFetchInterval} min"
         : "Auto fetch disabled";
 
     public async Task StartAsync()
@@ -65,7 +64,7 @@ internal class RepositoryStatusViewModel : ViewModelBase
         await RefreshAsync()
             .ConfigureAwait(true);
 
-        if (Settings.Current.AutoFetchInterval > 0)
+        if (_settings.AutoFetchInterval > 0)
             await AutoFetchAsync()
                 .ConfigureAwait(true);
     }
@@ -74,9 +73,9 @@ internal class RepositoryStatusViewModel : ViewModelBase
     {
         _autoFetchTimer.Stop();
 
-        if (Settings.Current.AutoFetchInterval > 0)
+        if (_settings.AutoFetchInterval > 0)
         {
-            _autoFetchTimer.Interval = TimeSpan.FromMinutes(Settings.Current.AutoFetchInterval);
+            _autoFetchTimer.Interval = TimeSpan.FromMinutes(_settings.AutoFetchInterval);
             _autoFetchTimer.Start();
         }
 
@@ -109,7 +108,7 @@ internal class RepositoryStatusViewModel : ViewModelBase
             {
                 _isRefreshPending = false;
 
-                var repositories = Settings.Current.Repositories.Where(r => r.IsActiveRepository()).ToList();
+                var repositories = _settings.Repositories.Where(r => r.IsActiveRepository()).ToList();
                 var statuses = new RepositoryStatus?[repositories.Count];
 
                 await Parallel.ForAsync(0, repositories.Count, new ParallelOptions { MaxDegreeOfParallelism = MaxParallelStatusQueries },
@@ -209,7 +208,7 @@ internal class RepositoryStatusViewModel : ViewModelBase
         IsAutoFetching = true;
         try
         {
-            await _repositoryFetcher.FetchAllAsync(Settings.Current.Repositories.ToList(), r => CurrentRepository = r,
+            await _repositoryFetcher.FetchAllAsync(_settings.Repositories.ToList(), r => CurrentRepository = r,
                 interactive: false, _autoFetchTimeout, cts.Token)
                 .ConfigureAwait(true);
         }

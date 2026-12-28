@@ -1,4 +1,5 @@
 ﻿using GitCodeSearch.Model;
+using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using GitCodeSearch.Views;
@@ -35,9 +36,11 @@ internal partial class MainWindow : Window
     }
 
     private readonly IUserMessages _messages;
+    private readonly ISettingsService _settings;
 
-    public MainWindow(MainViewModel viewModel, IUserMessages messages)
+    public MainWindow(MainViewModel viewModel, IUserMessages messages, ISettingsService settings)
     {
+        _settings = settings;
         InitializeComponent();
         _messages = messages;
         ViewModel = viewModel;
@@ -191,7 +194,7 @@ internal partial class MainWindow : Window
     /// </summary>
     private void RestorePlacement()
     {
-        if (Settings.Current.MainWindow is not { } placement || placement.Width < 300 || placement.Height < 200)
+        if (_settings.Current.MainWindow is not { } placement || placement.Width < 300 || placement.Height < 200)
             return;
 
         var screen = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
@@ -217,10 +220,10 @@ internal partial class MainWindow : Window
 
         var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
         if (!bounds.IsEmpty)
-            Settings.Current.MainWindow = new WindowPlacement(bounds.Left, bounds.Top, bounds.Width, bounds.Height, WindowState == WindowState.Maximized);
+            _settings.Current.MainWindow = new WindowPlacement(bounds.Left, bounds.Top, bounds.Width, bounds.Height, WindowState == WindowState.Maximized);
 
         if (ViewModel.IsPreviewVisible && PreviewColumn.ActualWidth > 0)
-            Settings.Current.PreviewWidth = PreviewColumn.ActualWidth;
+            _settings.Current.PreviewWidth = PreviewColumn.ActualWidth;
     }
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -241,13 +244,13 @@ internal partial class MainWindow : Window
     {
         PreviewColumn.MinWidth = ViewModel.IsPreviewVisible ? 200 : 0;
         PreviewColumn.Width = ViewModel.IsPreviewVisible
-            ? new GridLength(Math.Max(200, Settings.Current.PreviewWidth))
+            ? new GridLength(Math.Max(200, _settings.Current.PreviewWidth))
             : new GridLength(0);
     }
 
     private void PreviewSplitter_DragCompleted(object sender, DragCompletedEventArgs e)
     {
-        Settings.Current.PreviewWidth = PreviewColumn.ActualWidth;
+        _settings.Current.PreviewWidth = PreviewColumn.ActualWidth;
     }
 
     /// <summary>
@@ -309,7 +312,7 @@ internal partial class MainWindow : Window
     private GlobalHotKeyRegistration? _globalHotKey;
 
     private void UpdateGlobalHotKey() =>
-        _globalHotKey?.Update(Settings.Current.GlobalHotKeyEnabled, Settings.Current.GlobalHotKey);
+        _globalHotKey?.Update(_settings.Current.GlobalHotKeyEnabled, _settings.Current.GlobalHotKey);
 
     private IntPtr GlobalHotKeyHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
@@ -390,9 +393,9 @@ internal partial class MainWindow : Window
     /// </summary>
     private void UpdateBackground()
     {
-        if (Settings.Current.RunInBackground && _trayIcon == null)
+        if (_settings.Current.RunInBackground && _trayIcon == null)
             _trayIcon = new TrayIcon(() => BringUp(), Exit);
-        else if (!Settings.Current.RunInBackground && _trayIcon != null)
+        else if (!_settings.Current.RunInBackground && _trayIcon != null)
         {
             _trayIcon.Dispose();
             _trayIcon = null;
@@ -400,7 +403,7 @@ internal partial class MainWindow : Window
 
         UpdateCloseButton();
 
-        if (StartupRegistration.Update(Settings.Current.RunInBackground && Settings.Current.StartWithWindows) is { } error)
+        if (StartupRegistration.Update(_settings.Current.RunInBackground && _settings.Current.StartWithWindows) is { } error)
             _messages.Warn(error);
     }
 
@@ -414,7 +417,7 @@ internal partial class MainWindow : Window
     /// </summary>
     private void UpdateCloseButton()
     {
-        bool hides = Settings.Current.RunInBackground;
+        bool hides = _settings.Current.RunInBackground;
         CloseButton.ToolTip = hides ? "Hide to notification area (Ctrl+Q exits)" : "Close";
         HideMenuItem.Visibility = hides ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -437,7 +440,7 @@ internal partial class MainWindow : Window
     /// </summary>
     protected override void OnClosing(CancelEventArgs e)
     {
-        if (_exitRequested || _trayIcon == null || !Settings.Current.RunInBackground)
+        if (_exitRequested || _trayIcon == null || !_settings.Current.RunInBackground)
         {
             base.OnClosing(e);
             return;
@@ -448,14 +451,14 @@ internal partial class MainWindow : Window
         ViewModel.CommandPalette.Close();
         Hide();
 
-        if (!Settings.Current.StillRunningShown)
+        if (!_settings.Current.StillRunningShown)
         {
-            Settings.Current.StillRunningShown = true;
-            _trayIcon.ShowStillRunning(Settings.Current.GlobalHotKeyEnabled ? Settings.Current.GlobalHotKey : string.Empty);
+            _settings.Current.StillRunningShown = true;
+            _trayIcon.ShowStillRunning(_settings.Current.GlobalHotKeyEnabled ? _settings.Current.GlobalHotKey : string.Empty);
         }
 
         // the application may run for days, until Windows ends it
-        SettingsManager.SaveSettings(_messages);
+        _settings.Save(_messages);
     }
 
     #endregion

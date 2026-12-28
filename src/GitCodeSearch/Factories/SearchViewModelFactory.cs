@@ -2,19 +2,24 @@
 using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
-using Microsoft.Extensions.DependencyInjection;
 using System;
 
 namespace GitCodeSearch.Factories;
 
-internal sealed class SearchViewModelFactory(IServiceProvider serviceProvider,
+internal sealed class SearchViewModelFactory(Func<IPreviewHost> getPreviewHost,
+    ISettingsService settings,
     IUserMessages messages,
     IShellLauncher shellLauncher,
     IRepositoryHelper repositoryHelper) : ISearchViewModelFactory
 {
+    private readonly SearchExporter _exporter = new(messages);
+    private readonly ResultActions _actions = new(settings, messages, shellLauncher, repositoryHelper);
+    private readonly LatestRequest _previewRequests = new();
+
     public SearchViewModel Create(string searchText, string author, Action<Repository?> onRepositorySearch)
     {
-        IPreviewHost previewHost = serviceProvider.GetRequiredService<IPreviewHost>();
-        return new SearchViewModel(searchText, author, onRepositorySearch, previewHost, messages, shellLauncher, repositoryHelper);
+        var presentation = new SearchResultsViewModel(settings.Current);
+        var preview = new PreviewController(getPreviewHost(), messages, repositoryHelper, _previewRequests, presentation.FileHits);
+        return new SearchViewModel(searchText, author, onRepositorySearch, settings.Current, presentation, preview, _actions, _exporter);
     }
 }

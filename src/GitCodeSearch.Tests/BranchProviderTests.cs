@@ -36,7 +36,7 @@ public sealed class BranchProviderTests : IDisposable
         }
         _repositories[2].Repository.Active = false;
 
-        var provider = new BranchProvider(new RegexProvider(NullLogger<RegexProvider>.Instance));
+        var provider = new BranchProvider(new RegexProvider(NullLogger<RegexProvider>.Instance), new Settings());
         var branches = await provider.GetAllBranchesAsync(repositories);
 
         Assert.Equal(
@@ -48,7 +48,7 @@ public sealed class BranchProviderTests : IDisposable
     [Fact]
     public async Task GetBranches_CancelledBeforeTheStartThrows()
     {
-        var provider = new BranchProvider(new RegexProvider(NullLogger<RegexProvider>.Instance));
+        var provider = new BranchProvider(new RegexProvider(NullLogger<RegexProvider>.Instance), new Settings());
         List<Repository> repositories = [_repositories[0].Repository];
         var cancelled = new CancellationToken(canceled: true);
 

@@ -45,8 +45,11 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     private const int DefaultAutoFetchInterval = 15;
 
     private readonly CancellationTokenSource _statusCts = new();
-    private readonly AppTheme _originalTheme = Settings.Current.Theme;
-    private readonly string _originalAccent = Settings.Current.AccentColor;
+    private readonly ISettingsService _settings;
+    private readonly AppTheme _originalTheme;
+    private readonly string _originalAccent;
+    private AppTheme _theme;
+    private string _accentColor;
 
     private readonly IUserMessages _messages;
     private readonly IShellLauncher _shellLauncher;
@@ -55,13 +58,33 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     private readonly IRepositoryFetcher _repositoryFetcher;
 
     public SettingsViewModel(IUserMessages messages, IShellLauncher shellLauncher, IBranchProvider branchProvider,
-        IRepositoryFetcher repositoryFetcher, IRegexProvider regexProvider)
+        IRepositoryFetcher repositoryFetcher, IRegexProvider regexProvider, ISettingsService settingsService)
     {
         _messages = messages;
         _shellLauncher = shellLauncher;
         _branchProvider = branchProvider;
         _repositoryFetcher = repositoryFetcher;
         _regexProvider = regexProvider;
+        _settings = settingsService;
+        var settings = settingsService.Current;
+        _originalTheme = _theme = settings.Theme;
+        _originalAccent = _accentColor = settings.AccentColor;
+        Repositories = new RepositoriesViewModel(settings.Repositories);
+        _branchRefs = [.. settings.FavouriteBranches.Select(b => b.Revision)];
+        FavouriteBranches = [.. settings.FavouriteBranches.Select(b => b.ToString())];
+        ShowInactiveRepositoriesInSearchResult = settings.ShowInactiveRepositoriesInSearchResult;
+        WarnOnMissingBranch = settings.WarnOnMissingBranch;
+        UseTabs = settings.UseTabs;
+        GroupResults = settings.GroupResults;
+        GlobalHotKeyEnabled = settings.GlobalHotKeyEnabled;
+        GlobalHotKey = settings.GlobalHotKey;
+        PasteClipboardOnHotKey = settings.PasteClipboardOnHotKey;
+        SearchOnHotKey = settings.SearchOnHotKey;
+        RunInBackground = settings.RunInBackground;
+        StartWithWindows = settings.StartWithWindows;
+        PreviewTheme = settings.PreviewTheme;
+        InvalidBranchRegex = settings.InvalidBranchRegex;
+
         AddRepositoriesCommand = new RelayCommand(AddRepositoriesAsync);
         RemoveRepositoriesCommand = new RelayCommand<IList>(RemoveRepositories, CanRemoveRepositories);
         RefreshStatusCommand = new RelayCommand(RefreshStatusAsync);
@@ -75,14 +98,14 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
         MoveFavouriteDownCommand = new RelayCommand<string>(branch => MoveFavourite(branch, 1), branch => FavouriteBranches.IndexOf(branch) is int i && i >= 0 && i < FavouriteBranches.Count - 1);
         ResetInvalidBranchRegexCommand = new RelayCommand(() => InvalidBranchRegex = Settings.DefaultInvalidBranchRegex);
 
-        OtherFilesColor = new FileColorViewModel(string.Empty, Settings.Current.OtherFilesColor, RaiseFileColorsChanged);
-        SetFileColors(Settings.Current.FileColors);
+        OtherFilesColor = new FileColorViewModel(string.Empty, settings.OtherFilesColor, RaiseFileColorsChanged);
+        SetFileColors(settings.FileColors);
         SetAccentCommand = new RelayCommand<string>(accent => AccentColor = accent);
         UpdateAccentChoices();
         AddFileColorCommand = new RelayCommand(() => FileColors.Add(new FileColorViewModel(string.Empty, Model.FileColorSchemes.Default.OtherFilesColor, RaiseFileColorsChanged)));
         RemoveFileColorCommand = new RelayCommand<FileColorViewModel>(fileColor => { FileColors.Remove(fileColor); RaiseFileColorsChanged(); });
 
-        int interval = Settings.Current.AutoFetchInterval;
+        int interval = settings.AutoFetchInterval;
         _isAutoFetchEnabled = interval > 0;
         AutoFetchMinutes = interval > 0 ? interval : DefaultAutoFetchInterval;
         AutoFetchIntervals = [.. DefaultAutoFetchIntervals.Append(AutoFetchMinutes).Distinct().Order()];
@@ -91,7 +114,6 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
         foreach (var repository in Repositories)
             repository.PropertyChanged += Repository_PropertyChanged;
 
-        UpdateInvalidBranchRegex();
         RefreshStatusAsync().Forget();
         LoadBranchesAsync().Forget();
     }
@@ -104,7 +126,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     #region Repositories
 
-    public RepositoriesViewModel Repositories { get; } = new RepositoriesViewModel(Settings.Current.Repositories);
+    public RepositoriesViewModel Repositories { get; }
 
     public ICommand AddRepositoriesCommand { get; }
     public ICommand RemoveRepositoriesCommand { get; }
@@ -347,10 +369,10 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     #region Search
 
-    public bool ShowInactiveRepositoriesInSearchResult { get; set; } = Settings.Current.ShowInactiveRepositoriesInSearchResult;
-    public bool WarnOnMissingBranch { get; set; } = Settings.Current.WarnOnMissingBranch;
-    public bool UseTabs { get; set; } = Settings.Current.UseTabs;
-    public bool GroupResults { get; set; } = Settings.Current.GroupResults;
+    public bool ShowInactiveRepositoriesInSearchResult { get; set; }
+    public bool WarnOnMissingBranch { get; set; }
+    public bool UseTabs { get; set; }
+    public bool GroupResults { get; set; }
 
     public bool GlobalHotKeyEnabled
     {
@@ -360,7 +382,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
             SetField(ref field, value);
             RaisePropertyChanged(nameof(GlobalHotKeyProblem));
         }
-    } = Settings.Current.GlobalHotKeyEnabled;
+    }
 
     /// <summary>
     /// Set by pressing the keys in the shortcut box, see <see cref="RecordGlobalHotKey"/>.
@@ -373,13 +395,13 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
             SetField(ref field, value);
             RaisePropertyChanged(nameof(GlobalHotKeyProblem));
         }
-    } = Settings.Current.GlobalHotKey;
+    }
 
-    public bool PasteClipboardOnHotKey { get; set; } = Settings.Current.PasteClipboardOnHotKey;
-    public bool SearchOnHotKey { get; set; } = Settings.Current.SearchOnHotKey;
+    public bool PasteClipboardOnHotKey { get; set; }
+    public bool SearchOnHotKey { get; set; }
 
-    public bool RunInBackground { get; set; } = Settings.Current.RunInBackground;
-    public bool StartWithWindows { get; set; } = Settings.Current.StartWithWindows;
+    public bool RunInBackground { get; set; }
+    public bool StartWithWindows { get; set; }
 
     /// <summary>
     /// Why the shortcut does not work: a key without Ctrl, Alt or Win, or one which another application registered;
@@ -388,7 +410,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     public string GlobalHotKeyProblem =>
         !GlobalHotKeyEnabled ? string.Empty
         : !HotKey.TryParse(GlobalHotKey, out _) ? "Press Ctrl, Alt or Win together with a key."
-        : string.Equals(GlobalHotKey, Settings.Current.GlobalHotKey, StringComparison.Ordinal) && Settings.Current.GlobalHotKeyEnabled
+        : string.Equals(GlobalHotKey, _settings.Current.GlobalHotKey, StringComparison.Ordinal) && _settings.Current.GlobalHotKeyEnabled
             ? GlobalHotKeyRegistration.Problem
             : string.Empty;
 
@@ -411,9 +433,9 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     #region Branches
 
     // Keep saved refs even if a repository is offline when the settings are opened.
-    private readonly HashSet<string> _branchRefs = [.. Settings.Current.FavouriteBranches.Select(b => b.Revision)];
+    private readonly HashSet<string> _branchRefs;
 
-    public ObservableCollection<string> FavouriteBranches { get; } = [.. Settings.Current.FavouriteBranches.Select(b => b.ToString())];
+    public ObservableCollection<string> FavouriteBranches { get; }
 
     /// <summary>
     /// Branches of the active repositories, for the suggestions and the count of hidden branches.
@@ -448,7 +470,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
             SetField(ref field, value);
             UpdateInvalidBranchRegex();
         }
-    } = Settings.Current.InvalidBranchRegex;
+    }
 
     public string? InvalidBranchRegexError
     {
@@ -470,7 +492,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     {
         try
         {
-            var branches = await _branchProvider.GetAllBranchesAsync(Settings.Current.Repositories.ToList(), _statusCts.Token)
+            var branches = await _branchProvider.GetAllBranchesAsync(_settings.Current.Repositories.ToList(), _statusCts.Token)
                 .ConfigureAwait(true);
             _branchRefs.UnionWith(branches);
             AvailableBranches = [.. branches.Select(r => new Branch(r).ToString()).Order(StringComparer.OrdinalIgnoreCase)];
@@ -540,10 +562,10 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     public AppTheme Theme
     {
-        get;
+        get => _theme;
         set
         {
-            SetField(ref field, value);
+            SetField(ref _theme, value);
             // shown at once, Cancel restores the previous theme
             ThemeManager.Apply(value);
 
@@ -552,23 +574,23 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
             foreach (var fileColor in FileColors)
                 fileColor.RefreshSample();
         }
-    } = Settings.Current.Theme;
+    }
 
-    public string PreviewTheme { get; set; } = Settings.Current.PreviewTheme;
+    public string PreviewTheme { get; set; }
 
     /// <summary>
     /// Shown at once like the theme, Cancel restores the previous one; see <see cref="Settings.AccentColor"/>.
     /// </summary>
     public string AccentColor
     {
-        get;
+        get => _accentColor;
         set
         {
-            SetField(ref field, value ?? string.Empty);
-            ThemeManager.ApplyAccent(field);
+            SetField(ref _accentColor, value ?? string.Empty);
+            ThemeManager.ApplyAccent(_accentColor);
             UpdateAccentChoices();
         }
-    } = Settings.Current.AccentColor;
+    }
 
     /// <summary>
     /// The Windows accent, the blue of the theme (the default) and a few colors which keep white text readable.
@@ -706,12 +728,10 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     internal void ApplySettings()
     {
-        CopyTo(Settings.Current);
+        CopyTo(_settings.Current);
 
-        ThemeManager.Apply(Settings.Current.Theme);
-        ThemeManager.ApplyAccent(Settings.Current.AccentColor);
-        Utilities.FileColors.Update(Settings.Current.FileColors, Settings.Current.OtherFilesColor);
-        SettingsManager.SaveSettings(_messages);
+        ThemeManager.ApplyAppearance(_settings.Current);
+        _settings.Save(_messages);
     }
 
     /// <summary>

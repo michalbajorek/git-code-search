@@ -1,7 +1,5 @@
 namespace GitCodeSearch.Tests;
 
-/// <summary>
-/// The tests which replace the static <see cref="Model.Settings.Current"/>, they must not run in parallel with others.
-/// </summary>
+/// <summary>Tests changing the WPF file brush cache must run in isolation.</summary>
 [CollectionDefinition(nameof(SettingsCollection), DisableParallelization = true)]
 public class SettingsCollection;

@@ -6,6 +6,19 @@ namespace GitCodeSearch.Tests;
 public class LatestRequestTests
 {
     [Fact]
+    public void ClosingTheOwnerOfAnOldPreviewDoesNotCancelTheNewPreview()
+    {
+        var requests = new LatestRequest();
+        var old = requests.Start();
+        var current = requests.Start();
+
+        requests.Cancel(old);
+        Assert.False(current.IsCancellationRequested);
+        requests.Cancel(current);
+        Assert.True(current.IsCancellationRequested);
+    }
+
+    [Fact]
     public void NewRequestCancelsThePreviousOne()
     {
         var requests = new LatestRequest();

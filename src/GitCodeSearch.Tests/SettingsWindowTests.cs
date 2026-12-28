@@ -15,17 +15,12 @@ namespace GitCodeSearch.Tests;
 /// added here, to <see cref="_options"/> or to <see cref="_notInTheWindow"/>: an option left out of
 /// <see cref="SettingsViewModel.CopyTo"/> looks as if it worked, but is not saved.
 /// </summary>
-[Collection(nameof(SettingsCollection))]
 public sealed class SettingsWindowTests : IDisposable
 {
-    private readonly Settings _originalSettings = Settings.Current;
     private readonly string _directory = Directory.CreateTempSubdirectory("GitCodeSearchSettings").FullName;
-
-    public SettingsWindowTests() => Settings.Current = new Settings();
 
     public void Dispose()
     {
-        Settings.Current = _originalSettings;
         Directory.Delete(_directory, recursive: true);
     }
 
@@ -125,7 +120,6 @@ public sealed class SettingsWindowTests : IDisposable
         Assert.Equal(expected, Values(saved));
 
         // opened again and confirmed without a change
-        Settings.Current = saved;
-        Assert.Equal(expected, Values(SaveAndLoad(TestSettingsViewModel.Create())));
+        Assert.Equal(expected, Values(SaveAndLoad(TestSettingsViewModel.Create(saved))));
     }
 }

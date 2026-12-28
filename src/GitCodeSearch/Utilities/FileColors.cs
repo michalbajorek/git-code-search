@@ -34,7 +34,7 @@ internal static class FileColors
     public static Brush GetBrush(string? path)
     {
         if (_colors == null)
-            Update(Settings.Current.FileColors, Settings.Current.OtherFilesColor);
+            Update(FileColorSchemes.Default.Colors, FileColorSchemes.Default.OtherFilesColor);
 
         var background = GetBackground();
         if (_brushes == null || background != _brushesBackground)

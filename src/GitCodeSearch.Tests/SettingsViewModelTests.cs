@@ -5,20 +5,11 @@ using System.Linq;
 
 namespace GitCodeSearch.Tests;
 
-/// <summary>
-/// The view model reads the static <see cref="Settings.Current"/>, which these tests replace.
-/// </summary>
-[Collection(nameof(SettingsCollection))]
-public sealed class SettingsViewModelTests : IDisposable
+public sealed class SettingsViewModelTests
 {
-    private readonly Settings _originalSettings = Settings.Current;
-
-    public void Dispose() => Settings.Current = _originalSettings;
-
     private static SettingsViewModel Create(Settings settings)
     {
-        Settings.Current = settings;
-        return TestSettingsViewModel.Create();
+        return TestSettingsViewModel.Create(settings);
     }
 
     [Fact]

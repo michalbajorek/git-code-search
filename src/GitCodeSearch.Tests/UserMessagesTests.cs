@@ -9,37 +9,43 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Tests;
 
-/// <summary>
-/// What the user is told and asked. The view model of a search reads the static <see cref="Settings.Current"/>, which these tests replace.
-/// </summary>
-[Collection(nameof(SettingsCollection))]
 public sealed class UserMessagesTests : IDisposable
 {
-    private readonly Settings _originalSettings = Settings.Current;
     private readonly string _directory = Directory.CreateTempSubdirectory("GitCodeSearch.Tests").FullName;
     private readonly RecordedMessages _messages = new();
     private readonly RecordedLauncher _launcher = new();
 
-    public UserMessagesTests() => Settings.Current = new Settings();
-
     public void Dispose()
     {
-        Settings.Current = _originalSettings;
         Directory.Delete(_directory, true);
-    }
-
-    private sealed class PreviewHost : IPreviewHost
-    {
-        public PreviewViewModel? FilePreview => null;
-        public bool IsPreviewVisible => false;
-        public void ShowPreview(PreviewViewModelBase? preview, bool reveal) { }
     }
 
     private SearchViewModel CreateSearch()
     {
-        var search = new SearchViewModel("foo", string.Empty, _ => { }, new PreviewHost(), _messages, _launcher, new RepositoryHelper(_launcher, _messages));
+        var search = TestSearchFactory.Create(messages: _messages, launcher: _launcher).Create("foo", string.Empty, _ => { });
         search.Results.Add(new FileContentSearchResult("foo bar", "src/a.cs", 3, 1, 3, TestData.FileContentQuery()));
         return search;
+    }
+
+    [Fact]
+    public async Task MarkdownExportKeepsTheOriginalTabWhenItIsReused()
+    {
+        using var repo = new TemporaryGitRepository();
+        using var tab = CreateSearch();
+        tab.Results.Clear();
+        var query = TestData.FileContentQuery(repository: repo.Repository);
+        tab.Results.Add(new FileContentSearchResult("first hit", "a.txt", 1, 1, 3, query));
+        var path = Path.Combine(_directory, "results.md");
+
+        var export = tab.SaveResultsAsync(path);
+        tab.Initialize("next", "");
+        await export.WaitAsync(TestData.GitTimeout);
+
+        string markdown = await File.ReadAllTextAsync(path);
+        Assert.Contains("first hit", markdown);
+        Assert.Contains("Search results for `foo`", markdown);
+        Assert.DoesNotContain("next", markdown);
+        Assert.Empty(_messages.Warned);
     }
 
     [Fact]
