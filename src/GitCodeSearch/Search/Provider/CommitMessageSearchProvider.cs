@@ -26,6 +26,9 @@ internal class CommitMessageSearchProvider(CommitMessageSearchQuery Query) : Abs
         {
             yield return argument;
         }
+
+        // Without the path separator git can interpret a missing branch as a file in HEAD.
+        yield return "--";
     }
 
     public override IEnumerable<string> GetCountArguments()
@@ -43,6 +46,8 @@ internal class CommitMessageSearchProvider(CommitMessageSearchQuery Query) : Abs
         {
             yield return argument;
         }
+
+        yield return "--";
     }
 
     public override bool TryParseCount(string text, out int count) => int.TryParse(text, out count);

@@ -34,6 +34,16 @@ public class FileContentSearchProviderTests
     }
 
     [Fact]
+    public void KeepsZeroWidthNoBreakSpaceAfterTheFirstLine()
+    {
+        var result = Parse(new FileContentSearchProvider(TestData.FileContentQuery()), "a.cs:2:4:\uFEFFfoo");
+
+        Assert.Equal("\uFEFFfoo", result.Text);
+        Assert.Equal(2, result.Column);
+        Assert.Equal("foo", result.MatchText);
+    }
+
+    [Fact]
     public void ParsesLocalLine()
     {
         var result = Parse(new FileContentSearchProvider(TestData.FileContentQuery()), "src/a.cs:12:9:    var x = foo;");

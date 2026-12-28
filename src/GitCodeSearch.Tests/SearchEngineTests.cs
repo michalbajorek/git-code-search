@@ -236,6 +236,18 @@ public sealed class SearchEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task MissingCommitBranchNamedLikeAFileIsReportedForSearchAndCount()
+    {
+        var active = AddRepository("foo\n");
+        var inactive = AddRepository("foo\n", active: false);
+        _options = _options with { SearchType = SearchType.CommitMessage, Branch = new Branch("a.txt") };
+
+        await SearchAsync(CreateEngine("Add"));
+
+        Assert.Equal([active, inactive], _results.Select(r => Assert.IsType<MissingBranchRepositorySearchResult>(r).Query.Repository));
+    }
+
+    [Fact]
     public async Task MissingBranchIsNotReportedWhenItsWarningIsOff()
     {
         AddRepository("foo\n");

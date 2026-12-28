@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
@@ -89,43 +88,18 @@ public class BatchingExtensionsTests
     {
         const int Count = 50;
         int itemsWhenInputRan = -1;
-        ExceptionDispatchInfo? failure = null;
-
-        var thread = new Thread(() =>
+        DispatcherTest.Run(async () =>
         {
             var dispatcher = Dispatcher.CurrentDispatcher;
-            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
-
-            dispatcher.BeginInvoke(new Func<Task>(async () =>
+            int items = 0;
+            await Range(Count).ForEachInTimeSlicesAsync(_ =>
             {
-                int items = 0;
-                try
-                {
-                    await Range(Count).ForEachInTimeSlicesAsync(_ =>
-                    {
-                        Thread.Sleep(5);
-                        if (++items == 1)
-                            dispatcher.BeginInvoke(DispatcherPriority.Input, () => itemsWhenInputRan = items);
-                    }, _timeSlice);
-                }
-                catch (Exception e)
-                {
-                    failure = ExceptionDispatchInfo.Capture(e);
-                }
-                finally
-                {
-                    dispatcher.InvokeShutdown();
-                }
-            }));
-
-            Dispatcher.Run();
+                Thread.Sleep(5);
+                if (++items == 1)
+                    dispatcher.BeginInvoke(DispatcherPriority.Input, () => itemsWhenInputRan = items);
+            }, _timeSlice);
         });
 
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        Assert.True(thread.Join(TimeSpan.FromSeconds(30)));
-
-        failure?.Throw();
         Assert.InRange(itemsWhenInputRan, 1, Count - 1);
     }
 }

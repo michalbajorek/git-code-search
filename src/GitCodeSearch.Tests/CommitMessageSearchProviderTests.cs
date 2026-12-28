@@ -38,7 +38,7 @@ public class CommitMessageSearchProviderTests
         var provider = new CommitMessageSearchProvider(TestData.CommitMessageQuery("fix", "Jan", TestData.RemoteBranch));
 
         Assert.Equal(
-            ["log", "--pretty=format:%h%x09%H%x09%an%x09%ad%x09%s", "--date=iso", "--author=Jan", "--fixed-strings", "--grep=fix", "--regexp-ignore-case", "--end-of-options", "origin/main"],
+            ["log", "--pretty=format:%h%x09%H%x09%an%x09%ad%x09%s", "--date=iso", "--author=Jan", "--fixed-strings", "--grep=fix", "--regexp-ignore-case", "--end-of-options", "origin/main", "--"],
             provider.GetArguments());
     }
 
@@ -47,7 +47,7 @@ public class CommitMessageSearchProviderTests
     {
         var provider = new CommitMessageSearchProvider(TestData.CommitMessageQuery("", "Jan", isCaseSensitive: true));
 
-        Assert.Equal(["log", "--pretty=format:%h%x09%H%x09%an%x09%ad%x09%s", "--date=iso", "--author=Jan"], provider.GetArguments());
+        Assert.Equal(["log", "--pretty=format:%h%x09%H%x09%an%x09%ad%x09%s", "--date=iso", "--author=Jan", "--"], provider.GetArguments());
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public class CommitMessageSearchProviderTests
     {
         var provider = new CommitMessageSearchProvider(TestData.CommitMessageQuery("fix", isRegex: true));
 
-        Assert.Equal(["rev-list", "--count", "--perl-regexp", "--grep=fix", "--regexp-ignore-case", "--end-of-options", "HEAD"], provider.GetCountArguments());
+        Assert.Equal(["rev-list", "--count", "--perl-regexp", "--grep=fix", "--regexp-ignore-case", "--end-of-options", "HEAD", "--"], provider.GetCountArguments());
     }
 
     [Fact]

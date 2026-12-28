@@ -1,10 +1,14 @@
 using GitCodeSearch.Factories;
 using GitCodeSearch.Model;
+using GitCodeSearch.Search.Result;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace GitCodeSearch.Tests;
 
@@ -127,6 +131,61 @@ public sealed class SearchControllerTests : IDisposable
         Assert.Equal(0, controller.CurrentIndex);
         Assert.False(kept.ResultsToken.IsCancellationRequested);
         Assert.All(others, tab => Assert.True(tab.ResultsToken.IsCancellationRequested));
+    }
+
+    [Fact]
+    public async Task CancelledSearchFinishingAfterTabReuseKeepsTheNewSearchRunning()
+    {
+        using var tab = CreateController(1)[0];
+        var first = new TaskCompletionSource();
+        var second = new TaskCompletionSource();
+        CancellationToken oldToken = default;
+        var oldSearch = tab.RunSearchAsync(token =>
+        {
+            oldToken = token;
+            return first.Task;
+        }, CancellationToken.None);
+
+        tab.Initialize("next", "");
+        Assert.True(oldToken.IsCancellationRequested);
+        var newSearch = tab.RunSearchAsync(_ => second.Task, CancellationToken.None);
+        first.SetCanceled(oldToken);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => oldSearch);
+
+        Assert.True(tab.IsSearching);
+        Assert.Contains("searching", tab.Summary);
+        second.SetResult();
+        await newSearch;
+        Assert.False(tab.IsSearching);
+    }
+
+    [Fact]
+    public void ConcurrentExpansionsReplaceEachInactiveRowOnlyOnce()
+    {
+        using var a = new TemporaryGitRepository();
+        using var b = new TemporaryGitRepository();
+        a.Commit("a.txt", "foo\nfoo\n");
+        b.Commit("b.txt", "foo\n");
+        a.Repository.Active = b.Repository.Active = false;
+        Settings.Current.Repositories = [a.Repository, b.Repository];
+
+        DispatcherTest.Run(async () =>
+        {
+            using var tab = new SearchFactory().Create("foo", "", _ => { });
+            await tab.SearchAsync(CancellationToken.None);
+            var first = Assert.IsType<InactiveRepositorySearchResult>(tab.Results[0]);
+            var second = Assert.IsType<InactiveRepositorySearchResult>(tab.Results[1]);
+            var command = Assert.IsType<RelayCommand<InactiveRepositorySearchResult>>(tab.SearchRepositoryCommand);
+
+            // Both the search and activation actions can request the same row before git answers.
+            await Task.WhenAll(command.ExecuteAsync(first), command.ExecuteAsync(second), command.ExecuteAsync(first));
+
+            Assert.Equal([("a.txt", 1), ("a.txt", 2), ("b.txt", 1)], tab.Results.Select(result =>
+            {
+                var hit = Assert.IsType<FileContentSearchResult>(result);
+                return (hit.Path, hit.Line);
+            }));
+        });
     }
 
     [Fact]

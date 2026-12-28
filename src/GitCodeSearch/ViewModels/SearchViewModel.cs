@@ -121,7 +121,8 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     #region Summary, filter and empty state
 
     private bool _summaryScheduled;
-    private readonly Stopwatch _searchStopwatch = new();
+    private Stopwatch _searchStopwatch = new();
+    private readonly SemaphoreSlim _repositorySearch = new(1, 1);
 
     public bool IsSearching
     {
@@ -311,25 +312,31 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     /// </summary>
     public event Action<ISearchResult, int>? AdjacentResultRequested;
 
-    public async Task SearchAsync(CancellationToken cancellationToken)
+    public Task SearchAsync(CancellationToken cancellationToken) => RunSearchAsync(SearchEngine.SearchAsync, cancellationToken);
+
+    internal async Task RunSearchAsync(Func<CancellationToken, Task> search, CancellationToken cancellationToken)
     {
         HasSearched = true;
         IsSearching = true;
-        _searchStopwatch.Restart();
+        var stopwatch = _searchStopwatch = Stopwatch.StartNew();
         UpdateSummary();
 
         try
         {
             // also stopped when the tab is closed or used for the next search
             using var cts = LinkToResults(cancellationToken);
-            await SearchEngine.SearchAsync(cts.Token)
+            await search(cts.Token)
                 .ConfigureAwait(true);
         }
         finally
         {
-            _searchStopwatch.Stop();
-            IsSearching = false;
-            UpdateSummary();
+            stopwatch.Stop();
+            // The tab may already be timing another search while this one finishes cancelling.
+            if (_searchStopwatch == stopwatch)
+            {
+                IsSearching = false;
+                UpdateSummary();
+            }
         }
     }
 
@@ -566,13 +573,21 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
     private async Task SearchRepositoryAsync(InactiveRepositorySearchResult searchResult, CancellationToken cancellationToken)
     {
-        int index = Results.IndexOf(searchResult);
-        if (index < 0)
-            return;
-
+        // Search and activation both insert rows. Another insertion would shift the index mid-search.
         using var cts = LinkToResults(cancellationToken);
-        await SearchEngine.SearchRepositoryAsync(searchResult.Repository, index, cts.Token)
-            .ConfigureAwait(true);
+        await _repositorySearch.WaitAsync(cts.Token).ConfigureAwait(true);
+        try
+        {
+            cts.Token.ThrowIfCancellationRequested();
+            int index = Results.IndexOf(searchResult);
+            if (index >= 0)
+                await SearchEngine.SearchRepositoryAsync(searchResult.Repository, index, cts.Token)
+                    .ConfigureAwait(true);
+        }
+        finally
+        {
+            _repositorySearch.Release();
+        }
     }
 
     private async Task ActivateRepositoryAsync(InactiveRepositorySearchResult searchResult, CancellationToken cancellationToken)
@@ -593,6 +608,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
     public void Dispose()
     {
+        _repositorySearch.Dispose();
         _resultsCts?.Dispose();
     }
 }

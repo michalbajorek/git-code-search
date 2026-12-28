@@ -107,6 +107,13 @@ internal class FileContentSearchProvider(FileContentSearchQuery Query) : Abstrac
             return false;
 
         var textBytes = bytes[(columnEnd + 1)..];
+        // Git counts the BOM in its byte column, but the preview removes it.
+        if (line == 1 && textBytes.StartsWith(Encoding.UTF8.Preamble))
+        {
+            textBytes = textBytes[Encoding.UTF8.Preamble.Length..];
+            byteColumn -= Encoding.UTF8.Preamble.Length;
+        }
+
         var encoding = TextDecoding.Detect(textBytes);
         string lineText = encoding.GetString(textBytes);
         int column = GetCharColumn(textBytes, byteColumn, encoding);

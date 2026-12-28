@@ -83,6 +83,24 @@ public sealed class FileEncodingTests : IDisposable
         Assert.Equal(Line + "\n", await inBranch["utf8.txt"].GetFileContentAsync(CancellationToken.None));
     }
 
+    [Theory]
+    [InlineData("foo")]
+    [InlineData("Café über foo")]
+    public async Task FirstLineWithUtf8BomMatchesThePreview(string text)
+    {
+        File.WriteAllText(Path.Combine(_temporary.Path, "bom.txt"), text, Encoding.UTF8);
+        _temporary.RunGit("add", "bom.txt");
+
+        var results = await SearchAsync(Branch.Empty).WaitAsync(_timeout);
+        var hit = results["bom.txt"];
+        var preview = await hit.GetFileContentAsync(CancellationToken.None);
+
+        Assert.Equal(text, preview);
+        Assert.Equal(preview.IndexOf("foo", StringComparison.Ordinal) + 1, hit.Column);
+        Assert.Equal(text, hit.Text);
+        Assert.Equal("foo", hit.MatchText);
+    }
+
     [Fact]
     public async Task OutputLinesKeepTheirBytes()
     {
