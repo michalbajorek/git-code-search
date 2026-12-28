@@ -33,7 +33,8 @@ internal record RepositoryBranch(Repository Repository, Branch Branch)
             ? (await GitProcess.RunAsync(Repository, ["rev-parse", "--abbrev-ref", "HEAD"]).ConfigureAwait(false)).Trim()
             : Branch.Name;
 
-        string upstream = (await GitProcess.RunAsync(Repository, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", $"{localBranch}@{{u}}"]).ConfigureAwait(false)).Trim();
+        // An abbreviated upstream can start with "remotes/" when a local branch has the same short name.
+        string upstream = (await GitProcess.RunAsync(Repository, ["rev-parse", "--verify", "--symbolic-full-name", "--end-of-options", $"{localBranch}@{{u}}"]).ConfigureAwait(false)).Trim();
 
         return new Branch(string.IsNullOrEmpty(upstream) ? $"{DefaultRemote}/{localBranch}" : upstream);
     }

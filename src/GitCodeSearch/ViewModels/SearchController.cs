@@ -1,5 +1,6 @@
 ﻿using GitCodeSearch.Factories;
 using GitCodeSearch.Model;
+using GitCodeSearch.Search;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -111,7 +112,8 @@ internal class SearchController(Action<Repository?> OnRepositorySearch,
 
         if (Settings.Current.UseTabs)
         {
-            index = FindIndex(r => r.Search == SearchText && r.Author == Author);
+            var options = SearchOptions.From(Settings.Current);
+            index = FindIndex(r => r.Search == SearchText && r.Author == Author && r.Options == options);
             if (index != -1)
             {
                 searchViewModel = ReuseSearchSearchViewModel(index);

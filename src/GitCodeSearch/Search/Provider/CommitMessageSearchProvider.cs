@@ -42,7 +42,7 @@ internal class CommitMessageSearchProvider(CommitMessageSearchQuery Query) : Abs
         }
 
         // unlike log, rev-list has no default revision
-        foreach (var argument in RevisionArguments(Query.Branch != Branch.Empty ? Query.Branch : "HEAD"))
+        foreach (var argument in RevisionArguments(Query.Branch != Branch.Empty ? Query.Branch.Revision : "HEAD"))
         {
             yield return argument;
         }

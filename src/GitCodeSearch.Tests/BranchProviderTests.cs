@@ -28,7 +28,9 @@ public sealed class BranchProviderTests : IDisposable
         for (int i = 0; i < _repositories.Length; i++)
         {
             _repositories[i].Commit("a.txt", "a");
+            _repositories[i].RunGit("branch", "-M", "main");
             _repositories[i].RunGit("update-ref", "refs/remotes/origin/main", "HEAD");
+            _repositories[i].RunGit("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
             _repositories[i].RunGit("update-ref", $"refs/remotes/origin/only-{i}", "HEAD");
             repositories.Add(_repositories[i].Repository);
         }
@@ -38,7 +40,8 @@ public sealed class BranchProviderTests : IDisposable
         var branches = await provider.GetAllBranchesAsync(repositories);
 
         Assert.Equal(
-            ["origin/main", "origin/only-0", "origin/only-1", "origin/only-3", "origin/only-4", "origin/only-5"],
+            ["refs/heads/main", "refs/remotes/origin/main", "refs/remotes/origin/only-0", "refs/remotes/origin/only-1",
+                "refs/remotes/origin/only-3", "refs/remotes/origin/only-4", "refs/remotes/origin/only-5"],
             branches.Order(StringComparer.Ordinal));
     }
 
@@ -57,6 +60,7 @@ public sealed class BranchProviderTests : IDisposable
     public async Task GetBranches_CancelledWhileReadingThrowsInsteadOfGivingSomeOfThem()
     {
         _repositories[0].Commit("a.txt", "a");
+        _repositories[0].RunGit("branch", "-M", "feature/local");
         _repositories[0].RunGit("update-ref", "refs/remotes/origin/a", "HEAD");
         _repositories[0].RunGit("update-ref", "refs/remotes/origin/b", "HEAD");
         using var cts = new CancellationTokenSource();
@@ -71,6 +75,6 @@ public sealed class BranchProviderTests : IDisposable
             }
         });
 
-        Assert.Equal(["origin/a"], branches);
+        Assert.Equal(["refs/heads/feature/local"], branches);
     }
 }

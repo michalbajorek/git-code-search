@@ -209,7 +209,7 @@
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
                     <TextBlock VerticalAlignment="Center" Margin="16,0,6,0" Foreground="{DynamicResource MutedForegroundBrush}" Text="Branch" />
                     <ComboBox VerticalAlignment="Center" VerticalContentAlignment="Center"
-                              SelectedIndex="0" MinWidth="170" Height="24" ToolTip="Branch to search, empty for the working tree"
+                              SelectedIndex="0" MinWidth="170" Height="24" ToolTip="Search the working tree or a local or remote branch"
                               AutomationProperties.Name="Branch"
                               ItemsSource="{Binding Branches, UpdateSourceTrigger=PropertyChanged}"
                               SelectedValue="{Binding Branch}"
@@ -285,7 +285,7 @@
             </TabControl.ItemContainerStyle>
             <TabControl.ItemTemplate>
                 <DataTemplate>
-                    <Grid>
+                    <Grid ToolTip="{Binding TabDetails}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
@@ -294,7 +294,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="{Binding HitCount}" Margin="0,0,6,0" FontWeight="SemiBold"
                                    Foreground="{DynamicResource MutedForegroundBrush}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="{Binding Search}" ToolTip="{Binding Search}" TextTrimming="CharacterEllipsis" MaxWidth="200"
+                        <TextBlock Grid.Column="1" Text="{Binding Search}" TextTrimming="CharacterEllipsis" MaxWidth="200"
                                    VerticalAlignment="Center" />
                         <TextBlock Grid.Column="2" Text="{Binding Author}" Margin="4,0,0,0"
                                    Foreground="{DynamicResource MutedForegroundBrush}" VerticalAlignment="Center" />

@@ -101,6 +101,11 @@ namespace GitCodeSearch.Search
                 index++;
             }, _timeSlice, cancellationToken)
                 .ConfigureAwait(true);
+
+            // The last match may have disappeared since git counted the inactive repository.
+            cancellationToken.ThrowIfCancellationRequested();
+            if (first)
+                Results.RemoveAt(index);
         }
 
         private async IAsyncEnumerable<ISearchResult> SearchRepositoryInternalAsync(ISearchProvider provider, [EnumeratorCancellation] CancellationToken cancellationToken = default)

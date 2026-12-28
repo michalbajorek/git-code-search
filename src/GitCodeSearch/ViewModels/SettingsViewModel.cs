@@ -410,6 +410,9 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     #region Branches
 
+    // Keep saved refs even if a repository is offline when the settings are opened.
+    private readonly HashSet<string> _branchRefs = [.. Settings.Current.FavouriteBranches.Select(b => b.Revision)];
+
     public ObservableCollection<string> FavouriteBranches { get; } = [.. Settings.Current.FavouriteBranches.Select(b => b.ToString())];
 
     /// <summary>
@@ -469,7 +472,8 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
         {
             var branches = await _branchProvider.GetAllBranchesAsync(Settings.Current.Repositories.ToList(), _statusCts.Token)
                 .ConfigureAwait(true);
-            AvailableBranches = [.. branches.Order(StringComparer.OrdinalIgnoreCase)];
+            _branchRefs.UnionWith(branches);
+            AvailableBranches = [.. branches.Select(r => new Branch(r).ToString()).Order(StringComparer.OrdinalIgnoreCase)];
         }
         catch (OperationCanceledException)
         {
@@ -514,7 +518,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        int hidden = regex == null ? 0 : CountMatches(regex, AvailableBranches);
+        int hidden = regex == null ? 0 : CountMatches(regex, AvailableBranches.Select(name => Branch.FromDisplayName(name).ShortName));
         HiddenBranchesSummary = $"Hides {hidden} of {AvailableBranches.Count} branches of the active repositories";
     }
 
@@ -735,8 +739,8 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
         settings.FavouriteBranches = FavouriteBranches
             .Select(b => b.Trim())
             .Where(b => !string.IsNullOrEmpty(b))
+            .Select(b => Branch.FromDisplayName(b).Resolve(_branchRefs))
             .Distinct()
-            .Select(b => new Branch(b))
             .ToList();
         settings.InvalidBranchRegex = InvalidBranchRegex;
 

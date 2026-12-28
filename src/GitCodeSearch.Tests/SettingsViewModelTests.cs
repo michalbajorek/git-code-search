@@ -142,6 +142,20 @@ public sealed class SettingsViewModelTests : IDisposable
     }
 
     [Fact]
+    public void EditingSettingsPreservesLocalAndRemoteFavouritesWithTheSameShortName()
+    {
+        var local = new Branch("refs/heads/origin/topic");
+        var remote = new Branch("refs/remotes/origin/topic");
+        using var viewModel = Create(new Settings { FavouriteBranches = [local, remote] });
+        var copy = new Settings();
+
+        Assert.Equal(["origin/topic (local)", "origin/topic"], viewModel.FavouriteBranches);
+        viewModel.CopyTo(copy);
+
+        Assert.Equal([local, remote], copy.FavouriteBranches);
+    }
+
+    [Fact]
     public void MarksMissingRepository()
     {
         var repository = new RepositoryViewModel(@"C:\does-not-exist\repo");

@@ -45,26 +45,24 @@ internal class BranchProvider(IRegexProvider regexProvider) : IBranchProvider
 
         if (invalidBranchNameRegex != null)
         {
-            branches.RemoveWhere(invalidBranchNameRegex.IsMatch);
+            branches.RemoveWhere(revision => invalidBranchNameRegex.IsMatch(new Branch(revision).ShortName));
         }
 
         return branches;
     }
 
     /// <summary>
-    /// The remote branches of one repository, also of an inactive one.
+    /// The local and remote branches of one repository, also of an inactive one.
     /// </summary>
     internal static async IAsyncEnumerable<string> GetBranchesAsync(Repository repository, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        await foreach (string line in GitProcess.RunLinesAsync(repository, ["branch", "-r"], cancellationToken: cancellationToken)
+        // A symbolic ref such as origin/HEAD points at a branch already in the list.
+        string[] arguments = ["for-each-ref", "--format=%(refname)%09%(symref)", "refs/heads", "refs/remotes"];
+        await foreach (string line in GitProcess.RunLinesAsync(repository, arguments, cancellationToken: cancellationToken)
             .ConfigureAwait(false))
         {
-            if (line.Contains(" -> ", StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            yield return line.Trim();
+            if (line.EndsWith('\t'))
+                yield return line[..^1];
         }
 
         // the lines of a cancelled git just end, the branches read so far are not all of them

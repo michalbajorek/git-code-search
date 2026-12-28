@@ -37,6 +37,20 @@ public sealed class SettingsManagerTests : IDisposable
     }
 
     [Fact]
+    public void SavesFullRefsForTheSelectionAndFavourites()
+    {
+        var local = new Branch("refs/heads/origin/topic");
+        var remote = new Branch("refs/remotes/origin/topic");
+        SettingsManager.Save(SettingsPath, new Settings { Branch = local, FavouriteBranches = [local, remote] });
+
+        var loaded = SettingsManager.Load(SettingsPath, out string? error);
+
+        Assert.Null(error);
+        Assert.Equal(local, loaded.Branch);
+        Assert.Equal([local, remote], loaded.FavouriteBranches);
+    }
+
+    [Fact]
     public void CorruptFileIsCopiedAsideBeforeTheDefaultsAreUsed()
     {
         const string Corrupt = "{ \"GitRepositores\": [ { \"Path\": \"C:\\\\repo\", ";

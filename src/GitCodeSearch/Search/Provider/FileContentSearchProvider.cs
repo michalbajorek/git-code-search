@@ -130,7 +130,7 @@ internal class FileContentSearchProvider(FileContentSearchQuery Query) : Abstrac
     /// <summary>
     /// "branch:" in front of a line of a search in a branch, as bytes; empty for the working tree.
     /// </summary>
-    private readonly byte[] _branchPrefix = Query.Branch == Branch.Empty ? [] : Encoding.UTF8.GetBytes(Query.Branch + ":");
+    private readonly byte[] _branchPrefix = Query.Branch == Branch.Empty ? [] : Encoding.UTF8.GetBytes(Query.Branch.Revision + ":");
 
     /// <summary>
     /// Moves past "branch:" at the start of the line; false for a line of another branch.

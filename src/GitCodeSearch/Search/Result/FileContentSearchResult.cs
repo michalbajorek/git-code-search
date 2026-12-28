@@ -44,7 +44,7 @@ internal record FileContentSearchResult(string Text, string Path, int Line, int 
                 .ConfigureAwait(false));
         }
 
-        string branch = Query.Branch == Branch.Empty ? "HEAD" : Query.Branch;
+        string branch = Query.Branch == Branch.Empty ? "HEAD" : Query.Branch.Revision;
         return await GitProcess.ReadFileAsync(Query.Repository, branch, Path, token)
             .ConfigureAwait(false);
     }
@@ -57,7 +57,7 @@ internal record FileContentSearchResult(string Text, string Path, int Line, int 
     {
         // the same version as the preview: the working tree, or HEAD for a file which is gone from it, see GetFileContentAsync
         // blame reads "--end-of-options" as the revision, so a revision which looks like an option is not passed at all
-        string revision = Query.Branch != Branch.Empty ? Query.Branch
+        string revision = Query.Branch != Branch.Empty ? Query.Branch.Revision
             : File.Exists(FullPath) ? string.Empty
             : "HEAD";
         if (revision.StartsWith('-'))

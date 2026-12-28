@@ -18,7 +18,7 @@ It is built for people who work with dozens of repositories side by side and wan
 
 - **Match case**, **whole word** and **regular expression** options next to the search box.
 - **File filter** with patterns such as `*.cs;*.csproj`.
-- **Branch** selection: the working tree or any local or remote branch; favourite branches come first.
+- **Branch** selection shows the working tree, local branches such as `feature/topic (local)`, and remote branches such as `origin/main`. Favourite branches come first.
 - A commit search skips repositories without the selected branch, even if a file has the same name as the branch.
 - Searches run in all **active** repositories; inactive ones can still report how many matches they have, and a double click searches them too.
 
@@ -26,8 +26,8 @@ It is built for people who work with dozens of repositories side by side and wan
 
 - Grouped by repository and file, with the match highlighted in every line, including the first line of UTF-8 files with a byte order mark.
 - A summary of results, files, repositories and search time, and a filter that narrows the results without running git again.
-- Each search can open in its own tab. Starting a new search cancels the previous one, and the timer follows the new search.
-- When you expand several inactive repositories, their results replace the counts one repository at a time.
+- With tabs enabled, changing the branch, search type, file filter or other search options keeps the previous results in a separate tab. Hover over a tab to see its options. Repeating the same search refreshes its tab. Starting a new search cancels the previous one, and the timer follows the new search.
+- When you expand several inactive repositories, their results replace the counts one repository at a time. If the last match has disappeared, the old count is removed.
 - File names colored by type; the colors are configurable (see [Settings](#settings)).
 - Export to a text file, or to Markdown with links to the remote repository.
 

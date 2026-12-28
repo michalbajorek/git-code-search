@@ -133,6 +133,47 @@ public sealed class SearchControllerTests : IDisposable
         Assert.All(others, tab => Assert.True(tab.ResultsToken.IsCancellationRequested));
     }
 
+    [Theory]
+    [InlineData(nameof(Settings.Branch))]
+    [InlineData(nameof(Settings.SearchType))]
+    [InlineData(nameof(Settings.Pattern))]
+    [InlineData(nameof(Settings.IsCaseSensitive))]
+    [InlineData(nameof(Settings.IsRegex))]
+    [InlineData(nameof(Settings.IsWholeWord))]
+    public void DifferentSearchOptionsKeepTheFirstTab(string option)
+    {
+        DispatcherTest.Run(async () =>
+        {
+            var controller = CreateController(0);
+            controller.SearchText = "foo";
+            var settings = Settings.Current;
+            settings.Branch = new Branch("origin/main");
+            await controller.SearchAsync(CancellationToken.None);
+            var first = Assert.Single(controller);
+
+            switch (option)
+            {
+                case nameof(Settings.Branch): settings.Branch = new Branch("origin/dev"); break;
+                case nameof(Settings.SearchType): settings.SearchType = SearchType.CodeHistory; break;
+                case nameof(Settings.Pattern): settings.Pattern = "*.cs"; break;
+                case nameof(Settings.IsCaseSensitive): settings.IsCaseSensitive = true; break;
+                case nameof(Settings.IsRegex): settings.IsRegex = true; break;
+                case nameof(Settings.IsWholeWord): settings.IsWholeWord = true; break;
+            }
+
+            await controller.SearchAsync(CancellationToken.None);
+            Assert.Equal(2, controller.Count);
+            Assert.Same(first, controller[0]);
+            Assert.Same(controller[1], controller.Current);
+            Assert.NotEqual(first.TabDetails, controller[1].TabDetails);
+
+            settings.Branch = new Branch(settings.Branch.ToString());
+            await controller.SearchAsync(CancellationToken.None);
+            Assert.Equal(2, controller.Count);
+            Assert.Same(controller[1], controller.Current);
+        });
+    }
+
     [Fact]
     public async Task CancelledSearchFinishingAfterTabReuseKeepsTheNewSearchRunning()
     {

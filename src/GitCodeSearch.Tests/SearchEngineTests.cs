@@ -334,6 +334,23 @@ public sealed class SearchEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task ExpandingAnInactiveRepositoryAfterItsLastMatchDisappearsRemovesOnlyItsCount()
+    {
+        var before = AddRepository("foo\n");
+        var inactive = AddRepository("foo\n", active: false);
+        var after = AddRepository("foo\n", active: false);
+        var engine = CreateEngine();
+        await SearchAsync(engine);
+        File.WriteAllText(Path.Combine(inactive.Path, "a.txt"), "bar\n");
+
+        await engine.SearchRepositoryAsync(inactive, 1, CancellationToken.None).WaitAsync(_timeout);
+
+        Assert.Equal(2, _results.Count);
+        Assert.Equal((before, 1), Hit(_results[0]));
+        Assert.Equal(new InactiveRepositorySearchResult(after, 1), _results[1]);
+    }
+
+    [Fact]
     public async Task CancelledSearchOfAnInactiveRepositoryKeepsItsCount()
     {
         var inactive = AddRepository("foo\n", active: false);

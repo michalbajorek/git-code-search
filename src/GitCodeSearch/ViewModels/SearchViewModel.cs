@@ -233,7 +233,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     /// </summary>
     private CancellationTokenSource _resultsCts = new();
 
-    [MemberNotNull(nameof(SearchEngine))]
+    [MemberNotNull(nameof(SearchEngine), nameof(Options))]
     public void Initialize(string searchText, string author)
     {
         _resultsCts.Cancel();
@@ -242,7 +242,9 @@ internal class SearchViewModel : ViewModelBase, IDisposable
         Search = searchText;
         Author = author;
         Results.Clear();
-        SearchEngine = new SearchEngine(Search, Author, SearchOptions.From(Settings.Current), [.. Settings.Current.Repositories], Results, OnRepositorySearch);
+        Options = SearchOptions.From(Settings.Current);
+        RaisePropertyChanged(nameof(TabDetails));
+        SearchEngine = new SearchEngine(Search, Author, Options, [.. Settings.Current.Repositories], Results, OnRepositorySearch);
         if (!string.IsNullOrEmpty(ResultFilter))
             ResultFilter = string.Empty;
     }
@@ -264,6 +266,26 @@ internal class SearchViewModel : ViewModelBase, IDisposable
         CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _resultsCts.Token);
 
     private SearchEngine SearchEngine { get; set; }
+    internal SearchOptions Options { get; private set; }
+
+    public string TabDetails
+    {
+        get
+        {
+            List<string> details = [Search, Options.SearchType.GetDescription(), Options.Branch.ToString()];
+            if (Options.SearchType != SearchType.FileContent && Author.Length > 0)
+                details.Add($"Author: {Author}");
+            if (Options.SearchType != SearchType.CommitMessage)
+                details.Add(Options.Pattern.ToString());
+            if (Options.IsCaseSensitive)
+                details.Add("Match case");
+            if (Options.IsRegex)
+                details.Add("Regular expression");
+            if (Options.IsWholeWord && Options.SearchType == SearchType.FileContent)
+                details.Add("Whole word");
+            return string.Join(" · ", details.Where(d => d.Length > 0));
+        }
+    }
 
     public string Search
     {

@@ -29,7 +29,7 @@ internal class BranchConverter : JsonConverter<Branch>
         }
         else
         {
-            writer.WriteStringValue(value);
+            writer.WriteStringValue(value.Revision);
         }
     }
 }

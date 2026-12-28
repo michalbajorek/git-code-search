@@ -183,19 +183,21 @@ internal sealed class MainViewModel(
         Branches.Clear();
         Branches.Add(Branch.Empty);
 
-        foreach (var branch in Settings.Current.FavouriteBranches)
+        var selected = currentBranch.Resolve(branches);
+        var favourites = Settings.Current.FavouriteBranches.Select(b => b.Resolve(branches)).Distinct().ToList();
+        foreach (var branch in favourites)
         {
             branch.IsFavourite = true;
             Branches.Add(branch);
-            branches.Remove(branch);
+            branches.Remove(branch.Revision);
         }
 
-        foreach (var branch in branches.OrderBy(branch => branch.ToUpperInvariant()))
+        foreach (var branch in branches.Select(revision => new Branch(revision)).OrderBy(b => b.ToString(), StringComparer.OrdinalIgnoreCase))
         {
-            Branches.Add(new Branch(branch));
+            Branches.Add(branch);
         }
 
-        Branch = Branches.FirstOrDefault(b => string.Equals(b, currentBranch, StringComparison.Ordinal)) ?? Branch.Empty;
+        Branch = Branches.FirstOrDefault(b => b.Equals(selected)) ?? Branch.Empty;
     }
 
     private void UpdateCurrentRepository(Repository? repository)

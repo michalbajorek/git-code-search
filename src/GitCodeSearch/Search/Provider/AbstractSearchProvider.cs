@@ -35,7 +35,7 @@ internal abstract class AbstractSearchProvider(SearchQuery query) : ISearchProvi
     /// <summary>
     /// <see cref="RevisionArguments"/> of the branch of the query; none for the working tree, git's default.
     /// </summary>
-    protected IEnumerable<string> BranchArguments => query.Branch == Branch.Empty ? [] : RevisionArguments(query.Branch);
+    protected IEnumerable<string> BranchArguments => query.Branch == Branch.Empty ? [] : RevisionArguments(query.Branch.Revision);
 
     public abstract IEnumerable<string> GetCountArguments();
     public abstract bool TryParseCount(string text, out int count);
