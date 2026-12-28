@@ -27,7 +27,7 @@ internal class ShellLauncher(ILogger<ShellLauncher> logger) : IShellLauncher
         nint[] fileArray;
         if (nativeFile == nint.Zero)
         {
-            // Open the folder without the file selected if we can't find the file
+            // without items the function selects the folder itself in its parent folder
             fileArray = [];
         }
         else
@@ -61,9 +61,6 @@ internal class ShellLauncher(ILogger<ShellLauncher> logger) : IShellLauncher
         }
     }
 
-    /// <summary>
-    /// Opens the folder in Cursor; returns false if Cursor is not installed.
-    /// </summary>
     public bool OpenFolderInCursor(string folderPath)
     {
         try
@@ -93,9 +90,6 @@ internal class ShellLauncher(ILogger<ShellLauncher> logger) : IShellLauncher
         }
     }
 
-    /// <summary>
-    /// Opens Windows Terminal in the folder; returns false if Windows Terminal is not installed.
-    /// </summary>
     public bool OpenFolderInWindowsTerminal(string folderPath)
     {
         string alias = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps", "wt.exe");

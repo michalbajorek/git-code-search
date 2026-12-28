@@ -6,6 +6,9 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Services;
 
+/// <summary>
+/// Fetches all remotes of repositories.
+/// </summary>
 internal interface IRepositoryFetcher
 {
     /// <summary>
@@ -17,9 +20,11 @@ internal interface IRepositoryFetcher
 
     /// <summary>
     /// Fetches the active repositories one by one; why a fetch failed is kept in <see cref="Repository.FetchError"/>.
+    /// Only a cancellation throws.
     /// </summary>
     /// <param name="repositories">A copy of the list of the settings, which may replace it while the fetch runs.</param>
-    /// <param name="onProgress">Called on the calling thread with each repository, and with null before the first and after the last one.</param>
+    /// <param name="onProgress">Called in the context of the caller, e.g. on the UI thread, with each repository, also an inactive one,
+    /// and with null before the first and after the last one. A cancelled fetch may end without the last call.</param>
     /// <param name="interactive">When false, git fails instead of asking for credentials.</param>
     /// <param name="timeout">How long a fetch of one repository may take, e.g. one waiting for an answer nobody gives; null for no limit.
     /// A fetch which takes longer fails, and the next repository is fetched.</param>

@@ -13,12 +13,8 @@ internal class BranchProvider(IRegexProvider regexProvider) : IBranchProvider
 {
     private const int MaxParallelBranchQueries = 4;
 
-    /// <summary>
-    /// Branches of the active repositories, including the ones the invalid branch regex leaves out.
-    /// </summary>
     public async Task<HashSet<string>> GetAllBranchesAsync(IReadOnlyList<Repository> repositories, CancellationToken cancellationToken = default)
     {
-        // the settings may replace the list while the branches are read
         var branches = new List<string>[repositories.Count];
 
         await Parallel.ForAsync(0, repositories.Count, new ParallelOptions { MaxDegreeOfParallelism = MaxParallelBranchQueries, CancellationToken = cancellationToken },
@@ -40,9 +36,6 @@ internal class BranchProvider(IRegexProvider regexProvider) : IBranchProvider
         return [.. branches.SelectMany(names => names)];
     }
 
-    /// <summary>
-    /// Branches of the active repositories without the ones the invalid branch regex leaves out.
-    /// </summary>
     public async Task<HashSet<string>> GetVisibleBranchesAsync(IReadOnlyList<Repository> repositories, CancellationToken cancellationToken = default)
     {
         regexProvider.TryCreate(Settings.Current.InvalidBranchRegex, out var invalidBranchNameRegex, out _);
