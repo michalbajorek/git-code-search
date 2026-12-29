@@ -1,4 +1,5 @@
-﻿using GitCodeSearch.Model;
+﻿using GitCodeSearch.Git;
+using GitCodeSearch.Model;
 using GitCodeSearch.Search;
 using GitCodeSearch.Search.Result;
 using GitCodeSearch.Utilities;
@@ -20,10 +21,11 @@ internal sealed class SearchViewModel : ViewModelBase, IDisposable
     private readonly ResultActions _actions;
     private readonly Action<Repository?> _onRepositorySearch;
     private readonly SearchExporter _exporter;
+    private readonly IGitProcess _gitProcess;
     private SearchSession _session;
 
     public SearchViewModel(string searchText, string author, Action<Repository?> onRepositorySearch,
-        Settings settings, SearchResultsViewModel presentation, PreviewController preview, ResultActions actions, SearchExporter exporter)
+        Settings settings, SearchResultsViewModel presentation, PreviewController preview, ResultActions actions, SearchExporter exporter, IGitProcess gitProcess)
     {
         _settings = settings;
         _actions = actions;
@@ -32,6 +34,7 @@ internal sealed class SearchViewModel : ViewModelBase, IDisposable
         TabVisibility = settings.UseTabs ? Visibility.Visible : Visibility.Collapsed;
         Preview = preview;
         _exporter = exporter;
+        _gitProcess = gitProcess;
         Initialize(searchText, author);
 
         ShowPreviewCommand = new RelayCommand<FileContentSearchResult>(Preview.ShowPreviewAsync);
@@ -56,7 +59,7 @@ internal sealed class SearchViewModel : ViewModelBase, IDisposable
     {
         Preview.Cancel();
         _session?.Dispose();
-        _session = new SearchSession(searchText, author, _settings, Results, _onRepositorySearch);
+        _session = new SearchSession(searchText, author, _settings, Results, _onRepositorySearch, _gitProcess);
         Presentation.Reset(_session);
         RaisePropertyChanged(nameof(Search));
         RaisePropertyChanged(nameof(Author));

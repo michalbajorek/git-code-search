@@ -18,7 +18,7 @@ public class SearchSessionTests
         var configured = new Repository(repo.Path, true);
         var settings = new Settings { Repositories = [configured], Pattern = "*.txt" };
         ObservableCollection<ISearchResult> results = [];
-        using var session = new SearchSession("foo", "", settings, results, _ => { });
+        using var session = new SearchSession("foo", "", settings, results, _ => { }, TestData.Git);
 
         configured.Path = repo.RootDirectory;
         configured.Active = false;
@@ -41,7 +41,7 @@ public class SearchSessionTests
         var original = new RepositoryStatus("main", null, 0, 0, 0, 0, null);
         repo.Repository.Status = original;
         ObservableCollection<ISearchResult> results = [];
-        using var session = new SearchSession("foo", "", settings, results, _ => { });
+        using var session = new SearchSession("foo", "", settings, results, _ => { }, TestData.Git);
         await session.SearchAsync(CancellationToken.None).WaitAsync(TestData.GitTimeout);
         var snapshot = Assert.IsType<FileContentSearchResult>(Assert.Single(results)).Query.Repository;
         Assert.Same(original, snapshot.Status);
@@ -57,7 +57,7 @@ public class SearchSessionTests
     [Fact]
     public async Task DisposingASessionCancelsWorkAndPreventsRestart()
     {
-        using var session = new SearchSession("foo", "", new Settings(), [], _ => { });
+        using var session = new SearchSession("foo", "", new Settings(), [], _ => { }, TestData.Git);
         var running = session.RunAsync(token => Task.Delay(Timeout.Infinite, token), CancellationToken.None);
         Assert.True(session.IsSearching);
 

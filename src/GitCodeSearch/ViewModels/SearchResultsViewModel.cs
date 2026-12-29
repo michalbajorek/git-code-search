@@ -36,9 +36,7 @@ internal sealed class SearchResultsViewModel : ViewModelBase
 
     public void Reset(SearchSession session)
     {
-        if (_session != null)
-            _session.StateChanged -= OnStateChanged;
-
+        _session?.StateChanged -= OnStateChanged;
         _session = session;
         session.StateChanged += OnStateChanged;
         Results.Clear();

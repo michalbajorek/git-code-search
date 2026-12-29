@@ -1,10 +1,12 @@
-﻿using GitCodeSearch.Utilities;
+﻿using GitCodeSearch.Git;
 using System.Threading.Tasks;
 
 namespace GitCodeSearch.Model;
 
 internal record RepositoryBranch(Repository Repository, Branch Branch)
 {
+    public required IGitProcess Git { get; init; }
+
     private const string DefaultRemote = "origin";
 
     /// <summary>
@@ -18,7 +20,7 @@ internal record RepositoryBranch(Repository Repository, Branch Branch)
 
     public async Task<RemoteRepository?> GetRemoteRepositoryAsync(Branch remoteBranch)
     {
-        return RemoteRepository.FromRemoteUrl(await GitProcess.RunAsync(Repository, ["remote", "get-url", remoteBranch.Remote])
+        return RemoteRepository.FromRemoteUrl(await Git.GetOutputAsync(Repository, ["remote", "get-url", remoteBranch.Remote])
             .ConfigureAwait(false));
     }
 
@@ -30,11 +32,11 @@ internal record RepositoryBranch(Repository Repository, Branch Branch)
         }
 
         string localBranch = Branch == Branch.Empty
-            ? (await GitProcess.RunAsync(Repository, ["rev-parse", "--abbrev-ref", "HEAD"]).ConfigureAwait(false)).Trim()
+            ? (await Git.GetOutputAsync(Repository, ["rev-parse", "--abbrev-ref", "HEAD"]).ConfigureAwait(false)).Trim()
             : Branch.Name;
 
         // An abbreviated upstream can start with "remotes/" when a local branch has the same short name.
-        string upstream = (await GitProcess.RunAsync(Repository, ["rev-parse", "--verify", "--symbolic-full-name", "--end-of-options", $"{localBranch}@{{u}}"]).ConfigureAwait(false)).Trim();
+        string upstream = (await Git.GetOutputAsync(Repository, ["rev-parse", "--verify", "--symbolic-full-name", "--end-of-options", $"{localBranch}@{{u}}"]).ConfigureAwait(false)).Trim();
 
         return new Branch(string.IsNullOrEmpty(upstream) ? $"{DefaultRemote}/{localBranch}" : upstream);
     }

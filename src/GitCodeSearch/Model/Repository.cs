@@ -1,6 +1,5 @@
-﻿using GitCodeSearch.Utilities;
-using System;
-using System.Collections.Generic;
+﻿using GitCodeSearch.Git;
+using GitCodeSearch.Utilities;
 using System.ComponentModel;
 using System.IO;
 using System.Text.Json.Serialization;
@@ -66,63 +65,21 @@ internal class Repository(string path, bool active) : INotifyPropertyChanged
         return Directory.Exists(dotGit) || File.Exists(dotGit);
     }
 
-    /// <summary>
-    /// The directory with the files shared by all worktrees of the repository, e.g. FETCH_HEAD; null when it cannot be found.
-    /// </summary>
-    public static string? GetCommonGitDirectory(string path)
+    public async Task<string> ReadFileAtRevisionAsync(IGitProcess git, string revision, string path, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            string dotGit = System.IO.Path.Combine(path, ".git");
-
-            if (Directory.Exists(dotGit))
-                return dotGit;
-
-            if (!File.Exists(dotGit))
-                return null;
-
-            // "gitdir: <path>", the path may be relative to the working tree
-            const string Prefix = "gitdir:";
-            string content = File.ReadAllText(dotGit).Trim();
-            if (!content.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase))
-                return null;
-
-            string gitDirectory = System.IO.Path.GetFullPath(content[Prefix.Length..].Trim(), path);
-
-            // a worktree names the git directory of the main working tree in its commondir file, a submodule has none
-            string commonDirFile = System.IO.Path.Combine(gitDirectory, "commondir");
-            return File.Exists(commonDirFile)
-                ? System.IO.Path.GetFullPath(File.ReadAllText(commonDirFile).Trim(), gitDirectory)
-                : gitDirectory;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-        {
-            return null;
-        }
-    }
-
-    public async Task<RepositoryStatus?> GetStatusAsync(CancellationToken token)
-    {
-        List<string> lines = [];
-        await foreach (string line in GitProcess.RunLinesAsync(this, ["--no-optional-locks", "status", "--porcelain=v2", "--branch"], cancellationToken: token)
-            .ConfigureAwait(false))
-        {
-            lines.Add(line);
-        }
-
-        string? fetchHead = GetCommonGitDirectory(Path) is string gitDirectory ? System.IO.Path.Combine(gitDirectory, "FETCH_HEAD") : null;
-        DateTime? lastFetch = File.Exists(fetchHead) ? File.GetLastWriteTime(fetchHead) : null;
-
-        return RepositoryStatus.Parse(lines, lastFetch);
+        // A branch entered by the user must never be treated as an option.
+        var bytes = await git.GetOutputBytesAsync(this, ["show", "--end-of-options", $"{revision}:{path}"], cancellationToken)
+            .ConfigureAwait(false);
+        return TextDecoding.DecodeFile(bytes);
     }
 
     /// <summary>
     /// Whether a remote branch contains the commit, so the remote repository has a page for it; false for a commit not pushed yet.
     /// </summary>
     /// <param name="hash">The full hash of the commit: it does not look like an option.</param>
-    public async Task<bool> IsOnRemoteBranchAsync(string hash, CancellationToken token = default)
+    public async Task<bool> IsOnRemoteBranchAsync(IGitProcess git, string hash, CancellationToken token = default)
     {
-        await foreach (string _ in GitProcess.RunLinesAsync(this, ["branch", "-r", "--contains", hash], cancellationToken: token)
+        await foreach (string _ in git.StreamLinesAsync(this, ["branch", "-r", "--contains", hash], cancellationToken: token)
             .ConfigureAwait(false))
         {
             return true;

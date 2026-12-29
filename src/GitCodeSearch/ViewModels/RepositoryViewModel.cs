@@ -123,14 +123,6 @@ internal class RepositoryViewModel : ViewModelBase
 
     private static string Plural(int count, string unit) => $"{count} {unit}{(count == 1 ? "" : "s")} ago";
 
-    /// <summary>
-    /// Unlike the status bar, the settings query inactive repositories too.
-    /// </summary>
-    public async Task<RepositoryStatus?> GetStatusAsync(CancellationToken token)
-    {
-        return IsRepository() ? await RepositoryStatusViewModel.GetStatusAsync(new Repository(Path, Active), token).ConfigureAwait(true) : null;
-    }
-
     public async Task FetchAsync(IRepositoryFetcher fetcher, CancellationToken token)
     {
         if (!IsRepository())

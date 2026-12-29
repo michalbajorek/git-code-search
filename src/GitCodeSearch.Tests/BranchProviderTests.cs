@@ -1,5 +1,8 @@
 using GitCodeSearch.Model;
+using GitCodeSearch.Services;
 using GitCodeSearch.Services.Implementations;
+using GitCodeSearch.Utilities;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.Collections.Generic;
@@ -14,7 +17,17 @@ public sealed class BranchProviderTests : IDisposable
 {
     // more than are read at once
     private readonly TemporaryGitRepository[] _repositories = [.. Enumerable.Range(0, 6).Select(_ => new TemporaryGitRepository())];
+    private readonly IBranchProvider _branchProvider;
 
+    public BranchProviderTests()
+    {
+        var serviceProvider = new ServiceCollection()
+            .AddLogging()
+            .AddGitCodeSearchServices()
+            .BuildServiceProvider();
+        
+        _branchProvider = serviceProvider.GetRequiredService<IBranchProvider>();
+    }
     public void Dispose()
     {
         foreach (var repository in _repositories)
@@ -36,8 +49,7 @@ public sealed class BranchProviderTests : IDisposable
         }
         _repositories[2].Repository.Active = false;
 
-        var provider = new BranchProvider(new RegexProvider(NullLogger<RegexProvider>.Instance), new Settings());
-        var branches = await provider.GetAllBranchesAsync(repositories);
+        var branches = await _branchProvider.GetAllBranchesAsync(repositories);
 
         Assert.Equal(
             ["refs/heads/main", "refs/remotes/origin/main", "refs/remotes/origin/only-0", "refs/remotes/origin/only-1",
@@ -48,12 +60,11 @@ public sealed class BranchProviderTests : IDisposable
     [Fact]
     public async Task GetBranches_CancelledBeforeTheStartThrows()
     {
-        var provider = new BranchProvider(new RegexProvider(NullLogger<RegexProvider>.Instance), new Settings());
         List<Repository> repositories = [_repositories[0].Repository];
         var cancelled = new CancellationToken(canceled: true);
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => provider.GetAllBranchesAsync(repositories, cancelled));
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => provider.GetVisibleBranchesAsync(repositories, cancelled));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _branchProvider.GetAllBranchesAsync(repositories, cancelled));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _branchProvider.GetVisibleBranchesAsync(repositories, cancelled));
     }
 
     [Fact]
@@ -68,7 +79,7 @@ public sealed class BranchProviderTests : IDisposable
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
         {
-            await foreach (var branch in BranchProvider.GetBranchesAsync(_repositories[0].Repository, cts.Token))
+            await foreach (var branch in _branchProvider.GetBranchesAsync(_repositories[0].Repository, cts.Token))
             {
                 branches.Add(branch);
                 cts.Cancel();

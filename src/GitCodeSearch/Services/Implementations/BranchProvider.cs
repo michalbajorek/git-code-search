@@ -1,5 +1,5 @@
-﻿using GitCodeSearch.Model;
-using GitCodeSearch.Utilities;
+﻿using GitCodeSearch.Git;
+using GitCodeSearch.Model;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Services.Implementations;
 
-internal class BranchProvider(IRegexProvider regexProvider, Settings settings) : IBranchProvider
+internal class BranchProvider(IGitProcess gitProcess, IRegexProvider regexProvider, Settings settings) : IBranchProvider
 {
     private const int MaxParallelBranchQueries = 4;
 
@@ -54,11 +54,11 @@ internal class BranchProvider(IRegexProvider regexProvider, Settings settings) :
     /// <summary>
     /// The local and remote branches of one repository, also of an inactive one.
     /// </summary>
-    internal static async IAsyncEnumerable<string> GetBranchesAsync(Repository repository, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    public async IAsyncEnumerable<string> GetBranchesAsync(Repository repository, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         // A symbolic ref such as origin/HEAD points at a branch already in the list.
         string[] arguments = ["for-each-ref", "--format=%(refname)%09%(symref)", "refs/heads", "refs/remotes"];
-        await foreach (string line in GitProcess.RunLinesAsync(repository, arguments, cancellationToken: cancellationToken)
+        await foreach (string line in gitProcess.StreamLinesAsync(repository, arguments, cancellationToken: cancellationToken)
             .ConfigureAwait(false))
         {
             if (line.EndsWith('\t'))

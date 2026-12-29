@@ -1,4 +1,5 @@
 using GitCodeSearch.Model;
+using GitCodeSearch.Services.Implementations;
 using System;
 using System.IO;
 
@@ -21,7 +22,7 @@ public sealed class RepositoryTests : IDisposable
     public void RepositoryIsActive()
     {
         Assert.True(_temporary.Repository.IsActiveRepository());
-        Assert.Equal(MainGitDirectory, Repository.GetCommonGitDirectory(_temporary.Path));
+        Assert.Equal(MainGitDirectory, RepositoryStatusProvider.GetCommonGitDirectory(_temporary.Path));
     }
 
     [Fact]
@@ -32,7 +33,7 @@ public sealed class RepositoryTests : IDisposable
 
         Assert.True(File.Exists(Path.Combine(worktree, ".git")));
         Assert.True(new Repository(worktree, true).IsActiveRepository());
-        Assert.Equal(Path.GetFullPath(MainGitDirectory), Path.GetFullPath(Repository.GetCommonGitDirectory(worktree)!));
+        Assert.Equal(Path.GetFullPath(MainGitDirectory), Path.GetFullPath(RepositoryStatusProvider.GetCommonGitDirectory(worktree)!));
     }
 
     [Fact]
@@ -46,7 +47,7 @@ public sealed class RepositoryTests : IDisposable
         File.WriteAllText(Path.Combine(submodule, ".git"), "gitdir: ../.git/modules/module\n");
 
         Assert.True(Repository.IsGitRepository(submodule));
-        Assert.Equal(Path.GetFullPath(moduleGitDirectory), Repository.GetCommonGitDirectory(submodule));
+        Assert.Equal(Path.GetFullPath(moduleGitDirectory), RepositoryStatusProvider.GetCommonGitDirectory(submodule));
     }
 
     [Fact]
@@ -56,7 +57,7 @@ public sealed class RepositoryTests : IDisposable
         Directory.CreateDirectory(directory);
 
         Assert.False(Repository.IsGitRepository(directory));
-        Assert.Null(Repository.GetCommonGitDirectory(directory));
+        Assert.Null(RepositoryStatusProvider.GetCommonGitDirectory(directory));
         Assert.False(Repository.IsGitRepository(Path.Combine(_temporary.RootDirectory, "missing")));
         Assert.False(Repository.IsGitRepository(null));
     }
@@ -68,6 +69,6 @@ public sealed class RepositoryTests : IDisposable
         Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Combine(directory, ".git"), "not a git file");
 
-        Assert.Null(Repository.GetCommonGitDirectory(directory));
+        Assert.Null(RepositoryStatusProvider.GetCommonGitDirectory(directory));
     }
 }

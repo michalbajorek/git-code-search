@@ -36,8 +36,8 @@ public sealed class BranchArgumentTests : IDisposable
     {
         foreach (var provider in CreateProviders(new Branch("HEAD")))
         {
-            var (output, error) = await GitProcess.RunWithErrorAsync(_temporary.Repository, provider.GetArguments()).WaitAsync(_timeout);
-            var (count, countError) = await GitProcess.RunWithErrorAsync(_temporary.Repository, provider.GetCountArguments()).WaitAsync(_timeout);
+            var (_, output, error) = await TestData.Git.ExecuteAsync(_temporary.Repository, provider.GetArguments()).WaitAsync(_timeout);
+            var (_, count, countError) = await TestData.Git.ExecuteAsync(_temporary.Repository, provider.GetCountArguments()).WaitAsync(_timeout);
 
             Assert.Empty(error);
             Assert.Empty(countError);
@@ -65,7 +65,7 @@ public sealed class BranchArgumentTests : IDisposable
         {
             var query = TestData.FileContentQuery(branch: branch, repository: _temporary.Repository);
             var provider = new FileContentSearchProvider(query);
-            var (output, error) = await GitProcess.RunWithErrorAsync(_temporary.Repository, provider.GetArguments()).WaitAsync(_timeout);
+            var (_, output, error) = await TestData.Git.ExecuteAsync(_temporary.Repository, provider.GetArguments()).WaitAsync(_timeout);
             Assert.Empty(error);
             if (branch == local)
                 Assert.Empty(output);
@@ -84,7 +84,7 @@ public sealed class BranchArgumentTests : IDisposable
         _temporary.RunGit("branch", "upstream/dev");
         var branch = new Branch("refs/heads/feature/topic");
 
-        var remote = await new RepositoryBranch(_temporary.Repository, branch).ResolveRemoteBranchAsync().WaitAsync(_timeout);
+        var remote = await new RepositoryBranch(_temporary.Repository, branch) { Git = TestData.Git }.ResolveRemoteBranchAsync().WaitAsync(_timeout);
 
         Assert.Equal("upstream/dev", remote.ToString());
         Assert.Equal("upstream", remote.Remote);
@@ -97,8 +97,8 @@ public sealed class BranchArgumentTests : IDisposable
         // e.g. a favourite branch typed by the user
         foreach (var provider in CreateProviders(new Branch($"--output={OutputFile}")))
         {
-            var (_, error) = await GitProcess.RunWithErrorAsync(_temporary.Repository, provider.GetArguments()).WaitAsync(_timeout);
-            await GitProcess.RunWithErrorAsync(_temporary.Repository, provider.GetCountArguments()).WaitAsync(_timeout);
+            var (_, _, error) = await TestData.Git.ExecuteAsync(_temporary.Repository, provider.GetArguments()).WaitAsync(_timeout);
+            await TestData.Git.ExecuteAsync(_temporary.Repository, provider.GetCountArguments()).WaitAsync(_timeout);
 
             Assert.NotEmpty(error);
             Assert.False(File.Exists(OutputFile), $"{provider.GetType().Name} wrote {OutputFile}");

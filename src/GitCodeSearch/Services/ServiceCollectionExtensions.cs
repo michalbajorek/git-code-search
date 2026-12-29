@@ -1,4 +1,7 @@
 ﻿using GitCodeSearch.Factories;
+using GitCodeSearch.Factories.Implementations;
+using GitCodeSearch.Git;
+using GitCodeSearch.Git.Implementations;
 using GitCodeSearch.Services.Implementations;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
@@ -33,6 +36,8 @@ namespace GitCodeSearch.Services
                 services.AddSingleton<IRegexProvider, RegexProvider>();
                 services.AddSingleton<IBranchProvider, BranchProvider>();
                 services.AddSingleton<IRepositoryFetcher, RepositoryFetcher>();
+                services.AddSingleton<IGitProcess, GitProcess>();
+                services.AddSingleton<IRepositoryStatusProvider, RepositoryStatusProvider>();
                 return services;
             }
         }

@@ -45,7 +45,7 @@ public sealed class FileEncodingTests : IDisposable
         ISearchProvider provider = new FileContentSearchProvider(TestData.FileContentQuery(branch: branch, repository: _temporary.Repository));
         Dictionary<string, FileContentSearchResult> results = [];
 
-        await foreach (var line in GitProcess.RunByteLinesAsync(_temporary.Repository, provider.GetArguments()).WithCancellation(CancellationToken.None))
+        await foreach (var line in TestData.Git.StreamByteLinesAsync(_temporary.Repository, provider.GetArguments()).WithCancellation(CancellationToken.None))
         {
             Assert.True(provider.TryParseSearchResult(line, out var result));
             var fileResult = Assert.IsType<FileContentSearchResult>(result);
@@ -105,7 +105,7 @@ public sealed class FileEncodingTests : IDisposable
     public async Task OutputLinesKeepTheirBytes()
     {
         List<byte[]> lines = [];
-        await foreach (var line in GitProcess.RunByteLinesAsync(_temporary.Repository, ["show", "HEAD:ansi.txt"]))
+        await foreach (var line in TestData.Git.StreamByteLinesAsync(_temporary.Repository, ["show", "HEAD:ansi.txt"]))
             lines.Add(line);
 
         // the line end is removed, "\r\n" too

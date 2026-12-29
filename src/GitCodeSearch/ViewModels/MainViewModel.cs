@@ -19,6 +19,7 @@ internal sealed class MainViewModel(
     ISettingsViewModelFactory settingsViewModelFactory,
     IBranchProvider branchProvider,
     IRepositoryFetcher repositoryFetcher,
+    IRepositoryStatusProvider repositoryStatusProvider,
     MessageBarViewModel messageBar, Settings settings) : ViewModelBase, IPreviewHost
 {
     public MessageBarViewModel MessageBar { get; } = messageBar;
@@ -170,7 +171,7 @@ internal sealed class MainViewModel(
 
     public SearchController SearchController => field ??= searchControllerFactory.Create(UpdateCurrentRepository);
 
-    public RepositoryStatusViewModel RepositoryStatus => field ??= new RepositoryStatusViewModel(settings, repositoryFetcher, () => !FetchAllCommand.IsRunning);
+    public RepositoryStatusViewModel RepositoryStatus => field ??= new RepositoryStatusViewModel(settings, repositoryFetcher, repositoryStatusProvider, () => !FetchAllCommand.IsRunning);
 
     public ObservableCollection<Branch> Branches { get; } = [Branch.Empty];
 

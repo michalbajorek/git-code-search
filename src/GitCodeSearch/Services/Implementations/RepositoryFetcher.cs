@@ -1,5 +1,5 @@
-﻿using GitCodeSearch.Model;
-using GitCodeSearch.Utilities;
+﻿using GitCodeSearch.Git;
+using GitCodeSearch.Model;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Services.Implementations;
 
-internal class RepositoryFetcher : IRepositoryFetcher
+internal class RepositoryFetcher(IGitProcess gitProcess) : IRepositoryFetcher
 {
     /// <summary>
     /// Makes git fail instead of asking, nobody would answer a question of a fetch in the background:
@@ -29,9 +29,12 @@ internal class RepositoryFetcher : IRepositoryFetcher
 
         try
         {
-            string error = await GitProcess.RunVoidAsync(repository, arguments, interactive ? null : NonInteractiveEnvironment, cancellationToken)
+            var result = await gitProcess.ExecuteAsync(repository, arguments, interactive ? null : NonInteractiveEnvironment, cancellationToken)
                 .ConfigureAwait(false);
-            return string.IsNullOrWhiteSpace(error) ? null : error.Trim();
+            if (result.Succeeded)
+                return null;
+
+            return string.IsNullOrWhiteSpace(result.Error) ? $"Git fetch exited with code {result.ExitCode}." : result.Error.Trim();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

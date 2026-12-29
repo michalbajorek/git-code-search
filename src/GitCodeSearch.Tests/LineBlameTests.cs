@@ -161,12 +161,12 @@ public class LineBlameTests
             .GetBlameAsync(CancellationToken.None);
         Assert.NotNull(blame);
 
-        Assert.False(await repository.Repository.IsOnRemoteBranchAsync(blame.Hash));
+        Assert.False(await repository.Repository.IsOnRemoteBranchAsync(TestData.Git, blame.Hash));
 
         // as if fetched from a remote which has the commit
         repository.RunGit("update-ref", "refs/remotes/origin/main", blame.Hash);
 
-        Assert.True(await repository.Repository.IsOnRemoteBranchAsync(blame.Hash));
+        Assert.True(await repository.Repository.IsOnRemoteBranchAsync(TestData.Git, blame.Hash));
     }
 
     [Fact]

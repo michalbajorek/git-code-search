@@ -1,4 +1,5 @@
-﻿using GitCodeSearch.Model;
+﻿using GitCodeSearch.Git.Implementations;
+using GitCodeSearch.Model;
 using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
 using System;
@@ -25,6 +26,7 @@ internal class RepositoryStatusViewModel : ViewModelBase
 
     private readonly Settings _settings;
     private readonly IRepositoryFetcher _repositoryFetcher;
+    private readonly IRepositoryStatusProvider _repositoryStatusProvider;
     private readonly Func<bool> _canAutoFetch;
     private readonly DispatcherTimer _autoFetchTimer = new();
     private CancellationTokenSource? _autoFetchCts;
@@ -33,10 +35,11 @@ internal class RepositoryStatusViewModel : ViewModelBase
     private DateTime _lastRefresh = DateTime.MinValue;
 
     /// <param name="canAutoFetch">Returns false while another fetch is running.</param>
-    public RepositoryStatusViewModel(Settings settings, IRepositoryFetcher repositoryFetcher, Func<bool> canAutoFetch)
+    public RepositoryStatusViewModel(Settings settings, IRepositoryFetcher repositoryFetcher, IRepositoryStatusProvider repositoryStatusProvider, Func<bool> canAutoFetch)
     {
         _settings = settings;
         _repositoryFetcher = repositoryFetcher;
+        _repositoryStatusProvider = repositoryStatusProvider;
         _canAutoFetch = canAutoFetch;
         _autoFetchTimer.Tick += AutoFetchTimer_Tick;
         RefreshCommand = new RelayCommand(RefreshAsync);
@@ -112,7 +115,7 @@ internal class RepositoryStatusViewModel : ViewModelBase
                 var statuses = new RepositoryStatus?[repositories.Count];
 
                 await Parallel.ForAsync(0, repositories.Count, new ParallelOptions { MaxDegreeOfParallelism = MaxParallelStatusQueries },
-                    async (i, token) => statuses[i] = await GetStatusAsync(repositories[i], token).ConfigureAwait(false))
+                    async (i, token) => statuses[i] = await _repositoryStatusProvider.GetStatusAsync(repositories[i], token).ConfigureAwait(false))
                     .ConfigureAwait(true);
 
                 for (int i = 0; i < repositories.Count; i++)
@@ -135,22 +138,6 @@ internal class RepositoryStatusViewModel : ViewModelBase
         finally
         {
             _isRefreshing = false;
-        }
-    }
-
-    internal static async Task<RepositoryStatus?> GetStatusAsync(Repository repository, CancellationToken token)
-    {
-        try
-        {
-            return await repository.GetStatusAsync(token)
-                .ConfigureAwait(false);
-        }
-        catch (Exception ex) when (GitProcess.IsGitFailure(ex) || ex is OperationCanceledException)
-        {
-            if (ex is not OperationCanceledException)
-                AppLog.For<RepositoryStatusViewModel>().GetStatusFailed(repository.Path, ex);
-
-            return null;
         }
     }
 

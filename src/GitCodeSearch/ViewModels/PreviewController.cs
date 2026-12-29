@@ -1,3 +1,4 @@
+using GitCodeSearch.Git.Implementations;
 using GitCodeSearch.Search.Result;
 using GitCodeSearch.Utilities;
 using System;

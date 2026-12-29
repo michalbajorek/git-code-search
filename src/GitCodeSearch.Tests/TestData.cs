@@ -1,3 +1,5 @@
+using GitCodeSearch.Git;
+using GitCodeSearch.Git.Implementations;
 using GitCodeSearch.Model;
 using GitCodeSearch.Search;
 using System;
@@ -6,6 +8,7 @@ namespace GitCodeSearch.Tests;
 
 internal static class TestData
 {
+    public static readonly IGitProcess Git = new GitProcess();
     public static readonly Repository Repository = new(@"C:\repo", true);
 
     public static readonly Branch RemoteBranch = new("origin/main");
@@ -17,13 +20,13 @@ internal static class TestData
 
     public static FileContentSearchQuery FileContentQuery(string expression = "foo", string pattern = "*", Branch? branch = null,
         bool isCaseSensitive = false, bool isRegex = false, bool isWholeWord = false, Repository? repository = null) =>
-        new(expression, new FilePatterns(pattern), branch ?? Branch.Empty, repository ?? Repository, isCaseSensitive, isRegex, isWholeWord);
+        new(expression, new FilePatterns(pattern), branch ?? Branch.Empty, repository ?? Repository, isCaseSensitive, isRegex, isWholeWord) { Git = Git };
 
     public static CommitMessageSearchQuery CommitMessageQuery(string expression = "fix", string author = "", Branch? branch = null,
         bool isCaseSensitive = false, bool isRegex = false, Repository? repository = null) =>
-        new(expression, author, branch ?? Branch.Empty, repository ?? Repository, isCaseSensitive, isRegex);
+        new(expression, author, branch ?? Branch.Empty, repository ?? Repository, isCaseSensitive, isRegex) { Git = Git };
 
     public static CodeHistorySearchQuery CodeHistoryQuery(string expression = "foo", string author = "", string pattern = "*", Branch? branch = null,
         bool isCaseSensitive = false, bool isRegex = false, Repository? repository = null) =>
-        new(expression, author, new FilePatterns(pattern), branch ?? Branch.Empty, repository ?? Repository, isCaseSensitive, isRegex);
+        new(expression, author, new FilePatterns(pattern), branch ?? Branch.Empty, repository ?? Repository, isCaseSensitive, isRegex) { Git = Git };
 }

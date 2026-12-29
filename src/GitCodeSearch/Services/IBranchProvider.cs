@@ -1,5 +1,6 @@
 ﻿using GitCodeSearch.Model;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -12,6 +13,8 @@ namespace GitCodeSearch.Services;
 /// </summary>
 internal interface IBranchProvider
 {
+    IAsyncEnumerable<string> GetBranchesAsync(Repository repository, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Local and remote branches of the active repositories, including the ones the invalid branch regex of the settings leaves out.
     /// </summary>

@@ -1,4 +1,4 @@
-using GitCodeSearch.Factories;
+using GitCodeSearch.Factories.Implementations;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 
@@ -20,6 +20,6 @@ internal static class TestSearchFactory
         messages ??= new RecordedMessages();
         launcher ??= new RecordedLauncher();
         return new SearchViewModelFactory(() => host, settings ?? new TestSettingsService(), messages, launcher,
-            new RepositoryHelper(launcher, messages));
+            new RepositoryHelper(launcher, messages), TestData.Git);
     }
 }

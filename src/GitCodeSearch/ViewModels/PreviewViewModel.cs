@@ -1,4 +1,5 @@
 ﻿using GitCodeSearch.Converters;
+using GitCodeSearch.Git.Implementations;
 using GitCodeSearch.Search.Result;
 using GitCodeSearch.Utilities;
 using System;
@@ -124,7 +125,7 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
     {
         var repository = SearchResult.Query.Repository;
 
-        return await repository.IsOnRemoteBranchAsync(blame.Hash).ConfigureAwait(true)
+        return await repository.IsOnRemoteBranchAsync(SearchResult.Query.Git, blame.Hash).ConfigureAwait(true)
             || messages.Confirm($"Commit {blame.ShortHash} is not on any remote branch of {repository.Name}. "
                 + "If it is not pushed yet, the remote repository has no page for it; "
                 + "a commit of a merged pull request whose branch is deleted may still have one.\n\nOpen it anyway?");

@@ -3,7 +3,7 @@ using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using System;
 
-namespace GitCodeSearch.Factories;
+namespace GitCodeSearch.Factories.Implementations;
 
 internal class SearchControllerFactory(ISearchViewModelFactory searchViewModelFactory, Settings settings) : ISearchControllerFactory
 {

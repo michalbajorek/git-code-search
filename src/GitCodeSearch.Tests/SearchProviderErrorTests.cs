@@ -29,7 +29,7 @@ public class SearchProviderErrorTests
         string error = string.Empty;
 
         // the second "--end-of-options" is a revision for every git, as the first one is for an old git
-        await foreach (var _ in GitProcess.RunLinesAsync(repository.Repository, ["grep", "-e", "text", "--end-of-options", "--end-of-options", "--", "*"], e => error = e))
+        await foreach (var _ in TestData.Git.StreamLinesAsync(repository.Repository, ["grep", "-e", "text", "--end-of-options", "--end-of-options", "--", "*"], e => error = e))
         {
         }
 

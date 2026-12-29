@@ -44,7 +44,7 @@ public sealed class SearchEngineTests : IDisposable
     }
 
     private SearchEngine CreateEngine(string search = "foo", string author = "", Action<Repository?>? onRepositorySearch = null) =>
-        new(search, author, _options, _repositories, _results, onRepositorySearch ?? _progress.Add);
+        new(search, author, _options, _repositories, _results, onRepositorySearch ?? _progress.Add, TestData.Git);
 
     private static Task SearchAsync(SearchEngine engine, CancellationToken cancellationToken = default) =>
         engine.SearchAsync(cancellationToken).WaitAsync(_timeout);

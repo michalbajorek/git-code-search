@@ -54,11 +54,11 @@ internal record CodeHistorySearchResult(string Message, string Hash, string Long
     {
         var originalTask = ChangeType == FileChangeType.Added || string.IsNullOrEmpty(ParentHash)
             ? Task.FromResult(string.Empty)
-            : GitProcess.ReadFileAsync(Query.Repository, ParentHash, OldPath, cancellationToken);
+            : Query.Repository.ReadFileAtRevisionAsync(Query.Git, ParentHash, OldPath, cancellationToken);
 
         var modifiedTask = ChangeType == FileChangeType.Deleted
             ? Task.FromResult(string.Empty)
-            : GitProcess.ReadFileAsync(Query.Repository, LongHash, Path, cancellationToken);
+            : Query.Repository.ReadFileAtRevisionAsync(Query.Git, LongHash, Path, cancellationToken);
 
         return (await originalTask.ConfigureAwait(false), await modifiedTask.ConfigureAwait(false));
     }

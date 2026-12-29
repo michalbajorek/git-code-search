@@ -1,4 +1,5 @@
-﻿using GitCodeSearch.Model;
+﻿using GitCodeSearch.Git.Implementations;
+using GitCodeSearch.Model;
 using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
 using System;
@@ -56,9 +57,11 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     private readonly IRegexProvider _regexProvider;
     private readonly IBranchProvider _branchProvider;
     private readonly IRepositoryFetcher _repositoryFetcher;
+    private readonly IRepositoryStatusProvider _repositoryStatusProvider;
 
     public SettingsViewModel(IUserMessages messages, IShellLauncher shellLauncher, IBranchProvider branchProvider,
-        IRepositoryFetcher repositoryFetcher, IRegexProvider regexProvider, ISettingsService settingsService)
+        IRepositoryFetcher repositoryFetcher, IRegexProvider regexProvider, ISettingsService settingsService,
+        IRepositoryStatusProvider repositoryStatusProvider)
     {
         _messages = messages;
         _shellLauncher = shellLauncher;
@@ -66,6 +69,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
         _repositoryFetcher = repositoryFetcher;
         _regexProvider = regexProvider;
         _settings = settingsService;
+        _repositoryStatusProvider = repositoryStatusProvider;
         var settings = settingsService.Current;
         _originalTheme = _theme = settings.Theme;
         _originalAccent = _accentColor = settings.AccentColor;
@@ -294,7 +298,11 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
         try
         {
-            await Parallel.ForAsync(0, repositories.Count, options, async (i, token) => statuses[i] = await repositories[i].GetStatusAsync(token).ConfigureAwait(false))
+            await Parallel.ForAsync(0, repositories.Count, options, async (i, token) =>
+                {
+                    statuses[i] = await _repositoryStatusProvider.GetStatusAsync(new Repository(repositories[i].Path, repositories[i].Active), token)
+                    .ConfigureAwait(false);
+                })
                 .ConfigureAwait(true);
         }
         catch (OperationCanceledException)

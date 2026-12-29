@@ -45,7 +45,7 @@ internal record FileContentSearchResult(string Text, string Path, int Line, int 
         }
 
         string branch = Query.Branch == Branch.Empty ? "HEAD" : Query.Branch.Revision;
-        return await GitProcess.ReadFileAsync(Query.Repository, branch, Path, token)
+        return await Query.Repository.ReadFileAtRevisionAsync(Query.Git, branch, Path, token)
             .ConfigureAwait(false);
     }
 
@@ -63,7 +63,7 @@ internal record FileContentSearchResult(string Text, string Path, int Line, int 
         if (revision.StartsWith('-'))
             return null;
 
-        var (output, _) = await GitProcess.RunWithErrorAsync(Query.Repository, BlameArguments(revision, Path, Line), cancellationToken: cancellationToken)
+        string output = await Query.Git.GetOutputAsync(Query.Repository, BlameArguments(revision, Path, Line), cancellationToken: cancellationToken)
             .ConfigureAwait(false);
         return LineBlame.Parse(output);
     }

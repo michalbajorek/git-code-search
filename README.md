@@ -62,7 +62,7 @@ An error or a warning shows in a bar above the results and does not interrupt th
 
 ### Repository status
 
-The status bar shows when repositories have commits to pull or push or uncommitted changes, with a summary of all repositories. **Fetch all** updates every repository, and an automatic fetch can run in the background.
+The status bar shows when repositories have commits to pull or push or uncommitted changes, with a summary of all repositories. **Fetch all** updates every repository, and an automatic fetch can run in the background. If a fetch fails, hover over **Failed** to see the error message or the exit code if Git gave no message.
 
 ## Settings
 

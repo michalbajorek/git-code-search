@@ -1,7 +1,9 @@
 using GitCodeSearch.Model;
+using GitCodeSearch.Services;
 using GitCodeSearch.Services.Implementations;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -18,13 +20,19 @@ public sealed class FetchTests : IDisposable
 {
     private static readonly TimeSpan _timeout = TestData.GitTimeout;
 
-    private readonly RepositoryFetcher _fetcher = new();
+    private readonly IRepositoryFetcher _fetcher;
     private readonly TemporaryGitRepository _origin = new();
     private readonly TemporaryGitRepository _failing = new();
     private readonly TemporaryGitRepository _working = new();
 
     public FetchTests()
     {
+        var serviceProvider = new ServiceCollection()
+            .AddGitCodeSearchServices()
+            .BuildServiceProvider();
+
+        _fetcher = serviceProvider.GetRequiredService<IRepositoryFetcher>();
+
         _origin.Commit("a.txt", "a\n");
         _failing.RunGit("remote", "add", "origin", Path.Combine(_origin.RootDirectory, "missing"));
         _working.RunGit("remote", "add", "origin", _origin.Path);
@@ -101,7 +109,7 @@ public sealed class FetchTests : IDisposable
     [Fact]
     public async Task BackgroundFetchTellsGitNotToAsk()
     {
-        var (output, _) = await GitProcess.RunWithErrorAsync(_working.Repository,
+        var (_, output, _) = await TestData.Git.ExecuteAsync(_working.Repository,
             ["-c", "alias.env=!echo $GIT_TERMINAL_PROMPT $GCM_INTERACTIVE $SSH_ASKPASS_REQUIRE", "env"],
             environment: RepositoryFetcher.NonInteractiveEnvironment).WaitAsync(_timeout);
 

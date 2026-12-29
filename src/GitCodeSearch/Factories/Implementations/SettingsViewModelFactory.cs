@@ -1,7 +1,7 @@
 ﻿using GitCodeSearch.Services;
 using GitCodeSearch.ViewModels;
 
-namespace GitCodeSearch.Factories;
+namespace GitCodeSearch.Factories.Implementations;
 
 internal sealed class SettingsViewModelFactory(
     IUserMessages messages,
@@ -9,11 +9,12 @@ internal sealed class SettingsViewModelFactory(
     IBranchProvider branchProvider,
     IRepositoryFetcher repositoryFetcher,
     ISettingsService settings,
-    IRegexProvider regexProvider
+    IRegexProvider regexProvider,
+    IRepositoryStatusProvider repositoryStatusProvider
     ) : ISettingsViewModelFactory
 {
     public SettingsViewModel Create()
     {
-        return new SettingsViewModel(messages, shellLauncher, branchProvider, repositoryFetcher, regexProvider, settings);
+        return new SettingsViewModel(messages, shellLauncher, branchProvider, repositoryFetcher, regexProvider, settings, repositoryStatusProvider);
     }
 }

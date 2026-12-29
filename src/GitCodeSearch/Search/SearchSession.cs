@@ -1,3 +1,4 @@
+using GitCodeSearch.Git;
 using GitCodeSearch.Model;
 using GitCodeSearch.Search.Result;
 using System;
@@ -23,7 +24,7 @@ internal sealed class SearchSession : IDisposable
     private bool _disposed;
 
     public SearchSession(string search, string author, Settings settings, ObservableCollection<ISearchResult> results,
-        Action<Repository?> onRepositorySearch)
+        Action<Repository?> onRepositorySearch, IGitProcess gitProcess)
     {
         Search = search;
         Author = author;
@@ -32,7 +33,7 @@ internal sealed class SearchSession : IDisposable
         _results = results;
         // Activation or edits to the repository list must not change an in-flight search.
         var repositories = settings.Repositories.Select(Snapshot).ToArray();
-        _engine = new SearchEngine(search, author, Options, repositories, results, onRepositorySearch);
+        _engine = new SearchEngine(search, author, Options, repositories, results, onRepositorySearch, gitProcess);
     }
 
     private Repository Snapshot(Repository repository)
