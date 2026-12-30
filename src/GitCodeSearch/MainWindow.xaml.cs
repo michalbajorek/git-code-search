@@ -37,10 +37,12 @@ internal partial class MainWindow : Window
 
     private readonly IUserMessages _messages;
     private readonly ISettingsService _settings;
+    private readonly IWindowPlacementManager _placementManager;
 
-    public MainWindow(MainViewModel viewModel, IUserMessages messages, ISettingsService settings)
+    public MainWindow(MainViewModel viewModel, IUserMessages messages, ISettingsService settings, IWindowPlacementManager placementManager)
     {
         _settings = settings;
+        _placementManager = placementManager;
         InitializeComponent();
         _messages = messages;
         ViewModel = viewModel;
@@ -59,7 +61,7 @@ internal partial class MainWindow : Window
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
         UpdatePreviewColumn();
 
-        RestorePlacement();
+        _placementManager.RestorePlacement(this, _settings.Current.MainWindow);
         Closing += (s, e) => SavePlacement();
         StateChanged += (s, e) => UpdateTitleBarForState();
         UpdateTitleBarForState();
@@ -189,38 +191,14 @@ internal partial class MainWindow : Window
 
     #endregion
 
-    /// <summary>
-    /// The saved bounds are used only when they are still on a screen, a monitor may have been disconnected.
-    /// </summary>
-    private void RestorePlacement()
-    {
-        if (_settings.Current.MainWindow is not { } placement || placement.Width < 300 || placement.Height < 200)
-            return;
-
-        var screen = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
-            SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
-        var bounds = new Rect(placement.Left, placement.Top, placement.Width, placement.Height);
-        if (!screen.IntersectsWith(bounds) || Rect.Intersect(screen, bounds).Width < 100)
-            return;
-
-        WindowStartupLocation = WindowStartupLocation.Manual;
-        Left = placement.Left;
-        Top = placement.Top;
-        Width = placement.Width;
-        Height = placement.Height;
-        if (placement.IsMaximized)
-            WindowState = WindowState.Maximized;
-    }
-
     private void SavePlacement()
     {
         // started in the background and never shown: the window has no size yet, the saved placement stays as it is
         if (!IsLoaded)
             return;
 
-        var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
-        if (!bounds.IsEmpty)
-            _settings.Current.MainWindow = new WindowPlacement(bounds.Left, bounds.Top, bounds.Width, bounds.Height, WindowState == WindowState.Maximized);
+        if (_placementManager.SavePlacement(this) is { } placement)
+            _settings.Current.MainWindow = placement;
 
         if (ViewModel.IsPreviewVisible && PreviewColumn.ActualWidth > 0)
             _settings.Current.PreviewWidth = PreviewColumn.ActualWidth;

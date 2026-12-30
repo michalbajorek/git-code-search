@@ -1,3 +1,4 @@
+using GitCodeSearch.Services;
 using GitCodeSearch.ViewModels;
 using System.Linq;
 using System.Windows;
@@ -7,7 +8,7 @@ namespace GitCodeSearch.Views;
 /// <summary>
 /// Opens <see cref="MessageDialog"/> over the window the user works in.
 /// </summary>
-internal sealed class MessageDialogs : IMessageDialogs
+internal sealed class MessageDialogs(IShellLauncher shellLauncher) : IMessageDialogs
 {
     /// <summary>
     /// Not while a message is already open: the next ones wait in the bar, an error which repeats must not open a pile of dialogs.
@@ -19,9 +20,9 @@ internal sealed class MessageDialogs : IMessageDialogs
 
     public bool Ask(string question) => Open(new UserMessage(MessageKind.Question, question), showDetails: false);
 
-    private static bool Open(UserMessage message, bool showDetails)
+    private bool Open(UserMessage message, bool showDetails)
     {
-        var dialog = new MessageDialog(message, showDetails);
+        var dialog = new MessageDialog(message, showDetails, shellLauncher);
 
         if ((FindOpenDialog() ?? Application.Current.MainWindow) is { IsVisible: true } owner)
         {

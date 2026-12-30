@@ -1,6 +1,7 @@
 using GitCodeSearch.Factories.Implementations;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace GitCodeSearch.Tests;
 
@@ -19,7 +20,10 @@ internal static class TestSearchFactory
         host ??= new PreviewHost();
         messages ??= new RecordedMessages();
         launcher ??= new RecordedLauncher();
-        return new SearchViewModelFactory(() => host, settings ?? new TestSettingsService(), messages, launcher,
-            new RepositoryHelper(launcher, messages), TestData.Git);
+        settings ??= new TestSettingsService();
+        var repositoryHelper = new RepositoryHelper(launcher, messages);
+        return new SearchViewModelFactory(() => host, settings, messages, repositoryHelper, TestData.Git,
+            new ResultActions(settings, messages, launcher, repositoryHelper),
+            new SearchExporter(messages, NullLogger<SearchExporter>.Instance));
     }
 }

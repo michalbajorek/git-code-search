@@ -5,7 +5,7 @@ namespace GitCodeSearch.Services.Implementations;
 
 internal class WindowPlacementManager : IWindowPlacementManager
 {
-    public void RestorePlacement(Window window, WindowPlacement windowPlacement)
+    public void RestorePlacement(Window window, WindowPlacement? windowPlacement)
     {
         if (windowPlacement is not { } placement || placement.Width < 300 || placement.Height < 200)
         {

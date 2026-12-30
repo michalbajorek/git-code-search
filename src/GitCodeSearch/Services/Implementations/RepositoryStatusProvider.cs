@@ -2,7 +2,7 @@
 using GitCodeSearch.Git.Implementations;
 using GitCodeSearch.Model;
 using GitCodeSearch.Utilities;
-using GitCodeSearch.ViewModels;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Services.Implementations;
 
-internal sealed class RepositoryStatusProvider(IGitProcess gitProcess) : IRepositoryStatusProvider
+internal sealed class RepositoryStatusProvider(IGitProcess gitProcess, ILogger<RepositoryStatusProvider> logger) : IRepositoryStatusProvider
 {
     public async Task<RepositoryStatus?> GetStatusAsync(Repository repository, CancellationToken token = default)
     {
@@ -32,7 +32,7 @@ internal sealed class RepositoryStatusProvider(IGitProcess gitProcess) : IReposi
         catch (Exception ex) when (GitProcess.IsGitFailure(ex) || ex is OperationCanceledException)
         {
             if (ex is not OperationCanceledException)
-                AppLog.For<RepositoryStatusViewModel>().GetStatusFailed(repository.Path, ex);
+                logger.GetStatusFailed(repository.Path, ex);
 
             return null;
         }

@@ -1,7 +1,6 @@
 using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
-using Microsoft.Extensions.DependencyInjection;
 using System.Runtime.InteropServices;
 using System.Windows;
 
@@ -13,9 +12,11 @@ namespace GitCodeSearch.Views;
 internal partial class MessageDialog : Window
 {
     private readonly UserMessage _message;
+    private readonly IShellLauncher _shellLauncher;
 
-    public MessageDialog(UserMessage message, bool showDetails)
+    public MessageDialog(UserMessage message, bool showDetails, IShellLauncher shellLauncher)
     {
+        _shellLauncher = shellLauncher;
         InitializeComponent();
         DataContext = _message = message;
 
@@ -59,7 +60,7 @@ internal partial class MessageDialog : Window
     }
 
     private void OpenLogButton_Click(object sender, RoutedEventArgs e)
-        => App.Services.GetRequiredService<IShellLauncher>().OpenFileInDefaultProgram(AppLog.FilePath);
+        => _shellLauncher.OpenFileInDefaultProgram(AppLog.FilePath);
 
     private void YesButton_Click(object sender, RoutedEventArgs e) => DialogResult = true;
 }

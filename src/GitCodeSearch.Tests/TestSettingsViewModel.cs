@@ -17,6 +17,6 @@ internal static class TestSettingsViewModel
         var regexProvider = new RegexProvider(NullLogger<RegexProvider>.Instance);
         var gitProcess = TestData.Git;
         return new SettingsViewModel(new RecordedMessages(), new RecordedLauncher(), new BranchProvider(gitProcess, regexProvider, service.Current),
-            new RepositoryFetcher(gitProcess), regexProvider, service, new RepositoryStatusProvider(gitProcess));
+            new RepositoryFetcher(gitProcess), regexProvider, service, new RepositoryStatusProvider(gitProcess, NullLogger<RepositoryStatusProvider>.Instance));
     }
 }

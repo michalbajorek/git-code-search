@@ -1,5 +1,6 @@
 using GitCodeSearch.Search.Result;
 using GitCodeSearch.ViewModels;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -9,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Utilities;
 
-internal sealed class SearchExporter(IUserMessages messages)
+internal sealed class SearchExporter(IUserMessages messages, ILogger<SearchExporter> logger)
 {
     /// <summary>
     /// Saves the results as text or, by the extension of the file, as Markdown; tells why when the file cannot be written.
@@ -36,7 +37,7 @@ internal sealed class SearchExporter(IUserMessages messages)
         // any other error (e.g. of git, for the remote links) is reported by the command
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or SecurityException)
         {
-            AppLog.For<SearchExporter>().SaveResultsFailed(fileName, e);
+            logger.SaveResultsFailed(fileName, e);
             messages.Warn($"The results could not be saved to {fileName}.\n\n{e.Message}");
         }
     }
