@@ -36,22 +36,6 @@ internal sealed class SearchViewModel : ViewModelBase, IDisposable
         _exporter = exporter;
         _gitProcess = gitProcess;
         Initialize(searchText, author);
-
-        ShowPreviewCommand = new RelayCommand<FileContentSearchResult>(Preview.ShowPreviewAsync);
-        OpenFileCommand = new RelayCommand<FileContentSearchResult>(actions.OpenFile);
-        ViewFileInRemoteCommand = new RelayCommand<FileContentSearchResult>(actions.ViewFileInRemoteAsync);
-        CopyPathCommand = new RelayCommand<FileContentSearchResult>(ResultActions.CopyPath);
-        RevealInExplorerCommand = new RelayCommand<FileContentSearchResult>(actions.RevealInExplorer);
-        CopyHashCommand = new RelayCommand<CommitMessageSearchResult>(ResultActions.CopyHash);
-        OpenSolutionCommand = new RelayCommand<FileContentSearchResult>(actions.OpenSolution);
-        SearchRepositoryCommand = new RelayCommand<InactiveRepositorySearchResult>(SearchRepositoryAsync);
-        ShowCommitCommand = new RelayCommand<CommitMessageSearchResult>(actions.ShowCommitAsync);
-        ActivateRepositoryCommand = new RelayCommand<InactiveRepositorySearchResult>(ActivateRepositoryAsync);
-        ShowDiffCommand = new RelayCommand<CodeHistorySearchResult>(Preview.ShowDiffAsync);
-        ViewHistoryFileInRemoteCommand = new RelayCommand<CodeHistorySearchResult>(actions.ViewHistoryFileInRemoteAsync);
-        CopyHistoryPathCommand = new RelayCommand<CodeHistorySearchResult>(ResultActions.CopyHistoryPath);
-        OpenRepositoryInCursorCommand = new RelayCommand<Repository>(actions.OpenRepositoryInCursor);
-        OpenRepositoryInTerminalCommand = new RelayCommand<Repository>(actions.OpenRepositoryInTerminal);
     }
 
     [MemberNotNull(nameof(_session))]
@@ -99,21 +83,21 @@ internal sealed class SearchViewModel : ViewModelBase, IDisposable
         set => SetField(ref field, value);
     }
 
-    public ICommand ShowPreviewCommand { get; }
-    public ICommand OpenFileCommand { get; }
-    public ICommand ViewFileInRemoteCommand { get; }
-    public ICommand CopyPathCommand { get; }
-    public ICommand RevealInExplorerCommand { get; }
-    public ICommand CopyHashCommand { get; }
-    public ICommand OpenSolutionCommand { get; }
-    public ICommand SearchRepositoryCommand { get; }
-    public ICommand ShowCommitCommand { get; }
-    public ICommand ActivateRepositoryCommand { get; }
-    public ICommand ShowDiffCommand { get; }
-    public ICommand ViewHistoryFileInRemoteCommand { get; }
-    public ICommand CopyHistoryPathCommand { get; }
-    public ICommand OpenRepositoryInCursorCommand { get; }
-    public ICommand OpenRepositoryInTerminalCommand { get; }
+    public ICommand ShowPreviewCommand => field ??= new RelayCommand<FileContentSearchResult>(Preview.ShowPreviewAsync);
+    public ICommand OpenFileCommand => field ??= new RelayCommand<FileContentSearchResult>(_actions.OpenFile);
+    public ICommand ViewFileInRemoteCommand => field ??= new RelayCommand<FileContentSearchResult>(_actions.ViewFileInRemoteAsync);
+    public ICommand CopyPathCommand => field ??= new RelayCommand<FileContentSearchResult>(ResultActions.CopyPath);
+    public ICommand RevealInExplorerCommand => field ??= new RelayCommand<FileContentSearchResult>(_actions.RevealInExplorer);
+    public ICommand CopyHashCommand => field ??= new RelayCommand<CommitMessageSearchResult>(ResultActions.CopyHash);
+    public ICommand OpenSolutionCommand => field ??= new RelayCommand<FileContentSearchResult>(_actions.OpenSolution);
+    public ICommand SearchRepositoryCommand => field ??= new RelayCommand<InactiveRepositorySearchResult>(SearchRepositoryAsync);
+    public ICommand ShowCommitCommand => field ??= new RelayCommand<CommitMessageSearchResult>(_actions.ShowCommitAsync);
+    public ICommand ActivateRepositoryCommand => field ??= new RelayCommand<InactiveRepositorySearchResult>(ActivateRepositoryAsync);
+    public ICommand ShowDiffCommand => field ??= new RelayCommand<CodeHistorySearchResult>(Preview.ShowDiffAsync);
+    public ICommand ViewHistoryFileInRemoteCommand => field ??= new RelayCommand<CodeHistorySearchResult>(_actions.ViewHistoryFileInRemoteAsync);
+    public ICommand CopyHistoryPathCommand => field ??= new RelayCommand<CodeHistorySearchResult>(ResultActions.CopyHistoryPath);
+    public ICommand OpenRepositoryInCursorCommand => field ??= new RelayCommand<Repository>(_actions.OpenRepositoryInCursor);
+    public ICommand OpenRepositoryInTerminalCommand => field ??= new RelayCommand<Repository>(_actions.OpenRepositoryInTerminal);
 
     public Task SearchAsync(CancellationToken cancellationToken) => _session.SearchAsync(cancellationToken);
 
