@@ -2,14 +2,12 @@
 using GitCodeSearch.Model;
 using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
-using GitCodeSearch.Views;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Input;
 
 namespace GitCodeSearch.ViewModels;
@@ -20,7 +18,7 @@ internal sealed class MainViewModel(
     IBranchProvider branchProvider,
     IRepositoryFetcher repositoryFetcher,
     IRepositoryStatusProvider repositoryStatusProvider,
-    IWindowPlacementManager placementManager,
+    IDialogService dialogs,
     MessageBarViewModel messageBar, Settings settings) : ViewModelBase, IPreviewHost
 {
     public MessageBarViewModel MessageBar { get; } = messageBar;
@@ -262,11 +260,8 @@ internal sealed class MainViewModel(
         var viewModel = settingsViewModelFactory.Create();
         if (section is { } shown)
             viewModel.SelectedSection = shown;
-        var view = new SettingsView { DataContext = viewModel };
 
-        bool accepted = DialogHelper.ShowDialog(view, "Settings", 1000, 640, 760, 480,
-            opening: window => placementManager.RestoreSize(window, settings.SettingsWindow),
-            closing: window => settings.SettingsWindow = placementManager.SavePlacement(window) ?? settings.SettingsWindow);
+        bool accepted = dialogs.ShowSettings(viewModel);
         viewModel.CancelStatus();
 
         if (accepted)
@@ -303,10 +298,9 @@ internal sealed class MainViewModel(
 
     private async Task SaveResultsAsync()
     {
-        var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Text file|*.txt|Markdown with remote links|*.md" };
-        if (SearchController.Current is { } search && dialog.ShowDialog(Application.Current.MainWindow) == true)
+        if (SearchController.Current is { } search && dialogs.AskResultsFile() is { } fileName)
         {
-            await search.SaveResultsAsync(dialog.FileName)
+            await search.SaveResultsAsync(fileName)
                 .ConfigureAwait(true);
         }
     }

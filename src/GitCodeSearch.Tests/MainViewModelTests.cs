@@ -1,16 +1,83 @@
 using GitCodeSearch.Factories;
 using GitCodeSearch.Model;
+using GitCodeSearch.Search.Result;
 using GitCodeSearch.Services;
 using GitCodeSearch.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
 namespace GitCodeSearch.Tests;
 
+[Collection(nameof(SettingsCollection))]
 public sealed class MainViewModelTests
 {
+    private static ServiceProvider CreateServices(TestSettingsService settings, RecordedDialogService dialogs) =>
+        new ServiceCollection().AddLogging().AddGitCodeSearchServices()
+            .AddSingleton<ISettingsService>(settings).AddSingleton<IDialogService>(dialogs).BuildServiceProvider();
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SettingsAreAppliedOnlyWhenAccepted(bool accepted)
+    {
+        SettingsViewModel.SettingsSection? shown = null;
+        var settings = new TestSettingsService();
+        var dialogs = new RecordedDialogService
+        {
+            OnSettings = window =>
+            {
+                shown = window.SelectedSection;
+                window.WarnOnMissingBranch = false;
+                return accepted;
+            }
+        };
+        using var services = CreateServices(settings, dialogs);
+        var model = services.GetRequiredService<MainViewModel>();
+        int applied = 0;
+        model.SettingsApplied += () => applied++;
+
+        var open = Assert.IsType<RelayCommand<SettingsViewModel.SettingsSection>>(model.OpenSettingsSectionCommand);
+        await open.ExecuteAsync(SettingsViewModel.SettingsSection.Search).WaitAsync(TestData.GitTimeout);
+
+        Assert.Equal(1, dialogs.Asked);
+        Assert.Equal(SettingsViewModel.SettingsSection.Search, shown);
+        Assert.Equal(!accepted, settings.Current.WarnOnMissingBranch);
+        Assert.Equal(accepted ? 1 : 0, settings.Saves);
+        Assert.Equal(accepted ? 1 : 0, applied);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ResultsOfTheShownTabAreSavedOnlyWhenAFileIsChosen(bool chosen)
+    {
+        string directory = Directory.CreateTempSubdirectory("GitCodeSearch.Tests").FullName;
+        try
+        {
+            string path = Path.Combine(directory, "results.txt");
+            var dialogs = new RecordedDialogService { ResultsFile = chosen ? path : null };
+            using var services = CreateServices(new TestSettingsService(), dialogs);
+            var model = services.GetRequiredService<MainViewModel>();
+            using var tab = services.GetRequiredService<ISearchViewModelFactory>().Create("foo", "", _ => { });
+            tab.Results.Add(new FileContentSearchResult("foo bar", "src/a.cs", 3, 1, 3, TestData.FileContentQuery()));
+            model.SearchController.Add(tab);
+            model.SearchController.CurrentIndex = 0;
+
+            await Assert.IsType<RelayCommand>(model.SaveResultsCommand).ExecuteAsync().WaitAsync(TestData.GitTimeout);
+
+            Assert.Equal(1, dialogs.Asked);
+            string[] saved = File.Exists(path) ? await File.ReadAllLinesAsync(path) : [];
+            Assert.Equal(chosen ? [tab.Results[0].ToString()!] : [], saved);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Fact]
     public void EachHostSharesSettingsOnlyWithItsOwnTabsAndSettingsWindow()
     {

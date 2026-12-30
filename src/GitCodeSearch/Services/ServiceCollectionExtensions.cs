@@ -20,6 +20,7 @@ namespace GitCodeSearch.Services
                 services.AddSingleton<ISettingsService, SettingsManager>();
                 services.AddSingleton(provider => provider.GetRequiredService<ISettingsService>().Current);
                 services.AddSingleton<IWindowPlacementManager, WindowPlacementManager>();
+                services.AddSingleton<IDialogService, DialogService>();
                 services.AddSingleton<MainWindow>();
                 services.AddSingleton<MainViewModel>();
                 services.AddSingleton<IPreviewHost>(provider => provider.GetRequiredService<MainViewModel>());
