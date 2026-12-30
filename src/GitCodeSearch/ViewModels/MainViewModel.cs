@@ -20,6 +20,7 @@ internal sealed class MainViewModel(
     IBranchProvider branchProvider,
     IRepositoryFetcher repositoryFetcher,
     IRepositoryStatusProvider repositoryStatusProvider,
+    IWindowPlacementManager placementManager,
     MessageBarViewModel messageBar, Settings settings) : ViewModelBase, IPreviewHost
 {
     public MessageBarViewModel MessageBar { get; } = messageBar;
@@ -263,11 +264,9 @@ internal sealed class MainViewModel(
             viewModel.SelectedSection = shown;
         var view = new SettingsView { DataContext = viewModel };
 
-        var size = settings.SettingsWindow;
-        bool accepted = DialogHelper.ShowDialog(view, "Settings", size?.Width ?? 1000, size?.Height ?? 640, 760, 480,
-            window => settings.SettingsWindow = window.WindowState == WindowState.Normal
-                ? new WindowPlacement(0, 0, window.ActualWidth, window.ActualHeight, false)
-                : new WindowPlacement(0, 0, window.RestoreBounds.Width, window.RestoreBounds.Height, true));
+        bool accepted = DialogHelper.ShowDialog(view, "Settings", 1000, 640, 760, 480,
+            opening: window => placementManager.RestoreSize(window, settings.SettingsWindow),
+            closing: window => settings.SettingsWindow = placementManager.SavePlacement(window) ?? settings.SettingsWindow);
         viewModel.CancelStatus();
 
         if (accepted)

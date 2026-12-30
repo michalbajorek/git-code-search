@@ -1,4 +1,5 @@
 ﻿using GitCodeSearch.Model;
+using System;
 using System.Windows;
 
 namespace GitCodeSearch.Services.Implementations;
@@ -26,6 +27,22 @@ internal class WindowPlacementManager : IWindowPlacementManager
             }
         }
 
+    }
+
+    public void RestoreSize(Window window, WindowPlacement? windowPlacement)
+    {
+        if (windowPlacement is not { } placement)
+        {
+            return;
+        }
+
+        window.Width = Math.Max(placement.Width, window.MinWidth);
+        window.Height = Math.Max(placement.Height, window.MinHeight);
+
+        if (placement.IsMaximized)
+        {
+            window.WindowState = WindowState.Maximized;
+        }
     }
 
     private static bool IsPlacedInVisibleArea(WindowPlacement placement)

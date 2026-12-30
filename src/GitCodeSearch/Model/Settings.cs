@@ -122,7 +122,8 @@ internal class Settings
     public WindowPlacement? MainWindow { get; set; }
 
     /// <summary>
-    /// Size of the settings window, null before it is first resized.
+    /// Bounds of the settings window when it was closed, null before it is first opened. Its position is not restored:
+    /// it opens over the main window.
     /// </summary>
     public WindowPlacement? SettingsWindow { get; set; }
 

@@ -14,6 +14,12 @@ internal interface IWindowPlacementManager
     /// <param name="windowPlacement">Null when nothing was saved yet: the window stays as it is.</param>
     void RestorePlacement(Window window, WindowPlacement? windowPlacement);
 
+    /// <summary>
+    /// For a dialog, which is placed over its owner and not where it was closed: restores the size and the maximized state only.
+    /// </summary>
+    /// <param name="windowPlacement">Null when nothing was saved yet: the window stays as it is.</param>
+    void RestoreSize(Window window, WindowPlacement? windowPlacement);
+
     /// <returns>Null when the window has no bounds to save, the ones saved before should then be kept.</returns>
     WindowPlacement? SavePlacement(Window window);
 }

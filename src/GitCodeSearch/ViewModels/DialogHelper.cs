@@ -6,9 +6,10 @@ namespace GitCodeSearch.ViewModels;
 
 internal static class DialogHelper
 {
+    /// <param name="opening">Called with the window before it is shown, e.g. to restore its size.</param>
     /// <param name="closing">Called with the window when it closes, e.g. to remember its size.</param>
     public static bool ShowDialog(UserControl view, string title, double width = 800, double height = 600,
-        double minWidth = 0, double minHeight = 0, Action<Window>? closing = null)
+        double minWidth = 0, double minHeight = 0, Action<Window>? opening = null, Action<Window>? closing = null)
     {
         var dialogWindow = new Window
         {
@@ -25,6 +26,8 @@ internal static class DialogHelper
 
         if (closing != null)
             dialogWindow.Closing += (s, e) => closing(dialogWindow);
+
+        opening?.Invoke(dialogWindow);
 
         return dialogWindow.ShowDialog() == true;
     }
