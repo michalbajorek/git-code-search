@@ -53,17 +53,19 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     private string _accentColor;
 
     private readonly IUserMessages _messages;
+    private readonly IDialogService _dialogs;
     private readonly IShellLauncher _shellLauncher;
     private readonly IRegexProvider _regexProvider;
     private readonly IBranchProvider _branchProvider;
     private readonly IRepositoryFetcher _repositoryFetcher;
     private readonly IRepositoryStatusProvider _repositoryStatusProvider;
 
-    public SettingsViewModel(IUserMessages messages, IShellLauncher shellLauncher, IBranchProvider branchProvider,
+    public SettingsViewModel(IUserMessages messages, IDialogService dialogs, IShellLauncher shellLauncher, IBranchProvider branchProvider,
         IRepositoryFetcher repositoryFetcher, IRegexProvider regexProvider, ISettingsService settingsService,
         IRepositoryStatusProvider repositoryStatusProvider)
     {
         _messages = messages;
+        _dialogs = dialogs;
         _shellLauncher = shellLauncher;
         _branchProvider = branchProvider;
         _repositoryFetcher = repositoryFetcher;
@@ -239,15 +241,13 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     private async Task AddRepositoriesAsync()
     {
-        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Folder with git repositories" };
-        if (dialog.ShowDialog() == true && !string.IsNullOrEmpty(dialog.FolderName))
+        if (_dialogs.AskRepositoriesFolder() is { } root)
         {
             var gitRepositories = Repositories
                 .Select(g => g.Path)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             // a large folder takes a while, the window keeps responding
-            string root = dialog.FolderName;
             List<string> repositories = await Task.Run(() => RepositoryFinder.Find(root))
                 .ConfigureAwait(true);
             List<RepositoryViewModel> added = [];

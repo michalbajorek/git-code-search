@@ -1,4 +1,5 @@
 using GitCodeSearch.Model;
+using GitCodeSearch.Services;
 using GitCodeSearch.Services.Implementations;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
@@ -11,12 +12,12 @@ namespace GitCodeSearch.Tests;
 /// </summary>
 internal static class TestSettingsViewModel
 {
-    public static SettingsViewModel Create(Settings? settings = null)
+    public static SettingsViewModel Create(Settings? settings = null, IDialogService? dialogs = null, IUserMessages? messages = null)
     {
         var service = new TestSettingsService(settings);
         var regexProvider = new RegexProvider(NullLogger<RegexProvider>.Instance);
         var gitProcess = TestData.Git;
-        return new SettingsViewModel(new RecordedMessages(), new RecordedLauncher(), new BranchProvider(gitProcess, regexProvider, service.Current),
-            new RepositoryFetcher(gitProcess), regexProvider, service, new RepositoryStatusProvider(gitProcess, NullLogger<RepositoryStatusProvider>.Instance));
+        return new SettingsViewModel(messages ?? new RecordedMessages(), dialogs ?? new RecordedDialogService(), new RecordedLauncher(),
+            new BranchProvider(gitProcess, regexProvider, service.Current), new RepositoryFetcher(gitProcess), regexProvider, service, new RepositoryStatusProvider(gitProcess, NullLogger<RepositoryStatusProvider>.Instance));
     }
 }

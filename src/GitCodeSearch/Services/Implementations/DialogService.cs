@@ -34,4 +34,11 @@ internal sealed class DialogService(IWindowPlacementManager placementManager, Se
         var dialog = new SaveFileDialog { Filter = "Text file|*.txt|Markdown with remote links|*.md" };
         return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
     }
+
+    public string? AskRepositoriesFolder()
+    {
+        var dialog = new OpenFolderDialog { Title = "Folder with git repositories" };
+        // without an owner it opens over the active window, which is the settings window and not the main one
+        return dialog.ShowDialog() == true && !string.IsNullOrEmpty(dialog.FolderName) ? dialog.FolderName : null;
+    }
 }

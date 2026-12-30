@@ -14,6 +14,7 @@ internal sealed class RecordedDialogService : IDialogService
     /// </summary>
     public Func<SettingsViewModel, bool> OnSettings { get; init; } = _ => false;
     public string? ResultsFile { get; init; }
+    public string? RepositoriesFolder { get; init; }
     public int Asked { get; private set; }
 
     public bool ShowSettings(SettingsViewModel viewModel)
@@ -26,5 +27,11 @@ internal sealed class RecordedDialogService : IDialogService
     {
         Asked++;
         return ResultsFile;
+    }
+
+    public string? AskRepositoriesFolder()
+    {
+        Asked++;
+        return RepositoriesFolder;
     }
 }

@@ -1,6 +1,7 @@
 using GitCodeSearch.Model;
 using GitCodeSearch.ViewModels;
 using System;
+using System.IO;
 using System.Linq;
 
 namespace GitCodeSearch.Tests;
@@ -35,6 +36,56 @@ public sealed class SettingsViewModelTests
 
         viewModel.RepositoryFilter = string.Empty;
         Assert.Equal(3, Shown().Length);
+    }
+
+    [Fact]
+    public void AddsTheRepositoriesOfTheChosenFolderOnce()
+    {
+        using var repo = new TemporaryGitRepository();
+        var dialogs = new RecordedDialogService { RepositoriesFolder = repo.RootDirectory };
+        var messages = new RecordedMessages();
+
+        DispatcherTest.Run(async () =>
+        {
+            var viewModel = TestSettingsViewModel.Create(dialogs: dialogs, messages: messages);
+            var add = Assert.IsType<RelayCommand>(viewModel.AddRepositoriesCommand);
+
+            await add.ExecuteAsync();
+            Assert.Equal(repo.Path, Assert.Single(viewModel.Repositories).Path);
+
+            await add.ExecuteAsync();
+            Assert.Single(viewModel.Repositories);
+        });
+
+        Assert.Equal(2, dialogs.Asked);
+        Assert.Empty(messages.Informed);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TellsThatTheChosenFolderHasNoRepository(bool chosen)
+    {
+        string directory = Directory.CreateTempSubdirectory("GitCodeSearch.Tests").FullName;
+        try
+        {
+            var dialogs = new RecordedDialogService { RepositoriesFolder = chosen ? directory : null };
+            var messages = new RecordedMessages();
+
+            DispatcherTest.Run(async () =>
+            {
+                var viewModel = TestSettingsViewModel.Create(dialogs: dialogs, messages: messages);
+                await Assert.IsType<RelayCommand>(viewModel.AddRepositoriesCommand).ExecuteAsync();
+                Assert.Empty(viewModel.Repositories);
+            });
+
+            Assert.Equal(1, dialogs.Asked);
+            Assert.Equal(chosen ? [$"There is no git repository in {directory}."] : [], messages.Informed);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 
     [Fact]
