@@ -45,7 +45,6 @@ namespace GitCodeSearch.Services
                 services.AddSingleton<IRepositoryFetcher, RepositoryFetcher>();
                 services.AddSingleton<IGitProcess, GitProcess>();
                 services.AddSingleton<IRepositoryStatusProvider, RepositoryStatusProvider>();
-                services.AddTransient<SettingsViewModel>();
                 return services;
             }
         }

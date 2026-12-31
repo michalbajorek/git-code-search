@@ -102,6 +102,21 @@ public sealed class MainViewModelTests
         Assert.Same(first.GetRequiredService<ISettingsService>().Current, first.GetRequiredService<Settings>());
     }
 
+    /// <summary>
+    /// The container disposes what it keeps: it would keep the view model of every opening of the settings until the application ends.
+    /// </summary>
+    [Fact]
+    public void ContainerDoesNotKeepTheSettingsWindow()
+    {
+        using var services = CreateServices(new TestSettingsService(), new RecordedDialogService());
+        using var dialog = services.GetRequiredService<ISettingsViewModelFactory>().Create();
+
+        services.Dispose();
+
+        // throws when the view model is disposed
+        dialog.CancelStatus();
+    }
+
     [Fact]
     public async Task RefreshResolvesOldFavouritesAndKeepsTheSelectedLocalBranch()
     {

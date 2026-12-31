@@ -8,6 +8,7 @@ internal sealed class SettingsViewModelFactory(IServiceProvider serviceProvider)
 {
     public SettingsViewModel Create()
     {
-        return serviceProvider.GetRequiredService<SettingsViewModel>();
+        // not registered as a service: the container would keep each disposable view model until the application ends
+        return ActivatorUtilities.CreateInstance<SettingsViewModel>(serviceProvider);
     }
 }
