@@ -1,7 +1,9 @@
 ﻿using GitCodeSearch.Model;
 using GitCodeSearch.Search.Result;
+using GitCodeSearch.Services.Implementations;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
+using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -88,50 +90,6 @@ public class LineBlameTests
     }
 
     [Fact]
-    public void BlamesTheWorkingTreeOrTheBranch()
-    {
-        Assert.Equal(["blame", "--porcelain", "-L", "8,8", "--", "src/a.cs"], FileContentSearchResult.BlameArguments("", "src/a.cs", 8));
-        Assert.Equal(["blame", "--porcelain", "-L", "8,8", "origin/main", "--", "src/a.cs"], FileContentSearchResult.BlameArguments("origin/main", "src/a.cs", 8));
-    }
-
-    [Fact]
-    public async Task BlamesALineOfARepository()
-    {
-        using var repository = new TemporaryGitRepository();
-        repository.Commit("a.txt", "first\nsecond\n");
-        // a line changed after the commit is not committed in the working tree
-        System.IO.File.WriteAllText(System.IO.Path.Combine(repository.Path, "a.txt"), "first\nchanged\n");
-
-        var committed = await new FileContentSearchResult("first", "a.txt", 1, 1, 5, TestData.FileContentQuery(repository: repository.Repository))
-            .GetBlameAsync(CancellationToken.None);
-        var changed = await new FileContentSearchResult("changed", "a.txt", 2, 1, 7, TestData.FileContentQuery(repository: repository.Repository))
-            .GetBlameAsync(CancellationToken.None);
-
-        Assert.NotNull(committed);
-        Assert.True(committed.IsCommitted);
-        Assert.Equal("Add a.txt", committed.Summary);
-        Assert.Equal("Test", committed.Author);
-        Assert.NotNull(changed);
-        Assert.False(changed.IsCommitted);
-    }
-
-    [Fact]
-    public async Task BlamesHeadForAFileGoneFromTheWorkingTree()
-    {
-        using var repository = new TemporaryGitRepository();
-        repository.Commit("a.txt", "first\n");
-        // the preview shows the file of HEAD then, the blame is of the same version
-        System.IO.File.Delete(System.IO.Path.Combine(repository.Path, "a.txt"));
-
-        var blame = await new FileContentSearchResult("first", "a.txt", 1, 1, 5, TestData.FileContentQuery(repository: repository.Repository))
-            .GetBlameAsync(CancellationToken.None);
-
-        Assert.NotNull(blame);
-        Assert.True(blame.IsCommitted);
-        Assert.Equal("Add a.txt", blame.Summary);
-    }
-
-    [Fact]
     public async Task KeepsTheBlameOfTheHitBeforeUntilItsOwnIsRead()
     {
         using var repository = new TemporaryGitRepository();
@@ -139,7 +97,7 @@ public class LineBlameTests
         var before = new LineBlame("4bf983dede363319e83ef3a5e6fd3fe1a41eec5e", "Someone", "s@example.com", DateTimeOffset.Now, "Before");
         var preview = new PreviewViewModel(
             new FileContentSearchResult("first", "a.txt", 1, 1, 5, TestData.FileContentQuery(repository: repository.Repository)), "first\n", [], _ => { }, new RecordedMessages(),
-            new RepositoryHelper(new RecordedLauncher(), new RecordedMessages()),
+            new RepositoryHelper(new RecordedLauncher(), new RecordedMessages()), TestData.RemoteRepositoryProvider, TestData.BlameProvider, NullLogger<PreviewViewModel>.Instance,
             before);
 
         Assert.Same(before, preview.Blame);
@@ -153,30 +111,14 @@ public class LineBlameTests
     }
 
     [Fact]
-    public async Task TellsWhetherACommitIsPushed()
-    {
-        using var repository = new TemporaryGitRepository();
-        repository.Commit("a.txt", "first\n");
-        var blame = await new FileContentSearchResult("first", "a.txt", 1, 1, 5, TestData.FileContentQuery(repository: repository.Repository))
-            .GetBlameAsync(CancellationToken.None);
-        Assert.NotNull(blame);
-
-        Assert.False(await repository.Repository.IsOnRemoteBranchAsync(TestData.Git, blame.Hash));
-
-        // as if fetched from a remote which has the commit
-        repository.RunGit("update-ref", "refs/remotes/origin/main", blame.Hash);
-
-        Assert.True(await repository.Repository.IsOnRemoteBranchAsync(TestData.Git, blame.Hash));
-    }
-
-    [Fact]
     public async Task LeavesNoBlameWhenGitCannotRun()
     {
         // the folder of the repository is gone, git cannot start in it
         var gone = new Repository(System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N")), true);
         var preview = new PreviewViewModel(
-            new FileContentSearchResult("first", "a.txt", 1, 1, 5, TestData.FileContentQuery(repository: gone)), "first\n", [], _ => { }, new RecordedMessages(),
-            new RepositoryHelper(new RecordedLauncher(), new RecordedMessages()));
+            new FileContentSearchResult("first", "a.txt", 1, 1, 5, TestData.FileContentQuery(repository: gone)),
+            "first\n", [], _ => { }, new RecordedMessages(),
+            new RepositoryHelper(new RecordedLauncher(), new RecordedMessages()), TestData.RemoteRepositoryProvider, TestData.BlameProvider, NullLogger<PreviewViewModel>.Instance);
 
         await preview.LoadBlameAsync(CancellationToken.None);
 

@@ -22,7 +22,7 @@ dotnet test GitCodeSearch.slnx -v q -nologo
 
 - `App.xaml.cs`: startup, single instance, generic host. Services are registered in `Services/ServiceCollectionExtensions.cs`.
 - `Search/SearchEngine.cs`: searches the repositories in parallel and adds the results in order. Each kind of search has a provider in `Search/Provider` (git arguments and parsing of the output) and results in `Search/Result`.
-- `Utilities/GitProcess.cs`: the only place which starts git. `Model/Repository.cs`: git operations on a repository.
+- `Utilities/GitProcess.cs`: the only place which starts git. `Model/Repository.cs`: a repository; the git operations on it are services in `Services`, e.g. `IFileContentProvider`, `IBlameProvider`, `IRemoteRepositoryProvider`.
 - `ViewModels/MainViewModel.cs`: the main window; `SearchController`: the tabs; `SearchViewModel`: one search and its results; `PreviewViewModel` and `DiffPreviewViewModel`: the preview; `SettingsViewModel`: the settings window.
 - `Model/Settings.cs` with the static `Settings.Current`, read and written by `Utilities/SettingsManager.cs`.
 - `ViewModels/UserMessages.cs`: shows a message in the bar of the main window (`MessageBarViewModel`) or, for a question and over the settings, in `Views/MessageDialog.xaml`. `Utilities/ErrorReporter.cs` reports the unhandled errors there.

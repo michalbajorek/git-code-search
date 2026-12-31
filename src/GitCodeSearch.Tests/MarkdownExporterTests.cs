@@ -37,7 +37,7 @@ public sealed class MarkdownExporterTests : IDisposable
 
     private static async Task<string[]> ExportAsync(string search, string author, params ISearchResult[] results)
     {
-        string markdown = await MarkdownExporter.ExportAsync(search, author, results).WaitAsync(TestData.GitTimeout);
+        string markdown = await MarkdownExporter.ExportAsync(TestData.RemoteRepositoryProvider, search, author, results).WaitAsync(TestData.GitTimeout);
         return markdown.Split(Environment.NewLine);
     }
 

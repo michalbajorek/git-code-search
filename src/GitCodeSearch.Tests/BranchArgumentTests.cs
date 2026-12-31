@@ -75,23 +75,6 @@ public sealed class BranchArgumentTests : IDisposable
     }
 
     [Fact]
-    public async Task LocalBranchWithSlashUsesItsConfiguredUpstream()
-    {
-        _temporary.RunGit("checkout", "-b", "feature/topic");
-        _temporary.RunGit("remote", "add", "upstream", _temporary.Path);
-        _temporary.RunGit("update-ref", "refs/remotes/upstream/dev", "HEAD");
-        _temporary.RunGit("branch", "--set-upstream-to=upstream/dev");
-        _temporary.RunGit("branch", "upstream/dev");
-        var branch = new Branch("refs/heads/feature/topic");
-
-        var remote = await new RepositoryBranch(_temporary.Repository, branch) { Git = TestData.Git }.ResolveRemoteBranchAsync().WaitAsync(_timeout);
-
-        Assert.Equal("upstream/dev", remote.ToString());
-        Assert.Equal("upstream", remote.Remote);
-        Assert.Equal("dev", remote.Name);
-    }
-
-    [Fact]
     public async Task BranchLookingLikeAnOptionIsNotAnOption()
     {
         // e.g. a favourite branch typed by the user

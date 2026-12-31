@@ -2,6 +2,7 @@
 using GitCodeSearch.Model;
 using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -23,7 +24,7 @@ internal class RepositoryStatusViewModel : ViewModelBase
     /// A fetch in the background which takes longer most likely waits for an answer, see <see cref="Services.Implementations.RepositoryFetcher.NonInteractiveEnvironment"/>.
     /// </summary>
     private static readonly TimeSpan _autoFetchTimeout = TimeSpan.FromMinutes(5);
-
+    private readonly ILogger<RepositoryStatusViewModel> _logger;
     private readonly Settings _settings;
     private readonly IRepositoryFetcher _repositoryFetcher;
     private readonly IRepositoryStatusProvider _repositoryStatusProvider;
@@ -35,8 +36,9 @@ internal class RepositoryStatusViewModel : ViewModelBase
     private DateTime _lastRefresh = DateTime.MinValue;
 
     /// <param name="canAutoFetch">Returns false while another fetch is running.</param>
-    public RepositoryStatusViewModel(Settings settings, IRepositoryFetcher repositoryFetcher, IRepositoryStatusProvider repositoryStatusProvider, Func<bool> canAutoFetch)
+    public RepositoryStatusViewModel(ILogger<RepositoryStatusViewModel> logger, Settings settings, IRepositoryFetcher repositoryFetcher, IRepositoryStatusProvider repositoryStatusProvider, Func<bool> canAutoFetch)
     {
+        _logger = logger;
         _settings = settings;
         _repositoryFetcher = repositoryFetcher;
         _repositoryStatusProvider = repositoryStatusProvider;
@@ -181,7 +183,7 @@ internal class RepositoryStatusViewModel : ViewModelBase
         // FetchAllAsync keeps the error of each repository; anything else is a bug, shown by the application
         catch (Exception ex) when (GitProcess.IsGitFailure(ex))
         {
-            AppLog.For<RepositoryStatusViewModel>().AutoFetchFailed(ex);
+            _logger.AutoFetchFailed(ex);
         }
     }
 

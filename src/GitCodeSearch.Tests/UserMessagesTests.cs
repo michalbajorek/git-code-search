@@ -2,6 +2,7 @@ using GitCodeSearch.Model;
 using GitCodeSearch.Search.Result;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
+using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.IO;
 using System.Threading;
@@ -141,7 +142,8 @@ public sealed class UserMessagesTests : IDisposable
     {
         repository.Commit("a.txt", "first\n");
         var hit = new FileContentSearchResult("first", "a.txt", 1, 1, 5, TestData.FileContentQuery(repository: repository.Repository));
-        var preview = new PreviewViewModel(hit, "first\n", [], _ => { }, messages, new RepositoryHelper(new RecordedLauncher(), messages));
+        var preview = new PreviewViewModel(hit, "first\n", [], _ => { }, messages, new RepositoryHelper(new RecordedLauncher(), messages),
+            TestData.RemoteRepositoryProvider, TestData.BlameProvider, NullLogger<PreviewViewModel>.Instance);
         await preview.LoadBlameAsync(CancellationToken.None);
         Assert.NotNull(preview.Blame);
         return (preview, preview.Blame);

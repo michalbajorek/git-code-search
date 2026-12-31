@@ -1,13 +1,16 @@
 using GitCodeSearch.Git.Implementations;
 using GitCodeSearch.Search.Result;
+using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace GitCodeSearch.ViewModels;
 
-internal sealed class PreviewController(IPreviewHost host, IUserMessages messages, IRepositoryHelper repositoryHelper,
+internal sealed class PreviewController(ILogger<PreviewViewModel> logger, IPreviewHost host, IUserMessages messages, IRepositoryHelper repositoryHelper,
+    IRemoteRepositoryProvider remoteRepositoryProvider, IFileContentProvider fileContentProvider, IBlameProvider blameProvider,
     LatestRequest requests, FileHitIndex fileHits)
 {
     private CancellationToken _request;
@@ -36,7 +39,7 @@ internal sealed class PreviewController(IPreviewHost host, IUserMessages message
         }
         catch (Exception e) when (GitProcess.IsGitFailure(e))
         {
-            AppLog.For<PreviewController>().LoadPreviewFailed(e);
+            logger.LoadPreviewFailed(e);
         }
     }
 
@@ -66,19 +69,19 @@ internal sealed class PreviewController(IPreviewHost host, IUserMessages message
         var previous = host.FilePreview is PreviewViewModel file && file.SharesContentWith(searchResult) ? file : null;
         string content = previous != null
             ? previous.Content
-            : await searchResult.GetFileContentAsync(cancellationToken)
+            : await fileContentProvider.GetContentAsync(searchResult, cancellationToken)
                 .ConfigureAwait(true);
 
         // moving to another hit in the same file keeps the blame bar, dimmed, until the blame of the new hit comes in
-        var preview = new PreviewViewModel(searchResult, content, hits, navigate, messages, repositoryHelper, previous?.Blame);
+        var preview = new PreviewViewModel(searchResult, content, hits, navigate, messages, repositoryHelper, remoteRepositoryProvider, blameProvider, logger, previous?.Blame);
         // the preview is shown at once, the blame comes in when git has read it; a newer request cancels it
         preview.LoadBlameAsync(cancellationToken).Forget();
         return preview;
     }
 
-    private static async Task<DiffPreviewViewModel> CreateDiffPreviewAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken)
+    private async Task<DiffPreviewViewModel> CreateDiffPreviewAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken)
     {
-        var (original, modified) = await searchResult.GetFileChangeAsync(cancellationToken)
+        var (original, modified) = await fileContentProvider.GetChangeAsync(searchResult, cancellationToken)
             .ConfigureAwait(true);
         return new DiffPreviewViewModel(searchResult, original, modified);
     }

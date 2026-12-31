@@ -3,14 +3,19 @@ using GitCodeSearch.Model;
 using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
+using Microsoft.Extensions.Logging;
 using System;
 
 namespace GitCodeSearch.Factories.Implementations;
 
 internal sealed class SearchViewModelFactory(Func<IPreviewHost> getPreviewHost,
-    ISettingsService settings,
-    IUserMessages messages,
+    ILogger<PreviewViewModel> logger,
+    ISettingsService settingsService,
+    IUserMessages userMessages,
     IRepositoryHelper repositoryHelper,
+    IRemoteRepositoryProvider remoteRepositoryProvider,
+    IFileContentProvider fileContentProvider,
+    IBlameProvider blameProvider,
     IGitProcess gitProcess,
     ResultActions actions,
     SearchExporter exporter) : ISearchViewModelFactory
@@ -19,8 +24,9 @@ internal sealed class SearchViewModelFactory(Func<IPreviewHost> getPreviewHost,
 
     public SearchViewModel Create(string searchText, string author, Action<Repository?> onRepositorySearch)
     {
-        var presentation = new SearchResultsViewModel(settings.Current);
-        var preview = new PreviewController(getPreviewHost(), messages, repositoryHelper, _previewRequests, presentation.FileHits);
-        return new SearchViewModel(searchText, author, onRepositorySearch, settings.Current, presentation, preview, actions, exporter, gitProcess);
+        var searchResultsViewModel = new SearchResultsViewModel(settingsService);
+        var previewController = new PreviewController(logger, getPreviewHost(), userMessages, repositoryHelper,
+            remoteRepositoryProvider, fileContentProvider, blameProvider, _previewRequests, searchResultsViewModel.FileHits);
+        return new SearchViewModel(searchText, author, onRepositorySearch, settingsService, searchResultsViewModel, previewController, actions, exporter, gitProcess);
     }
 }

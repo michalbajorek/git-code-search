@@ -22,8 +22,9 @@ internal static class TestSearchFactory
         launcher ??= new RecordedLauncher();
         settings ??= new TestSettingsService();
         var repositoryHelper = new RepositoryHelper(launcher, messages);
-        return new SearchViewModelFactory(() => host, settings, messages, repositoryHelper, TestData.Git,
-            new ResultActions(settings, messages, launcher, repositoryHelper),
-            new SearchExporter(messages, NullLogger<SearchExporter>.Instance));
+        return new SearchViewModelFactory(() => host, NullLogger<PreviewViewModel>.Instance, settings, messages, repositoryHelper,
+            TestData.RemoteRepositoryProvider, TestData.FileContentProvider, TestData.BlameProvider, TestData.Git,
+            new ResultActions(NullLogger<ResultActions>.Instance, settings, messages, launcher, repositoryHelper, TestData.RemoteRepositoryProvider),
+            new SearchExporter(messages, TestData.RemoteRepositoryProvider, NullLogger<SearchExporter>.Instance));
     }
 }

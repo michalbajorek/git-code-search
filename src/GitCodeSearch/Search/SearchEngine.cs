@@ -165,9 +165,9 @@ namespace GitCodeSearch.Search
         {
             return Options.SearchType switch
             {
-                SearchType.FileContent => (T)(SearchQuery)new FileContentSearchQuery(Search, Options.Pattern, Options.Branch, repository, Options.IsCaseSensitive, Options.IsRegex, Options.IsWholeWord) { Git = gitProcess },
-                SearchType.CommitMessage => (T)(SearchQuery)new CommitMessageSearchQuery(Search, Author, Options.Branch, repository, Options.IsCaseSensitive, Options.IsRegex) { Git = gitProcess },
-                SearchType.CodeHistory => (T)(SearchQuery)new CodeHistorySearchQuery(Search, Author, Options.Pattern, Options.Branch, repository, Options.IsCaseSensitive, Options.IsRegex) { Git = gitProcess },
+                SearchType.FileContent => (T)(SearchQuery)new FileContentSearchQuery(Search, Options.Pattern, Options.Branch, repository, Options.IsCaseSensitive, Options.IsRegex, Options.IsWholeWord),
+                SearchType.CommitMessage => (T)(SearchQuery)new CommitMessageSearchQuery(Search, Author, Options.Branch, repository, Options.IsCaseSensitive, Options.IsRegex),
+                SearchType.CodeHistory => (T)(SearchQuery)new CodeHistorySearchQuery(Search, Author, Options.Pattern, Options.Branch, repository, Options.IsCaseSensitive, Options.IsRegex),
                 _ => throw new InvalidOperationException("Invalid search type"),
             };
         }

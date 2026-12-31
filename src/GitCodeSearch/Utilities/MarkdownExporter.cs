@@ -1,9 +1,9 @@
 using GitCodeSearch.Model;
 using GitCodeSearch.Search;
 using GitCodeSearch.Search.Result;
+using GitCodeSearch.Services;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Text;
@@ -14,25 +14,24 @@ namespace GitCodeSearch.Utilities;
 /// <summary>
 /// Writes search results as Markdown, a table per repository with links to the files and commits in the remote service.
 /// </summary>
-[SuppressMessage("Performance", "CA1849:Call async methods when in an async method",
-    Justification = "GetFileRemotePath and GetCommitRemotePath only build the address from the remote resolved once per repository; " +
-        "their Async versions would resolve it with git again for every result.")]
 internal class MarkdownExporter
 {
     private const int MaxCodeLength = 200;
 
+    private readonly IRemoteRepositoryProvider _remoteRepositoryProvider;
     private readonly Dictionary<SearchQuery, Task<Remote?>> _remotes = [];
     private readonly StringBuilder _builder = new();
 
     private record Remote(Branch Branch, RemoteRepository Repository);
 
-    private MarkdownExporter()
+    private MarkdownExporter(IRemoteRepositoryProvider remoteRepositoryProvider)
     {
+        _remoteRepositoryProvider = remoteRepositoryProvider;
     }
 
-    public static async Task<string> ExportAsync(string search, string author, IReadOnlyList<ISearchResult> results)
+    public static async Task<string> ExportAsync(IRemoteRepositoryProvider remoteRepositoryProvider, string search, string author, IReadOnlyList<ISearchResult> results)
     {
-        var exporter = new MarkdownExporter();
+        var exporter = new MarkdownExporter(remoteRepositoryProvider);
         await exporter.WriteAsync(search, author, results)
             .ConfigureAwait(false);
         return exporter._builder.ToString();
@@ -160,11 +159,13 @@ internal class MarkdownExporter
     /// <summary>
     /// Returns null when the remote has no web page (no remote or a local path), its links would not open.
     /// </summary>
-    private static async Task<Remote?> ResolveRemoteAsync(SearchQuery query)
+    private async Task<Remote?> ResolveRemoteAsync(SearchQuery query)
     {
-        Branch branch = await query.ResolveRemoteBranchAsync()
+        Branch branch = await _remoteRepositoryProvider.ResolveRemoteBranchAsync(query)
             .ConfigureAwait(false);
-        return await query.GetRemoteRepositoryAsync(branch).ConfigureAwait(false) is { } repository ? new Remote(branch, repository) : null;
+        var repository = await _remoteRepositoryProvider.GetRemoteRepositoryAsync(query.Repository, branch)
+            .ConfigureAwait(false);
+        return repository != null ? new Remote(branch, repository) : null;
     }
 
     private static Repository? GetRepository(ISearchResult result) => result switch

@@ -2,6 +2,7 @@
 using GitCodeSearch.Model;
 using GitCodeSearch.Search;
 using GitCodeSearch.Search.Result;
+using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
 using System;
 using System.Collections.Generic;
@@ -25,13 +26,13 @@ internal sealed class SearchViewModel : ViewModelBase, IDisposable
     private SearchSession _session;
 
     public SearchViewModel(string searchText, string author, Action<Repository?> onRepositorySearch,
-        Settings settings, SearchResultsViewModel presentation, PreviewController preview, ResultActions actions, SearchExporter exporter, IGitProcess gitProcess)
+        ISettingsService settings, SearchResultsViewModel presentation, PreviewController preview, ResultActions actions, SearchExporter exporter, IGitProcess gitProcess)
     {
-        _settings = settings;
+        _settings = settings.Current;
         _actions = actions;
         _onRepositorySearch = onRepositorySearch;
         Presentation = presentation;
-        TabVisibility = settings.UseTabs ? Visibility.Visible : Visibility.Collapsed;
+        TabVisibility = _settings.UseTabs ? Visibility.Visible : Visibility.Collapsed;
         Preview = preview;
         _exporter = exporter;
         _gitProcess = gitProcess;
@@ -86,7 +87,7 @@ internal sealed class SearchViewModel : ViewModelBase, IDisposable
     public ICommand ShowPreviewCommand => field ??= new RelayCommand<FileContentSearchResult>(Preview.ShowPreviewAsync);
     public ICommand OpenFileCommand => field ??= new RelayCommand<FileContentSearchResult>(_actions.OpenFile);
     public ICommand ViewFileInRemoteCommand => field ??= new RelayCommand<FileContentSearchResult>(_actions.ViewFileInRemoteAsync);
-    public ICommand CopyPathCommand => field ??= new RelayCommand<FileContentSearchResult>(ResultActions.CopyPath);
+    public ICommand CopyPathCommand => field ??= new RelayCommand<FileContentSearchResult>(_actions.CopyPath);
     public ICommand RevealInExplorerCommand => field ??= new RelayCommand<FileContentSearchResult>(_actions.RevealInExplorer);
     public ICommand CopyHashCommand => field ??= new RelayCommand<CommitMessageSearchResult>(ResultActions.CopyHash);
     public ICommand OpenSolutionCommand => field ??= new RelayCommand<FileContentSearchResult>(_actions.OpenSolution);
@@ -95,7 +96,7 @@ internal sealed class SearchViewModel : ViewModelBase, IDisposable
     public ICommand ActivateRepositoryCommand => field ??= new RelayCommand<InactiveRepositorySearchResult>(ActivateRepositoryAsync);
     public ICommand ShowDiffCommand => field ??= new RelayCommand<CodeHistorySearchResult>(Preview.ShowDiffAsync);
     public ICommand ViewHistoryFileInRemoteCommand => field ??= new RelayCommand<CodeHistorySearchResult>(_actions.ViewHistoryFileInRemoteAsync);
-    public ICommand CopyHistoryPathCommand => field ??= new RelayCommand<CodeHistorySearchResult>(ResultActions.CopyHistoryPath);
+    public ICommand CopyHistoryPathCommand => field ??= new RelayCommand<CodeHistorySearchResult>(_actions.CopyHistoryPath);
     public ICommand OpenRepositoryInCursorCommand => field ??= new RelayCommand<Repository>(_actions.OpenRepositoryInCursor);
     public ICommand OpenRepositoryInTerminalCommand => field ??= new RelayCommand<Repository>(_actions.OpenRepositoryInTerminal);
 

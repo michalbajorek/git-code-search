@@ -6,5 +6,5 @@ namespace GitCodeSearch.Factories;
 
 internal interface ISearchControllerFactory
 {
-    SearchController Create(Action<Repository?> OnRepositorySearch);
+    SearchController Create(Action<Repository?> onRepositorySearch);
 }

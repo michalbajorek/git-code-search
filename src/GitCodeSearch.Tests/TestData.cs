@@ -2,6 +2,8 @@ using GitCodeSearch.Git;
 using GitCodeSearch.Git.Implementations;
 using GitCodeSearch.Model;
 using GitCodeSearch.Search;
+using GitCodeSearch.Services;
+using GitCodeSearch.Services.Implementations;
 using System;
 
 namespace GitCodeSearch.Tests;
@@ -9,6 +11,9 @@ namespace GitCodeSearch.Tests;
 internal static class TestData
 {
     public static readonly IGitProcess Git = new GitProcess();
+    public static readonly IRemoteRepositoryProvider RemoteRepositoryProvider = new RemoteRepositoryProvider(Git);
+    public static readonly IFileContentProvider FileContentProvider = new FileContentProvider(Git);
+    public static readonly IBlameProvider BlameProvider = new BlameProvider(Git);
     public static readonly Repository Repository = new(@"C:\repo", true);
 
     public static readonly Branch RemoteBranch = new("origin/main");
@@ -20,13 +25,13 @@ internal static class TestData
 
     public static FileContentSearchQuery FileContentQuery(string expression = "foo", string pattern = "*", Branch? branch = null,
         bool isCaseSensitive = false, bool isRegex = false, bool isWholeWord = false, Repository? repository = null) =>
-        new(expression, new FilePatterns(pattern), branch ?? Branch.Empty, repository ?? Repository, isCaseSensitive, isRegex, isWholeWord) { Git = Git };
+        new(expression, new FilePatterns(pattern), branch ?? Branch.Empty, repository ?? Repository, isCaseSensitive, isRegex, isWholeWord);
 
     public static CommitMessageSearchQuery CommitMessageQuery(string expression = "fix", string author = "", Branch? branch = null,
         bool isCaseSensitive = false, bool isRegex = false, Repository? repository = null) =>
-        new(expression, author, branch ?? Branch.Empty, repository ?? Repository, isCaseSensitive, isRegex) { Git = Git };
+        new(expression, author, branch ?? Branch.Empty, repository ?? Repository, isCaseSensitive, isRegex);
 
     public static CodeHistorySearchQuery CodeHistoryQuery(string expression = "foo", string author = "", string pattern = "*", Branch? branch = null,
         bool isCaseSensitive = false, bool isRegex = false, Repository? repository = null) =>
-        new(expression, author, new FilePatterns(pattern), branch ?? Branch.Empty, repository ?? Repository, isCaseSensitive, isRegex) { Git = Git };
+        new(expression, author, new FilePatterns(pattern), branch ?? Branch.Empty, repository ?? Repository, isCaseSensitive, isRegex);
 }

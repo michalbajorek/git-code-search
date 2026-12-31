@@ -2,6 +2,7 @@
 using GitCodeSearch.Model;
 using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -51,7 +52,8 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     private readonly string _originalAccent;
     private AppTheme _theme;
     private string _accentColor;
-
+    
+    private readonly ILogger<SettingsViewModel> _logger;
     private readonly IUserMessages _messages;
     private readonly IDialogService _dialogs;
     private readonly IShellLauncher _shellLauncher;
@@ -60,10 +62,11 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     private readonly IRepositoryFetcher _repositoryFetcher;
     private readonly IRepositoryStatusProvider _repositoryStatusProvider;
 
-    public SettingsViewModel(IUserMessages messages, IDialogService dialogs, IShellLauncher shellLauncher, IBranchProvider branchProvider,
+    public SettingsViewModel(ILogger<SettingsViewModel> logger, IUserMessages messages, IDialogService dialogs, IShellLauncher shellLauncher, IBranchProvider branchProvider,
         IRepositoryFetcher repositoryFetcher, IRegexProvider regexProvider, ISettingsService settingsService,
         IRepositoryStatusProvider repositoryStatusProvider)
     {
+        _logger = logger;
         _messages = messages;
         _dialogs = dialogs;
         _shellLauncher = shellLauncher;
@@ -511,7 +514,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
         }
         catch (Exception e) when (GitProcess.IsGitFailure(e))
         {
-            AppLog.For<SettingsViewModel>().ReadBranchesFailed(e);
+            _logger.ReadBranchesFailed(e);
         }
     }
 

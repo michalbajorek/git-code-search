@@ -1,6 +1,7 @@
 using GitCodeSearch.Model;
 using GitCodeSearch.Search;
 using GitCodeSearch.Search.Result;
+using GitCodeSearch.Services;
 using GitCodeSearch.Views;
 using System;
 using System.Collections.ObjectModel;
@@ -19,9 +20,9 @@ internal sealed class SearchResultsViewModel : ViewModelBase
     public ObservableCollection<ISearchResult> Results { get; } = [];
     internal FileHitIndex FileHits { get; } = new();
 
-    public SearchResultsViewModel(Settings settings)
+    public SearchResultsViewModel(ISettingsService settings)
     {
-        _settings = settings;
+        _settings = settings.Current;
         Results.CollectionChanged += (s, e) =>
         {
             _counts.Apply(e, Results);

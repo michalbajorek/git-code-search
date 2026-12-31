@@ -2,13 +2,15 @@ using GitCodeSearch.Search.Result;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using GitCodeSearch.Views;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace GitCodeSearch.Tests;
 
 public class PreviewViewModelTests
 {
     private static PreviewViewModel CreatePreview(FileContentSearchResult result) =>
-        new(result, "content", [result], _ => { }, new RecordedMessages(), new RepositoryHelper(new RecordedLauncher(), new RecordedMessages()));
+        new(result, "content", [result], _ => { }, new RecordedMessages(), new RepositoryHelper(new RecordedLauncher(), new RecordedMessages()),
+            TestData.RemoteRepositoryProvider, TestData.BlameProvider, NullLogger<PreviewViewModel>.Instance);
 
     [Fact]
     public void ResultOfTheSameSearchInTheSameFileSharesTheContent()
@@ -29,7 +31,8 @@ public class PreviewViewModelTests
         FileContentSearchResult[] hits = [hit, next, duplicate];
 
         PreviewViewModel Preview(FileContentSearchResult current, FileContentSearchResult[] snapshot) =>
-            new(current, "content", snapshot, _ => { }, new RecordedMessages(), new RepositoryHelper(new RecordedLauncher(), new RecordedMessages()));
+            new(current, "content", snapshot, _ => { }, new RecordedMessages(), new RepositoryHelper(new RecordedLauncher(), new RecordedMessages()),
+                TestData.RemoteRepositoryProvider, TestData.BlameProvider, NullLogger<PreviewViewModel>.Instance);
 
         var previous = Preview(hit, hits);
         var selected = Preview(duplicate, hits);

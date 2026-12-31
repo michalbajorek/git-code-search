@@ -78,9 +78,9 @@ public sealed class FileEncodingTests : IDisposable
         var results = await SearchAsync(Branch.Empty).WaitAsync(_timeout);
         var inBranch = await SearchAsync(new Branch("HEAD")).WaitAsync(_timeout);
 
-        Assert.Equal(Line + "\r\n", await results["ansi.txt"].GetFileContentAsync(CancellationToken.None));
-        Assert.Equal(Line + "\r\n", await inBranch["ansi.txt"].GetFileContentAsync(CancellationToken.None));
-        Assert.Equal(Line + "\n", await inBranch["utf8.txt"].GetFileContentAsync(CancellationToken.None));
+        Assert.Equal(Line + "\r\n", await TestData.FileContentProvider.GetContentAsync(results["ansi.txt"]));
+        Assert.Equal(Line + "\r\n", await TestData.FileContentProvider.GetContentAsync(inBranch["ansi.txt"]));
+        Assert.Equal(Line + "\n", await TestData.FileContentProvider.GetContentAsync(inBranch["utf8.txt"]));
     }
 
     [Theory]
@@ -93,7 +93,7 @@ public sealed class FileEncodingTests : IDisposable
 
         var results = await SearchAsync(Branch.Empty).WaitAsync(_timeout);
         var hit = results["bom.txt"];
-        var preview = await hit.GetFileContentAsync(CancellationToken.None);
+        var preview = await TestData.FileContentProvider.GetContentAsync(hit);
 
         Assert.Equal(text, preview);
         Assert.Equal(preview.IndexOf("foo", StringComparison.Ordinal) + 1, hit.Column);

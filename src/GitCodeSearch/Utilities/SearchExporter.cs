@@ -1,4 +1,5 @@
 using GitCodeSearch.Search.Result;
+using GitCodeSearch.Services;
 using GitCodeSearch.ViewModels;
 using Microsoft.Extensions.Logging;
 using System;
@@ -10,7 +11,7 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Utilities;
 
-internal sealed class SearchExporter(IUserMessages messages, ILogger<SearchExporter> logger)
+internal sealed class SearchExporter(IUserMessages messages, IRemoteRepositoryProvider remoteRepositoryProvider, ILogger<SearchExporter> logger)
 {
     /// <summary>
     /// Saves the results as text or, by the extension of the file, as Markdown; tells why when the file cannot be written.
@@ -25,7 +26,9 @@ internal sealed class SearchExporter(IUserMessages messages, ILogger<SearchExpor
             if (string.Equals(Path.GetExtension(fileName), ".md", StringComparison.OrdinalIgnoreCase))
             {
                 // true also inside: the outer await would capture no context on the thread pool
-                await File.WriteAllTextAsync(fileName, await MarkdownExporter.ExportAsync(search, author, results).ConfigureAwait(true))
+                string markdown = await MarkdownExporter.ExportAsync(remoteRepositoryProvider, search, author, results)
+                    .ConfigureAwait(true);
+                await File.WriteAllTextAsync(fileName, markdown)
                     .ConfigureAwait(true);
             }
             else

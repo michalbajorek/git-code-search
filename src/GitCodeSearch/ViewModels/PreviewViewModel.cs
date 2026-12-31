@@ -1,7 +1,9 @@
 ﻿using GitCodeSearch.Converters;
 using GitCodeSearch.Git.Implementations;
 using GitCodeSearch.Search.Result;
+using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -16,6 +18,9 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
     Action<int> navigate,
     IUserMessages messages,
     IRepositoryHelper repositoryHelper,
+    IRemoteRepositoryProvider remoteRepositoryProvider,
+    IBlameProvider blameProvider,
+    ILogger<PreviewViewModel> logger,
     LineBlame? previousBlame = null) : PreviewViewModelBase
 {
     public FileContentSearchResult SearchResult { get; } = searchResult;
@@ -108,7 +113,7 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
             return;
 
         var repository = SearchResult.Query.Repository;
-        var remote = await SearchResult.Query.GetRemoteRepositoryAsync()
+        var remote = await remoteRepositoryProvider.GetRemoteRepositoryAsync(SearchResult.Query)
             .ConfigureAwait(true);
 
         // a remote without a web page is told by OpenRemoteUrl, a commit which may be only in this repository here
@@ -125,7 +130,7 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
     {
         var repository = SearchResult.Query.Repository;
 
-        return await repository.IsOnRemoteBranchAsync(SearchResult.Query.Git, blame.Hash).ConfigureAwait(true)
+        return await remoteRepositoryProvider.IsCommitOnRemoteBranchAsync(repository, blame.Hash).ConfigureAwait(true)
             || messages.Confirm($"Commit {blame.ShortHash} is not on any remote branch of {repository.Name}. "
                 + "If it is not pushed yet, the remote repository has no page for it; "
                 + "a commit of a merged pull request whose branch is deleted may still have one.\n\nOpen it anyway?");
@@ -139,13 +144,13 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
         LineBlame? blame;
         try
         {
-            blame = await SearchResult.GetBlameAsync(cancellationToken)
+            blame = await blameProvider.GetBlameAsync(SearchResult, cancellationToken)
                 .ConfigureAwait(true);
         }
         // like the preview itself: git which cannot run, e.g. in a repository folder which is gone, leaves no blame, not an error box
         catch (Exception e) when (GitProcess.IsGitFailure(e))
         {
-            AppLog.For<PreviewViewModel>().ReadBlameFailed(e);
+            logger.ReadBlameFailed(e);
             blame = null;
         }
 

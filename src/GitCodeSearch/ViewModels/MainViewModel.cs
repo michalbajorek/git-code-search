@@ -2,6 +2,7 @@
 using GitCodeSearch.Model;
 using GitCodeSearch.Services;
 using GitCodeSearch.Utilities;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -13,6 +14,7 @@ using System.Windows.Input;
 namespace GitCodeSearch.ViewModels;
 
 internal sealed class MainViewModel(
+    ILogger<RepositoryStatusViewModel> logger,
     ISearchControllerFactory searchControllerFactory,
     ISettingsViewModelFactory settingsViewModelFactory,
     IBranchProvider branchProvider,
@@ -170,7 +172,7 @@ internal sealed class MainViewModel(
 
     public SearchController SearchController => field ??= searchControllerFactory.Create(UpdateCurrentRepository);
 
-    public RepositoryStatusViewModel RepositoryStatus => field ??= new RepositoryStatusViewModel(settings, repositoryFetcher, repositoryStatusProvider, () => !FetchAllCommand.IsRunning);
+    public RepositoryStatusViewModel RepositoryStatus => field ??= new RepositoryStatusViewModel(logger, settings, repositoryFetcher, repositoryStatusProvider, () => !FetchAllCommand.IsRunning);
 
     public ObservableCollection<Branch> Branches { get; } = [Branch.Empty];
 

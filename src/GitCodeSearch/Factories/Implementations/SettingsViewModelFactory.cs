@@ -1,21 +1,13 @@
-﻿using GitCodeSearch.Services;
-using GitCodeSearch.ViewModels;
+﻿using GitCodeSearch.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
+using System;
 
 namespace GitCodeSearch.Factories.Implementations;
 
-internal sealed class SettingsViewModelFactory(
-    IUserMessages messages,
-    IDialogService dialogs,
-    IShellLauncher shellLauncher,
-    IBranchProvider branchProvider,
-    IRepositoryFetcher repositoryFetcher,
-    ISettingsService settings,
-    IRegexProvider regexProvider,
-    IRepositoryStatusProvider repositoryStatusProvider
-    ) : ISettingsViewModelFactory
+internal sealed class SettingsViewModelFactory(IServiceProvider serviceProvider) : ISettingsViewModelFactory
 {
     public SettingsViewModel Create()
     {
-        return new SettingsViewModel(messages, dialogs, shellLauncher, branchProvider, repositoryFetcher, regexProvider, settings, repositoryStatusProvider);
+        return serviceProvider.GetRequiredService<SettingsViewModel>();
     }
 }

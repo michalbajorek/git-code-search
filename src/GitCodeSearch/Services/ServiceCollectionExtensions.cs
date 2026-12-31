@@ -39,9 +39,13 @@ namespace GitCodeSearch.Services
                 services.AddSingleton<ISearchControllerFactory, SearchControllerFactory>();
                 services.AddSingleton<IRegexProvider, RegexProvider>();
                 services.AddSingleton<IBranchProvider, BranchProvider>();
+                services.AddSingleton<IRemoteRepositoryProvider, RemoteRepositoryProvider>();
+                services.AddSingleton<IFileContentProvider, FileContentProvider>();
+                services.AddSingleton<IBlameProvider, BlameProvider>();
                 services.AddSingleton<IRepositoryFetcher, RepositoryFetcher>();
                 services.AddSingleton<IGitProcess, GitProcess>();
                 services.AddSingleton<IRepositoryStatusProvider, RepositoryStatusProvider>();
+                services.AddTransient<SettingsViewModel>();
                 return services;
             }
         }

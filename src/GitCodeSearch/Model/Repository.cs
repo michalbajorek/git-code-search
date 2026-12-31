@@ -1,10 +1,6 @@
-﻿using GitCodeSearch.Git;
-using GitCodeSearch.Utilities;
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.IO;
 using System.Text.Json.Serialization;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace GitCodeSearch.Model;
 
@@ -63,28 +59,5 @@ internal class Repository(string path, bool active) : INotifyPropertyChanged
 
         string dotGit = System.IO.Path.Combine(path, ".git");
         return Directory.Exists(dotGit) || File.Exists(dotGit);
-    }
-
-    public async Task<string> ReadFileAtRevisionAsync(IGitProcess git, string revision, string path, CancellationToken cancellationToken = default)
-    {
-        // A branch entered by the user must never be treated as an option.
-        var bytes = await git.GetOutputBytesAsync(this, ["show", "--end-of-options", $"{revision}:{path}"], cancellationToken)
-            .ConfigureAwait(false);
-        return TextDecoding.DecodeFile(bytes);
-    }
-
-    /// <summary>
-    /// Whether a remote branch contains the commit, so the remote repository has a page for it; false for a commit not pushed yet.
-    /// </summary>
-    /// <param name="hash">The full hash of the commit: it does not look like an option.</param>
-    public async Task<bool> IsOnRemoteBranchAsync(IGitProcess git, string hash, CancellationToken token = default)
-    {
-        await foreach (string _ in git.StreamLinesAsync(this, ["branch", "-r", "--contains", hash], cancellationToken: token)
-            .ConfigureAwait(false))
-        {
-            return true;
-        }
-
-        return false;
     }
 }
